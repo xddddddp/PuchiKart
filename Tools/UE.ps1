@@ -134,7 +134,8 @@ try {
     }
     $importLog = Join-Path $logs "PK-Import-$stamp.log"
     # Use explicit inner quotes for Unreal's parser, including paths with spaces.
-    $pythonArgs = '"{0}" -run=pythonscript -AllowCommandletRendering -script="{1}" -unattended -NoSplash -NoSound -ABSLOG="{2}"' -f $project,$importer,$importLog
+    # Keep the BINKA decoder available while importing WAVs, with playback muted.
+    $pythonArgs = '"{0}" -run=pythonscript -AllowCommandletRendering -AllowCommandletAudio -script="{1}" -unattended -NoSplash -MuteAudio -ABSLOG="{2}"' -f $project,$importer,$importLog
     $proc = Start-Process -FilePath $ue.Cmd -ArgumentList $pythonArgs -WorkingDirectory $root -WindowStyle Hidden -PassThru
     [void]$proc.Handle
     $proc.WaitForExit()
