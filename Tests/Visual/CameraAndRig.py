@@ -17,7 +17,7 @@ from icons import decode, OUTPUT, DRIVERS, VEHICLES
 from gesture import pose_parts, rig
 
 Z = np.array([0., 0., 1.])
-MAPS = ('Chavoltepec', 'Castle', 'Rocky', 'Canyon', 'Galaxy', 'Misty')
+MAPS = ('Chavoltepec', 'Castle', 'Rocky', 'Canyon', 'Galaxy', 'Misty', 'Meteoro')
 
 
 def ease(x):
@@ -36,13 +36,13 @@ def camera_table():
     return np.array([[float(s) for s in row.split(',')] for row in rows]).reshape((len(MAPS), 2, 8))
 
 
-def obstruction(segments, triangles, label):
+def obstruction(segments, triangles, label, bounds=None):
     """Segment-triangle intersections after two levels of AABB rejection."""
     sources, targets = np.asarray(segments).transpose(1, 0, 2)
     lower = np.minimum(sources, targets)-1.e-5
     upper = np.maximum(sources, targets)+1.e-5
-    candidates = triangles[((triangles.max(1) >= lower.min(0)) &
-                            (triangles.min(1) <= upper.max(0))).all(1)]
+    lo, hi = bounds if bounds is not None else (triangles.min(1),triangles.max(1))
+    candidates = triangles[((hi >= lower.min(0)) & (lo <= upper.max(0))).all(1)]
     if not len(candidates):
         return
     i, j = np.where(((candidates.max(1) >= lower[:, None, :]) &
@@ -140,31 +140,41 @@ def check_map(name, shots):
             eyes.append(sample(s)[:3]+side*(x+u*(y-x))+Z*(z+u*(w-z)))
             targets.append(sample(s+d)[:3]+Z*t)
         check_pass(eyes, targets, geometry, f'{name} establishing shot {i+1}')
+    # Sweep eye-to-anchor rays against actual mesh triangles, including
+    # ceilings. Test both directions at three lane positions on every sample.
+    bounds = geometry.min(1), geometry.max(1)
+    forward = v[:-1, :3]/np.linalg.norm(v[:-1, :3], axis=1)[:, None]
+    for offset in (-.70, 0., .70):
+        center = raw[:, :3]+Z*.16+right[:-1]*raw[:, 3:]*offset
+        for start in range(0, len(raw), 24):
+            c, f = center[start:start+24], forward[start:start+24]
+            rays = [(q+Z*.83, q+direction*5.85*a+Z*2.41) for q,a in zip(c,f) for direction in (-1,1)]
+            obstruction(rays, geometry, f'{name} track rays {offset=} {start=}', bounds)
     # Sweep the real grid positions and the eight staggered parking spots.
     # Include the arm anchor before Unreal's collision shortening.
     for finish in (False, True):
         for slot in range(8):
-            s = 33.+4.*slot if finish else -2.5-slot*2.1
+            s = 12.+1.5*slot if finish else -2.5-slot*2.1
             forward, right = basis(s)
             q = sample(s)
             margin = .82*69/84
             sign = 1 if slot % 2 == int(not finish) else -1
             lateral = sign*(min(2.9, (q[3]-margin)*.82) if finish else min(1.6, (q[3]-margin)*.5))
             pos = q[:3]+right*lateral+Z*.16
-            dancer = sample(s+.25)[:3]+basis(s+.25)[1]*lateral*.33+Z*.146
+            dancer = sample(s-1.4)[:3]+basis(s-1.4)[1]*lateral*.19+Z*.146
             chase = pos-forward*5.85+Z*2.41
             rear = pos+forward*5.85+Z*2.41
             assert abs(np.linalg.norm(chase-rear)-11.7) < 1.e-6
             eyes, anchors = [], []
             for t in np.linspace(0., 1., 90):
                 u = 1.-ease(t) if finish else ease(t)
-                w = ease(1.32*t/.45) if finish else 0.
+                w = ease(.58*t/.23) if finish else 0.
                 center = pos*(1.-w)+dancer*w
-                anchors.append(center+Z*(.64 if finish else .83))
-                offset = np.clip(q[3]-.39-abs(lateral), 0., 2.26)
-                radius = 3.15 if finish else 2.35
-                orbit = center+forward*(radius*cos(u*pi))+Z*((1. if finish else .9)+.96*u)
-                orbit += right*sign*((-1 if finish else 1)*offset*sin(u*pi)-(.8 if finish else 0.)*(1.-u))
+                anchors.append(center+Z*(.70 if finish else .83))
+                offset = 1.99 if finish else np.clip(q[3]-.39-abs(lateral), 0., 2.26)
+                radius = 3.89 if finish else 2.35
+                orbit = center+forward*(radius*cos(u*pi))+Z*((1.27 if finish else .9)+.96*u)
+                orbit += right*sign*((-1 if finish else 1)*offset*sin(u*pi)-(.97 if finish else 0.)*(1.-u))
                 settle = ease((u-.53)/.47)
                 eyes.append(orbit*(1-settle)+chase*settle)
             np.testing.assert_allclose(eyes[0 if finish else -1], chase)
@@ -176,7 +186,7 @@ def check_map(name, shots):
                 screen /= np.linalg.norm(screen)
                 pan = [(eyes[-1], look-screen*np.linalg.norm(ray)*.286*u) for u in np.linspace(0., 1., 26)]
                 obstruction(pan, geometry, f'{name} results pan {slot=}')
-    print(f'OK {name}: 2 establishing shots, 8 launch and 8 dismount orbits')
+    print(f'OK {name}: 2 establishing shots, 8 launch and 8 dismount orbits, {6*len(raw)} route rays')
 
 
 def check_driver(key):
@@ -223,7 +233,7 @@ def check_framing():
                     assert (np.abs(delta @ up) < vf*d).all(), (name, slope, rear, drift)
                     for aspect in (16/9, 32/9):
                         assert (np.abs(delta @ right) < vf*d*aspect).all()
-    print('OK 5 vehicles, forward and rear, full and horizontal split, 3 slopes and 3 yaw angles')
+    print('OK 7 vehicles, forward and rear, full and horizontal split, 3 slopes and 3 yaw angles')
 
 
 def check_results(key):
@@ -248,8 +258,8 @@ def check_results(key):
             continue
         center = (pts.min(0)+pts.max(0))*.5
         for side in (-1, 1):
-            eye = np.array([3.15, -.8*side, 1.])
-            base = np.array([0., 0., .64])-eye
+            eye = np.array([3.89, -.97*side, 1.27])
+            base = np.array([0., 0., .70])-eye
             screen = np.cross(Z, base)
             screen /= np.linalg.norm(screen)
             ray = base-screen*(np.linalg.norm(base)*.286)
@@ -262,11 +272,11 @@ def check_results(key):
 
 if __name__ == '__main__':
     check_framing()
-    assert len(DRIVERS) == 15
+    assert len(DRIVERS) == 17 and len(VEHICLES)==7
     for driver in DRIVERS:
         for key in (driver, driver+'_Low'):
             check_driver(key)
             check_results(key)
-    print('OK 15 gesture, dance and run-over rigs at both detail levels')
+    print('OK 17 gesture, dance and run-over rigs at both detail levels')
     for name, shots in zip(MAPS, camera_table()):
         check_map(name, shots)

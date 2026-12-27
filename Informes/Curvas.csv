@@ -1,4 +1,13 @@
 ﻿mapa,curva,inicio_m,fin_m,sentido,radio_min_m,giro_grados,dificultad
+Meteoro,1,80.0,159.9,izquierda,30.2,95.4,media
+Meteoro,2,219.9,417.8,derecha,42.2,160.0,difícil
+Meteoro,3,735.7,811.7,derecha,44.8,59.0,media
+Meteoro,4,929.6,1097.5,derecha,38.1,166.5,difícil
+Meteoro,5,1107.5,1141.5,izquierda,36.1,38.4,media
+Meteoro,6,1145.5,1187.5,derecha,41.3,40.9,media
+Meteoro,7,1207.5,1309.4,izquierda,14.4,227.9,difícil
+Meteoro,8,1313.4,1361.4,derecha,35.9,46.3,media
+Meteoro,9,1597.3,1789.2,derecha,45.1,169.2,difícil
 Castle,1,56.0,200.0,derecha,28.6,189.1,difícil
 Castle,2,300.0,344.0,izquierda,12.1,110.4,difícil
 Castle,3,396.0,498.0,izquierda,33.5,137.9,media

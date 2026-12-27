@@ -33,7 +33,7 @@ constexpr int MaxFrames = 300;
 constexpr double TickSeconds = 1./60.;
 constexpr double ReadyTimeout = 120.;
 constexpr double IdleTimeout = 10.;
-constexpr Byte Version = 4;
+constexpr Byte Version = 5;
 enum class Code : Byte { Hello=1, Lobby, Setup, Loaded, Play, Command, Sync, Alive };
 using Packet = std::array<Byte,PacketSize>;
 
@@ -54,9 +54,9 @@ void Pack32(Byte* p,unsigned n) {
 unsigned Unpack32(const Byte* p) {
     return unsigned(p[0]) | unsigned(p[1])<<8 | unsigned(p[2])<<16 | unsigned(p[3])<<24;
 }
-bool Choice(int pilot,int vehicle) { return pilot>=0 && pilot<15 && vehicle>=0 && vehicle<5; }
+bool Choice(int pilot,int vehicle) { return pilot>=0 && pilot<PilotCount && vehicle>=0 && vehicle<VehicleCount; }
 bool Legal(const Grid& grid) {
-    if (grid.map<0 || grid.map>=6) return false;
+    if (grid.map<0 || grid.map>=TrackCount) return false;
     for (int i=0;i<Drivers;++i) if (!Choice(grid.pilots[i],grid.cars[i])) return false;
     return true;
 }
@@ -378,11 +378,11 @@ bool Network::Start(Grid grid) {
     if (!Legal(grid)) { error_="Invalid track or starting grid."; return false; }
     // Two humans may intentionally pick the same driver. Bots fill only
     // the remaining identities, after all player selections are known.
-    bool taken[15]{};
+    bool taken[PilotCount]{};
     for (int i=0;i<Drivers;++i) if (s.mask&(1u<<i)) taken[grid.pilots[i]]=true;
     for (int i=1;i<Drivers;++i) if (!(s.mask&(1u<<i))) {
         int& id=grid.pilots[i];
-        while (taken[id]) id=(id+1)%15;
+        while (taken[id]) id=(id+1)%PilotCount;
         taken[id]=true;
     }
     Drop(s.listener);

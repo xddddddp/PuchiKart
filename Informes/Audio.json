@@ -270,5 +270,21 @@
     "seconds": 128.801,
     "rate": 44100,
     "channels": 2
+  },
+  "Rain": {
+    "file": "Tools/weather_audio.py",
+    "offset": 0,
+    "peak_dBFS": -10,
+    "seconds": 12.0,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Warning": {
+    "file": "Tools/weather_audio.py",
+    "offset": 0,
+    "peak_dBFS": -7,
+    "seconds": 0.5,
+    "rate": 32000,
+    "channels": 1
   }
 }

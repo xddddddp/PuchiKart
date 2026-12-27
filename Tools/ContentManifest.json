@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "assets": [
     {
       "name": "Content/Puchi/Models/Alex.pkd",
@@ -93,8 +93,8 @@
     },
     {
       "name": "Content/Puchi/Models/Box.pkm",
-      "bytes": 7152,
-      "sha256": "544e30e58eca3d9b8d62dc0e1d2cf2de115fc542c479fb10ba6de151fc4b8e34"
+      "bytes": 140388,
+      "sha256": "395efa6fe35ed7b773cf39d5b0c4c95909623f1ab0cef98eaecc194368bc3430"
     },
     {
       "name": "Content/Puchi/Models/Burger.pkm",
@@ -393,8 +393,8 @@
     },
     {
       "name": "Content/Puchi/Models/Icons/Box.png",
-      "bytes": 32241,
-      "sha256": "40dfd776fd7e7738d48f5c7389ff7ccbe9b9074cd2c3b0125e4903b2dbfab9d9"
+      "bytes": 20852,
+      "sha256": "076871bc72bbaedc3141fc04acb2141f187837f4f15f7442b8c47d6ba9bcacf6"
     },
     {
       "name": "Content/Puchi/Models/Icons/Burger.png",
@@ -467,9 +467,19 @@
       "sha256": "cfef39c75675f78d25beb1bbd1fafcbf533845229c990c3a7df7ba2420f53af9"
     },
     {
+      "name": "Content/Puchi/Models/Icons/Jenny.png",
+      "bytes": 41584,
+      "sha256": "288fd3117b823a570e8834f1a33b4c490b4bbe8476140460902bbfc9c664b0d1"
+    },
+    {
       "name": "Content/Puchi/Models/Icons/Jirafales.png",
       "bytes": 26772,
       "sha256": "619cafd4a546c8b818bf324e061da52cc933cba796134e70eb177ddeb51caf81"
+    },
+    {
+      "name": "Content/Puchi/Models/Icons/Jon.png",
+      "bytes": 30533,
+      "sha256": "6874586b2cb6da3bde0c2e99cbf69cb00bfcc1bbd8df95b07cf95b5ebfcfb268"
     },
     {
       "name": "Content/Puchi/Models/Icons/Junior.png",
@@ -484,12 +494,27 @@
     {
       "name": "Content/Puchi/Models/Icons/Moto.png",
       "bytes": 30277,
-      "sha256": "27d67453202c75b9d31c2324004bc13c90d25d6ceac742b000ae1668dedb37eb"
+      "sha256": "cc61765a2e889c5c881939daa0f5aeff9cdcf91d0f672835353cd18ce9a39b05"
+    },
+    {
+      "name": "Content/Puchi/Models/Icons/MotoNew.png",
+      "bytes": 24392,
+      "sha256": "9c290d2c9973448724807621158671c4173fe210bc2bcc961b653a775ec2b888"
+    },
+    {
+      "name": "Content/Puchi/Models/Icons/Nermal.png",
+      "bytes": 39619,
+      "sha256": "483a16ad83434cc204624b816ad8ce9655edf4cd48b301efb8c6d00307acb942"
     },
     {
       "name": "Content/Puchi/Models/Icons/Nono.png",
       "bytes": 48684,
       "sha256": "3fdd63f3acbd73bc6976aef4f496e01a6b458d31ed261122d413d7768bfa9081"
+    },
+    {
+      "name": "Content/Puchi/Models/Icons/Pill.png",
+      "bytes": 12793,
+      "sha256": "eef0724c9e9f1e484df1eee033b377f4d54895ea193d5a30ddd13a03831f5414"
     },
     {
       "name": "Content/Puchi/Models/Icons/Pina.png",
@@ -515,6 +540,11 @@
       "name": "Content/Puchi/Models/Icons/SpeedStar.png",
       "bytes": 27436,
       "sha256": "409b5fe272bd6a3a790c35884e04cef59a2ffe19073e8185c7f88796b72a962d"
+    },
+    {
+      "name": "Content/Puchi/Models/Icons/Torta.png",
+      "bytes": 44403,
+      "sha256": "5ca7f431843d322f644a5b109406d84ea685493b584e9ead137cc5b93719216a"
     },
     {
       "name": "Content/Puchi/Models/Icons/Varita.png",
@@ -557,6 +587,36 @@
       "sha256": "83f3c0f606c3cc2c20fb9533edead5e99feb2883663804686ee22668d0e8fcdd"
     },
     {
+      "name": "Content/Puchi/Models/Jenny.pkd",
+      "bytes": 270276,
+      "sha256": "5d9bac707d17e7f2693aa56d18769d5025158eaa3d6628bc5969d9adaf6ec8bf"
+    },
+    {
+      "name": "Content/Puchi/Models/Jenny.pkm",
+      "bytes": 246129,
+      "sha256": "a9ea6c998922beda1d111593bf895011f1b7cc9888624aa150d42578f37be656"
+    },
+    {
+      "name": "Content/Puchi/Models/Jenny.pkr",
+      "bytes": 4638,
+      "sha256": "9c798c08961e103e8562b8d23a5f8f12351e2d9ca271469a131550d1d8029d04"
+    },
+    {
+      "name": "Content/Puchi/Models/Jenny_Low.pkd",
+      "bytes": 226020,
+      "sha256": "b2a52ca238c6d67e6765ea40f246805c73bb56d718a58995c8a19ef0644f367f"
+    },
+    {
+      "name": "Content/Puchi/Models/Jenny_Low.pkm",
+      "bytes": 93377,
+      "sha256": "7aef440ed9ce24780988aea2b37e543ab2bf99279444aada983d65d2a69febda"
+    },
+    {
+      "name": "Content/Puchi/Models/Jenny_Low.pkr",
+      "bytes": 1872,
+      "sha256": "906c020e7390bdccb275b94e114ff9a3c8334b7b2e3b9920009d544bc9cf5b31"
+    },
+    {
       "name": "Content/Puchi/Models/Jirafales.pkd",
       "bytes": 270436,
       "sha256": "8eacb8da7161efc7542a512c5b9691c1e4e6f59adf34027a776dda4a85bcc100"
@@ -585,6 +645,16 @@
       "name": "Content/Puchi/Models/Jirafales_Low.pkr",
       "bytes": 1226,
       "sha256": "3aac6db35beece9eccdeb0f9d4ee20d7041f2711fee9768e545b98e1f258448e"
+    },
+    {
+      "name": "Content/Puchi/Models/Jon.pkm",
+      "bytes": 463946,
+      "sha256": "4d15c734cf9113db058e946c5672ba326c9712bd0a60ab4385dad47c1268c9f9"
+    },
+    {
+      "name": "Content/Puchi/Models/Jon_Low.pkm",
+      "bytes": 112279,
+      "sha256": "75c3bd5a39bbe95725e9c530fabe0716ac2eafb1dc03c6ce37fc11bef92259bb"
     },
     {
       "name": "Content/Puchi/Models/Junior.pkm",
@@ -627,19 +697,64 @@
       "sha256": "87d7d4a5eb444f522ef7ec3fe8692d6b332b02477b24adb4c7f6d7806f638418"
     },
     {
+      "name": "Content/Puchi/Models/Meteoro.pkm",
+      "bytes": 9496431,
+      "sha256": "ff17b9ca29e3a9c9d4fb8c0a2f9ab8ea43e502db574fe2bac6b242966e98a66d"
+    },
+    {
       "name": "Content/Puchi/Models/Misty.pkm",
       "bytes": 5684758,
       "sha256": "676ef3a71e35f55d071ae3b6b44d4145f4f5a09df167db08b5a86145755edda9"
     },
     {
       "name": "Content/Puchi/Models/Moto.pkm",
-      "bytes": 562700,
-      "sha256": "cc07025faa187a5cc29f8db3eacc5f66cc9552e46e3ec53dbe0b17449532c3f9"
+      "bytes": 562616,
+      "sha256": "4b534c6bfb813686310452d4d5cbf5771f4e9ad3c4ca5aa57604a1a8a3e46269"
     },
     {
       "name": "Content/Puchi/Models/Moto_Low.pkm",
-      "bytes": 49112,
-      "sha256": "f5d2cd9fa31a2c92cb60d75253fb7218148c8f8fd47222e7c33cf422bee4fa74"
+      "bytes": 32048,
+      "sha256": "4cb85d63945c262ba21d4340a46d0637789a11654d57a954bfff3511e0e07573"
+    },
+    {
+      "name": "Content/Puchi/Models/MotoNew.pkm",
+      "bytes": 587900,
+      "sha256": "a12af8699eee757514428488480d5f92b32b8a86434a90b9888d18c2c4164691"
+    },
+    {
+      "name": "Content/Puchi/Models/MotoNew_Low.pkm",
+      "bytes": 42116,
+      "sha256": "139282f94503ddb9cf8611a0ffd84a96131e4e8cf149ec4a6963675b84fe9c3e"
+    },
+    {
+      "name": "Content/Puchi/Models/Nermal.pkd",
+      "bytes": 632420,
+      "sha256": "7ebc377fe0a042f2164e3450ee93fcfc55702aed5f11cffbc370b20fa6b56a90"
+    },
+    {
+      "name": "Content/Puchi/Models/Nermal.pkm",
+      "bytes": 862149,
+      "sha256": "3de35de1487748142dc31a8fe505212e63f96205fca2da4fa2267e2f3fb3c189"
+    },
+    {
+      "name": "Content/Puchi/Models/Nermal.pkr",
+      "bytes": 27272,
+      "sha256": "5d9539333390ea671d2512af2738c714b63f0d37a432d340b6728a772e34e20f"
+    },
+    {
+      "name": "Content/Puchi/Models/Nermal_Low.pkd",
+      "bytes": 235620,
+      "sha256": "8b5a24e3c6ee2ffbe0c2f9f85c295577547823e1e1113046342d007748c988e1"
+    },
+    {
+      "name": "Content/Puchi/Models/Nermal_Low.pkm",
+      "bytes": 86486,
+      "sha256": "bfc061e3177fb1d1e1e6f16ce3b2701c9fbe3bd618d9f2bfee3df46541015f7e"
+    },
+    {
+      "name": "Content/Puchi/Models/Nermal_Low.pkr",
+      "bytes": 2472,
+      "sha256": "0ba65e9e696d9b8c63369c7c7680ed9e7b157d525cf9f42dc895b80c56f4ef25"
     },
     {
       "name": "Content/Puchi/Models/Night.pkm",
@@ -675,6 +790,11 @@
       "name": "Content/Puchi/Models/Nono_Low.pkr",
       "bytes": 2314,
       "sha256": "f532f59229d3207ae6836ac03c37c3a459db5868a9df5c798f5347d7e745225e"
+    },
+    {
+      "name": "Content/Puchi/Models/Pill.pkm",
+      "bytes": 46132,
+      "sha256": "11e258e5080ea048b88314ada6ebe152dd344cd5c448d4a5389e2a485a9af719"
     },
     {
       "name": "Content/Puchi/Models/Pina.pkm",
@@ -723,8 +843,8 @@
     },
     {
       "name": "Content/Puchi/Models/Rocky.pkm",
-      "bytes": 4597537,
-      "sha256": "56cb8912aa382f752971359551b259417cf901db4cd0799b84653b615f85ef75"
+      "bytes": 5946849,
+      "sha256": "402b40717ce5f4e54355a7aead1be8f7cf9edb839131495005fc1a0935db68a6"
     },
     {
       "name": "Content/Puchi/Models/Space.pkm",
@@ -750,6 +870,11 @@
       "name": "Content/Puchi/Models/Start.pkm",
       "bytes": 487285,
       "sha256": "e508889ae4af0aae0b29dd2839d57b9b22c34eea484c2cbf9dd2ae2e0ce2a852"
+    },
+    {
+      "name": "Content/Puchi/Models/Torta.pkm",
+      "bytes": 626726,
+      "sha256": "ff9b1f52e0ac90b0a44bb2a9287b23d5ba6eb53980f3e44a46723ebba772a230"
     },
     {
       "name": "Content/Puchi/Models/Varita.pkm",
@@ -827,14 +952,29 @@
       "sha256": "1295888c1d45d5c9faea511913b6dac6930e74c0936527a4b28772ed9e584d33"
     },
     {
+      "name": "Content/Puchi/Tracks/Meteoro.csv",
+      "bytes": 34460,
+      "sha256": "b8928be167dd0f4e8c3a972895958cf0619e1c08521aeafa781f915f2384f34d"
+    },
+    {
+      "name": "Content/Puchi/Tracks/Meteoro_ceiling.csv",
+      "bytes": 126,
+      "sha256": "3d4618272379e29c27a277dfed48f93d68e310848d8d70d6b79a2cf45e1b4e46"
+    },
+    {
+      "name": "Content/Puchi/Tracks/Meteoro_items.csv",
+      "bytes": 1383,
+      "sha256": "c20ef097fa85b1f76fda0f7c0186e9ff377f37e906365d0cc857e11c043e5821"
+    },
+    {
       "name": "Content/Puchi/Tracks/Misty.csv",
       "bytes": 28743,
       "sha256": "014d228303835d684622b0f2d3c259fc24fc1b2681da1c7194d7da3d54f2c1d0"
     },
     {
       "name": "Content/Puchi/Tracks/Misty_ceiling.csv",
-      "bytes": 189,
-      "sha256": "3498614dc57649c228cb935033bd4a65f490f41960161c6545504e2bf87f780e"
+      "bytes": 42,
+      "sha256": "8bade64b51083dea0911b04562608089352a772ec416aa85fbd4b7dff7556d5c"
     },
     {
       "name": "Content/Puchi/Tracks/Misty_items.csv",
@@ -848,8 +988,8 @@
     },
     {
       "name": "Content/Puchi/Tracks/Rocky_ceiling.csv",
-      "bytes": 903,
-      "sha256": "3d5522e8bc4a69d3be4d35145ed71113a5c9d478595ce98e2bd55e83a87fdda5"
+      "bytes": 84,
+      "sha256": "dbe7dc92b9c4b159f6df54b1a598eb86f547e208acddc789ed519165dbd99bf7"
     },
     {
       "name": "Content/Puchi/Tracks/Rocky_items.csv",
@@ -858,13 +998,13 @@
     },
     {
       "name": "Content/Puchi/Tracks/scales.json",
-      "bytes": 114,
-      "sha256": "6f14b0ca1fef49cff2d1e9c5299120dbb1b01a02acac4f5dc44548cb0af753c3"
+      "bytes": 132,
+      "sha256": "8d08dd2c216e33cfbd3b7e86b67ca0549535c87474d267b67b0c109a9bfd4a0c"
     },
     {
       "name": "Content/Puchi/Tracks/skip.json",
-      "bytes": 110876,
-      "sha256": "18a6d01025eb8cfbd367aee5444f0c49ecd128b91a9af9e47cc863b8629ddedf"
+      "bytes": 143820,
+      "sha256": "3b7a06be48a49b6ed0fc8773fc2dec30294e53fb0ddbaaec7a7218eebc1c9a17"
     },
     {
       "name": "Content/Puchi/UI/Carbon.png",
@@ -988,33 +1128,38 @@
     },
     {
       "name": "MediaSource/Probes/Canyon.hdr",
-      "bytes": 308483,
-      "sha256": "cd8967cef28f67d98626f55433746b56099198d550b4e1d1fd3ea8e77fab0bab"
+      "bytes": 330443,
+      "sha256": "eedb242c0a13acaa7577ad8818f4805936741175e260be27318b5f5f8060dbeb"
     },
     {
       "name": "MediaSource/Probes/Castle.hdr",
-      "bytes": 292366,
-      "sha256": "d3283c96c919ee9a4be8813e453d12d747986342c370f802326856187894e1af"
+      "bytes": 279172,
+      "sha256": "fde6c9ad4c5ee42da7024535a33e9dcfa073c00cc1207d14088d4490efab0360"
     },
     {
       "name": "MediaSource/Probes/Chavoltepec.hdr",
-      "bytes": 139078,
-      "sha256": "bab33134613f5c8f104fe644b4280c5f51749609ef121d10d9c9b67d3c46c332"
+      "bytes": 158002,
+      "sha256": "c26d505d0ca8e8934c933f2595195f5cf5efdf9d115a5c8bcf16f2e5eca91592"
     },
     {
       "name": "MediaSource/Probes/Galaxy.hdr",
-      "bytes": 178848,
-      "sha256": "1fb5b09987ec7a0e1471d2b132dd4344971b5eff8289617724e7844f180ad2c4"
+      "bytes": 197996,
+      "sha256": "04c830f7f1d05721cae578af347a9809de4d32dc793c25c47b0edd633fff57f5"
+    },
+    {
+      "name": "MediaSource/Probes/Meteoro.hdr",
+      "bytes": 171416,
+      "sha256": "84fcb392b226a33d58127c941fa408c23a30adbffa89645d9ad1784ce17845f3"
     },
     {
       "name": "MediaSource/Probes/Misty.hdr",
-      "bytes": 116750,
-      "sha256": "b55acea9afef57fbddb6d261d710ccfcea5b0a6b4d3cd295f530183fc42f74e5"
+      "bytes": 140470,
+      "sha256": "68ea2776525ea1d6372a4e59980d9d074fdb365340706103dfa63a609853ccf6"
     },
     {
       "name": "MediaSource/Probes/Rocky.hdr",
-      "bytes": 151106,
-      "sha256": "c943e9cca55eb59adb8d4e1f44e1c962884ae308e7e148ea3c3a2328e15d9bf7"
+      "bytes": 176834,
+      "sha256": "b0bebccd85d3fb9e8eaef5a49916ed76fb42c6529221d8b7876fb4738f20a2f0"
     },
     {
       "name": "MediaSource/Radio0_0.wav",
@@ -1077,6 +1222,11 @@
       "sha256": "0b7885605450039116484d50665cf74d018187de5540ab0aa8359a6fdaea4ece"
     },
     {
+      "name": "MediaSource/Rain.wav",
+      "bytes": 768044,
+      "sha256": "071535e7bff1eaa26dd7bcc68683c6e6ccb40becd7c2f609f45b63f9e15755ab"
+    },
+    {
       "name": "MediaSource/Rev.wav",
       "bytes": 59970,
       "sha256": "c1f7216ee935759c467ae438428d777318b9670a330c162c805d9c95f7076ea6"
@@ -1095,6 +1245,11 @@
       "name": "MediaSource/Tick.wav",
       "bytes": 29484,
       "sha256": "a8cfe85c7247324616112fd9f8789be55ca3b5c075bc97ed711b1b7fec1c2e27"
+    },
+    {
+      "name": "MediaSource/Warning.wav",
+      "bytes": 32044,
+      "sha256": "b66f23d3b01bb36a893271de97ea474be0e4f1cfbd573c103335867e0c99d8f8"
     }
   ]
 }

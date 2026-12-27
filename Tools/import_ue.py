@@ -22,7 +22,7 @@ cache_in = set(cache.read_text('utf-8').splitlines()) if cache.exists() else set
 cache_out = []
 signature = hashlib.sha256((base/'Tools'/'import_ue.py').read_bytes()).hexdigest()
 signature += ':'+str(ue.SystemLibrary.get_engine_version()).split('-')[0]
-report = dict(version=4, signature=signature, complete=False, materials={}, probes={})
+report = dict(version=5, signature=signature, complete=False, materials={}, probes={})
 
 def record():
     diagnostics.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8')
@@ -56,17 +56,26 @@ def import_one(path, folder):
         raise RuntimeError('Expected %s at %s, got %s. Check %s and the import log.' %
                            (expected.__name__,name,type(obj).__name__,path))
     if folder=='Audio':
-        obj.set_editor_property('looping',path.stem in ('Idle','Motor'))
+        obj.set_editor_property('looping',path.stem in ('Idle','Motor','Rain'))
+        save(obj)
+    if folder=='Surface':
+        # PKM PNGs are color maps, even when the importer guesses normal data.
+        # Resize NPOT images instead of padding them and shifting UVs.
+        obj.set_editor_property('compression_settings',ue.TextureCompressionSettings.TC_DEFAULT)
+        obj.set_editor_property('srgb',True)
+        obj.set_editor_property('power_of_two_mode',ue.TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO)
+        obj.set_editor_property('filter',ue.TextureFilter.TF_TRILINEAR)
+        obj.set_editor_property('mip_gen_settings',ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
         save(obj)
     return obj
 
 songs=sorted((base/'MediaSource').glob('*.wav'))
-if len(songs)!=34 or not {'Radio0_4','Radio1_0','ItemHit'} <= {s.stem for s in songs}:
-    raise RuntimeError('Expected 34 WAV files from Puchi Kart V4. Extract the entire ZIP first.')
+if len(songs)!=36 or not {'Radio0_4','Radio1_0','ItemHit','Warning','Rain'} <= {s.stem for s in songs}:
+    raise RuntimeError('Expected 36 WAV files from Puchi Kart V5. Extract the entire ZIP first.')
 for sound in songs:
     import_one(sound,'Audio')
 probes=[]
-for circuit in ('Chavoltepec','Castle','Rocky','Canyon','Galaxy','Misty'):
+for circuit in ('Chavoltepec','Castle','Rocky','Canyon','Galaxy','Misty','Meteoro'):
     hdr=base/'MediaSource'/'Probes'/(circuit+'.hdr')
     if not hdr.is_file():
         raise RuntimeError('Missing required HDR probe '+str(hdr))
@@ -76,13 +85,37 @@ for circuit in ('Chavoltepec','Castle','Rocky','Canyon','Galaxy','Misty'):
     report['probes'][circuit]=asset.get_path_name()
     probes.append(asset)
     record()
-white=editor.load_asset('/Engine/EngineResources/WhiteSquareTexture')
-if not white: raise RuntimeError('WhiteSquareTexture not available in engine.')
+# Cook the texture tables embedded at the start of each PKM1 file. This lets
+# the hardware select a filtered mip instead of showing the full PNG at 100m.
+# Object names follow the same rules as APKDriver::ReadModel.
+source_tex=ready.parent/'PKAlbedos'
+source_tex.mkdir(exist_ok=True)
+report['albedos']=0
+for model in sorted((base/'Content'/'Puchi'/'Models').glob('*.pkm')):
+    with model.open('rb') as data:
+        magic,count=struct.unpack('<4sI',data.read(8))
+        if magic!=b'PKM1' or count>1024:
+            raise RuntimeError('Bad model header '+model.name)
+        for slot in range(count):
+            size=struct.unpack('<I',data.read(4))[0]
+            if not 0<size<=32*1024*1024:raise RuntimeError('Bad PNG size '+model.name)
+            raw=data.read(size)
+            if len(raw)!=size or raw[:8]!=b'\x89PNG\r\n\x1a\n':raise RuntimeError('Bad PNG '+model.name)
+            png=source_tex/('T_'+model.stem+'_'+str(slot)+'.png')
+            if not png.exists() or png.read_bytes()!=raw:png.write_bytes(raw)
+            image=import_one(png,'Surface')
+            if (not image.get_editor_property('srgb') or
+                image.get_editor_property('mip_gen_settings')!=ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE):
+                raise RuntimeError('Invalid color mip chain '+png.name)
+            report['albedos']+=1
+if not report['albedos']:raise RuntimeError('Missing PKM1 source textures')
+record()
+log('PK_MIPMAPS_OK '+str(report['albedos']))
 
-def asphalt_png():
+def asphalt_png(white=False):
     """Tileable asphalt under the road UVs. One texture drives both color and roughness."""
     rng=random.Random(103)
-    w,h=512,256
+    w,h=(8,8) if white else (512,256)
     patches=[[rng.random() for _ in range(16)] for _ in range(8)]
     data=bytearray()
     for y in range(h):
@@ -101,7 +134,7 @@ def asphalt_png():
             stone=17 if rng.random()<.026 else 0
             tone=int(200-45*wet+grit+stone-30*max(0.,1-tread/5.5))
             q=max(0,min(251,tone))
-            data.extend((q,q+1,q+3))
+            data.extend((255,255,255) if white else (q,q+1,q+3))
     def chunk(k,v):
         return struct.pack('>I',len(v))+k+v+struct.pack('>I',zlib.crc32(k+v))
     header=struct.pack('>IIBBBBB',w,h,8,2,0,0,0)
@@ -111,6 +144,9 @@ def asphalt_png():
 asphalt=ready.with_name('StreetAsphalt.png')
 asphalt.write_bytes(asphalt_png())
 grain=import_one(asphalt,'Surface')
+flat=ready.with_name('PKWhite.png')
+flat.write_bytes(asphalt_png(white=True))
+white=import_one(flat,'Surface')
 
 def make(kind):
     name='M_'+kind
@@ -174,7 +210,7 @@ def make(kind):
     base_color=mul(vertex,tex,-1210,-100)
     # A live versioned parameter survives cooking and can be checked by the
     # game even if it was opened directly, without the preparation script.
-    energy=scalar('PKV4Energy',1.,-1250,470)
+    energy=scalar('PKV5Energy',1.,-1250,470)
     if kind=='Track':
         # Retain the original map textures and mute their color only in the shader.
         weights=node('Constant3Vector',-1250,-490,constant=ue.LinearColor(.28,.58,.14,1.))
@@ -193,10 +229,10 @@ def make(kind):
         horizon=single('Abs',height,-1430,-950)
         horizon=mul(horizon,node('Constant',-1390,-755,r=2.7),-1190,-920)
         horizon=single('OneMinus',single('Saturate',horizon,-990,-920),-800,-920)
-        mist=mul(horizon,color(.025,.047,.084,-830,-740),-600,-810)
-        sky=add(mist,color(.006,.013,.032,-680,-560),-440,-660)
+        mist=mul(horizon,color(.007,.012,.025,-830,-740),-600,-810)
+        sky=add(mist,color(.0014,.0025,.0075,-680,-560),-440,-660)
         base_color=add(base_color,sky,-305,-410)
-    if kind=='Haze':
+    if kind in ('Haze','Glow'):
         hue=node('VectorParameter',-1250,-400,parameter_name='Tint',default_value=ue.LinearColor(1.,1.,1.,1.))
         base_color=mul(base_color,hue,-830,-260)
     if kind=='Road':
@@ -207,7 +243,7 @@ def make(kind):
         wet=node('Multiply',-960,-590)
         wire(grit,wet,'A','R');wire(scalar('RoughSpread',.31,-1220,-510),wet,'B')
         plug(add(wet,scalar('RoughFloor',.125,-1070,-375),-740,-500),'ROUGHNESS')
-        plug(node('Constant',-440,-320,r=.72),'SPECULAR')
+        plug(node('Constant',-440,-320,r=.54),'SPECULAR')
     if kind=='Cutout':
         mask=node('Multiply',-600,760)
         wire(tex,mask,'A','A');wire(vertex,mask,'B','A')
@@ -218,8 +254,14 @@ def make(kind):
     else:
         plug(base_color,'BASE_COLOR')
         if kind!='Road':
-            plug(node('Constant',-390,-270,r=.33 if kind=='Shell' else .76),'ROUGHNESS')
-        ambient=node('Constant',-950,300,r={'Shell':.325,'Track':.225,'Cutout':.31,'Road':.18}[kind])
+            if kind=='Shell':
+                # Chassis paint and pilot skin share a graph but not clearcoat.
+                plug(scalar('RoughFloor',.46,-400,-275),'ROUGHNESS')
+                plug(scalar('SpecularLevel',.31,-400,-415),'SPECULAR')
+            else:
+                plug(node('Constant',-390,-270,r=.79),'ROUGHNESS')
+                plug(node('Constant',-390,-395,r=.16),'SPECULAR')
+        ambient=node('Constant',-950,300,r={'Shell':.125,'Track':.073,'Cutout':.094,'Road':.13}[kind])
         em=mul(base_color,mul(ambient,energy,-690,310),-430,190)
         if kind in ('Shell','Cutout'):
             flash=scalar('Flash',0.,-1280,690)
@@ -233,8 +275,22 @@ def make(kind):
             cube=node('TextureSampleParameterCube',-1210,1050,parameter_name='NightProbe',texture=probes[0],
                       sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
             wire(direction,cube,'')
-            amount=scalar('ProbeScale',.29 if kind=='Road' else .145,-950,1280)
+            amount=scalar('ProbeScale',.17 if kind=='Road' else .045,-950,1280)
             sheen=mul(cube,amount,-680,1060)
+        if kind=='Road':
+            # UV1.xy and UV2.x store precomputed indirect light. UV2.y
+            # carries the continuous local occlusion term for both shoulders.
+            uv1=node('TextureCoordinate',-1650,1450,coordinate_index=1)
+            uv2=node('TextureCoordinate',-1650,1610,coordinate_index=2)
+            ao=node('ComponentMask',-1370,1820,r=False,g=True,b=False,a=False)
+            blue=node('ComponentMask',-1370,1630,r=True,g=False,b=False,a=False)
+            wire(uv2,ao,'');wire(uv2,blue,'')
+            light=node('AppendVector',-1120,1550)
+            wire(uv1,light,'A');wire(blue,light,'B')
+            plug(ao,'AMBIENT_OCCLUSION')
+            em=mul(add(em,mul(base_color,light,-940,1460),-710,1410),ao,-510,1330)
+            sheen=mul(sheen,ao,-440,1100)
+        if kind in ('Road','Shell'):
             em=add(em,sheen,-190,340)
         plug(em,'EMISSIVE_COLOR')
     graph.recompile_material(mat)
@@ -253,13 +309,14 @@ def validate(kind,mat):
                 blend=str(mat.get_editor_property('blend_mode')))
     report['materials'][kind]=actual
     record()
-    expected=dict(scalars={'PKV4Energy'},textures={'Albedo'},vectors=set())
+    expected=dict(scalars={'PKV5Energy'},textures={'Albedo'},vectors=set())
     if kind in ('Shell','Road'):
         expected['textures'].add('NightProbe')
         expected['scalars'].add('ProbeScale')
+    if kind=='Shell':expected['scalars'].update(('RoughFloor','SpecularLevel'))
     if kind=='Road':expected['scalars'].update(('RoughFloor','RoughSpread'))
     if kind in ('Shell','Cutout'):expected['scalars'].add('Flash')
-    if kind=='Haze':expected['vectors'].add('Tint')
+    if kind in ('Haze','Glow'):expected['vectors'].add('Tint')
     blend={'Shadow':ue.BlendMode.BLEND_TRANSLUCENT,'Haze':ue.BlendMode.BLEND_ADDITIVE,
            'Cutout':ue.BlendMode.BLEND_MASKED}.get(kind,ue.BlendMode.BLEND_OPAQUE)
     if actual['nodes']<5 or mat.get_editor_property('blend_mode')!=blend:

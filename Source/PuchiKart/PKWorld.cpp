@@ -8,6 +8,7 @@
 #include "Misc/Parse.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
@@ -44,6 +45,7 @@ static_assert(sizeof(FPKClipMatrix)==48,"Wrong PKD1 transform size");
 struct FPKBlast {
     UProceduralMeshComponent* Core=nullptr;
     UProceduralMeshComponent* Wave=nullptr;
+    UPointLightComponent* Flash=nullptr;
     FVector Center=FVector::ZeroVector;
     FRotator Rotation=FRotator::ZeroRotator;
     double Time=-10.;
@@ -57,7 +59,25 @@ struct FPKStreetFX {
         UPointLightComponent* ExtraLight=nullptr;
         bool Active=false;
     };
+    struct FWake {
+        UProceduralMeshComponent* Cloud[5]={};
+        UMaterialInstanceDynamic* Vapour[5]={};
+        double Spawn[5]={};
+        double Size[5]={};
+        double Next=0.;
+        int Index=0;
+    };
+    struct FOrbit {
+        UProceduralMeshComponent* Shard=nullptr;
+        FVector Home=FVector::ZeroVector;
+        double Phase=0.;
+    };
+    FWake Spray[pk::Drivers];
     FLayer Views[pk::Drivers];
+    TArray<FOrbit> Debris;
+    TArray<UMaterialInstanceDynamic*> Beacons;
+    TArray<int> Sides;
+    USpotLightComponent* RivalBeam[2]={};
     bool Wet=false,Ready=false;
     int MapId=0,NextBlast=0;
     double ResultSeconds=0.;
@@ -65,6 +85,8 @@ struct FPKStreetFX {
     int SparkLevel[pk::Drivers]={};
     UProceduralMeshComponent* Feet[pk::Drivers]={};
     UMaterialInstanceDynamic* SparkPaint[4]={};
+    UMaterialInstanceDynamic* SparkGlow[4]={};
+
     FPKBlast Blasts[pk::Drivers];
 };
 
@@ -83,7 +105,7 @@ struct FPKModel {
     bool TriedDance=false;
     TArray<FPKSkinWeight> Standing;
     TArray<FPKClipMatrix> Clip;
-    int32 Bones=0,Frames=0,Fps=0;
+    int32 Bones=0,Frames=0,ClipFps=0;
 };
 
 namespace {
@@ -100,15 +122,16 @@ struct FCameraPassPK {
 // Distances are measured along the guide. Each establishing shot has its own
 // cut, so a skipped frame never interpolates through the landscape.
 FCameraPassPK EstablishPK(int MapId,double Intro) {
-    static constexpr FCameraPassPK Shots[6][2]={
+    static constexpr FCameraPassPK Shots[7][2]={
         {{181,214,-2.8,-1.45,2.73,1.35,23,.9},{1008,1053,3.4,1.8,1.19,2.73,26,.8}},
         {{2011,2055,-2.1,-1.,2.8,1.2,22,1.},{2244,2290,2.6,1.2,1.32,2.78,28,.81}},
         {{1623,1660,-1.7,-.8,2.8,1.4,23,.95},{4610,4662,1.72,.82,1.1,2.65,25,.81}},
         {{1084,1122,-2.65,-1.35,1.29,2.72,27,.87},{1588,1655,12.90,4.75,14.8,7.5,19,.81}},
         {{310,352,-2.6,-1.3,2.65,1.3,25,.91},{905,936,2.5,1.3,1.2,2.65,24,.85}},
-        {{90,133,-1.8,-.6,2.4,1.6,23,.91},{275,314,1.8,.9,1.2,2.5,24,.85}}
+        {{90,133,-1.8,-.6,2.4,1.6,23,.91},{275,314,1.8,.9,1.2,2.5,24,.85}},
+        {{142,185,-1.5,-.7,2.25,1.35,19,1.},{480,517,1.6,.9,1.25,2.25,19,1.}}
     };
-    return Shots[FMath::Clamp(MapId,0,5)][Intro>3.50?0:1];
+    return Shots[FMath::Clamp(MapId,0,6)][Intro>3.50?0:1];
 }
 double PassTimePK(double Intro) {
     return FMath::Clamp(((Intro>3.5?6.:3.5)-Intro)/2.50,0.,1.);
@@ -132,6 +155,40 @@ void QuadPK(FProcMeshSection& Section,FVector A,FVector B,FVector C,FVector D,
         Section.SectionLocalBox+=Ps[i];Section.ProcVertexBuffer.Add(V);
     }
     for(int32 i:{0,2,1,0,3,2})Section.ProcIndexBuffer.Add(Start+i);
+}
+// Some imported surfaces repeat a triangle in reverse order, with another
+// set of UVs or normals. World materials are already double-sided. Collapse
+// exact overlaps only within each material section. Keep all other UV seams.
+void CleanSurfacePK(FProcMeshSection& Section) {
+    TMap<FIntVector,int32> Vertices;
+    TSet<FIntVector> Faces;
+    TArray<int32> Ids;
+    Ids.Reserve(Section.ProcVertexBuffer.Num());
+    Vertices.Reserve(Section.ProcVertexBuffer.Num());
+    for(const auto& V:Section.ProcVertexBuffer) {
+        const FVector P=V.Position*100.; // one tenth of a millimetre
+        const FIntVector Key(FMath::RoundToInt(P.X),FMath::RoundToInt(P.Y),FMath::RoundToInt(P.Z));
+        if(const int32* Existing=Vertices.Find(Key))Ids.Add(*Existing);
+        else {
+            const int32 Next=Vertices.Num();
+            Vertices.Add(Key,Next);Ids.Add(Next);
+        }
+    }
+    auto& Indices=Section.ProcIndexBuffer;
+    Faces.Reserve(Indices.Num()/3);
+    int32 Write=0;
+    for(int32 j=0;j<Indices.Num();j+=3) {
+        int32 A=Ids[Indices[j]],B=Ids[Indices[j+1]],C=Ids[Indices[j+2]];
+        if(A>B)Swap(A,B);
+        if(B>C)Swap(B,C);
+        if(A>B)Swap(A,B);
+        if(A==B||B==C)continue;
+        bool Duplicate=false;
+        Faces.Add(FIntVector(A,B,C),&Duplicate);
+        if(Duplicate)continue;
+        for(int32 k=0;k<3;++k)Indices[Write++]=Indices[j+k];
+    }
+    Indices.SetNum(Write);
 }
 void CollisionPK(UProceduralMeshComponent* Part) {
     Part->SetCollisionObjectType(ECC_WorldStatic);
@@ -212,10 +269,90 @@ FColor ShotTintPK(pk::Item Type) {
     case pk::Item::Varita:return FColor(157,39,255,224);
     case pk::Item::Pina:return FColor(255,113,16,210);
     case pk::Item::Gorro:return FColor(255,25,40,220);
+    case pk::Item::Torta:return FColor(255,153,30,218);
     default:return FColor(35,255,99,206);
     }
 }
 double PKWrap(double A,double Len) {return A-Len*FMath::FloorToDouble(A/Len);}
+double RoofPK(const TArray<FVector2D>& Intervals,double S,double Length) {
+    const double Frac=PKWrap(S,Length)/Length;
+    double Cover=0.;
+    for(const auto& Zone:Intervals) {
+        const double Gap=FMath::Max(Zone.X-Frac,Frac-Zone.Y)*Length;
+        Cover=FMath::Max(Cover,1.-EasePK(Gap/.85));
+    }
+    return Cover;
+}
+FRotator PoleDirPK(const pk::Pose& Pose,int Side) {
+    return FRotator(0.,FMath::RadiansToDegrees(Pose.yaw)-Side*90.,0.);
+}
+FVector PoleBasePK(const pk::Pose& Pose,int Side) {
+    return PK::Position(Pose,Surface+.52)-PoleDirPK(Pose,Side).Vector()*3.;
+}
+FLinearColor StreetHuePK(int Side) {
+    return Side>0?FLinearColor(1.f,.44f,.155f):FLinearColor(.285f,.5f,1.f);
+}
+void MountPK(UProceduralMeshComponent* Pole) {
+    // Metal shoe clamped through the parapet, even along bridges and cliffs.
+    FProcMeshSection Shoe;
+    auto Rim=[](int j,double z) {
+        const double A=j*UE_PI/4.;
+        return FVector(34.*FMath::Cos(A),34.*FMath::Sin(A),z);
+    };
+    for(int j=0;j<8;++j) {
+        QuadPK(Shoe,Rim(j,-73.),Rim(j+1,-73.),Rim(j+1,.7),Rim(j,.7),FColor(18,22,30));
+        QuadPK(Shoe,Rim(j,.7),Rim(j+1,.7),FVector(0,0,.7),FVector(0,0,.7),FColor(31,39,48));
+    }
+    const int Slot=Pole->GetNumSections();
+    Pole->SetProcMeshSection(Slot,Shoe);
+    Pole->SetMaterial(Slot,Pole->GetMaterial(0));
+}
+// Procedural strips have no editor lightmap UVs. Bake the static lamp bounce
+// and guardrail/roof occlusion once into separate UV channels. Direct beams
+// still react to a moving car without repeating this work during racing.
+void RoadLightPK(FProcMeshSection& Section,const FVector& L,const FVector& R,
+                 const FVector& OffsetL,const FVector& OffsetR,float S0,float S1,
+                 double StartS,double EndS,const pk::Race& Race,const TArray<int>& Sides,
+                 const TArray<FVector2D>& Ceilings,bool Wet) {
+    static constexpr double U[]={1.,.92,.52,0.,-.52,-.92,-1.};
+    FLinearColor Bake[2][7];
+    for(int End=0;End<2;++End) {
+        const double S=End?EndS:StartS;
+        const double Roof=RoofPK(Ceilings,S,Race.length);
+        const int Mid=FMath::RoundToInt(S/33.);
+        const int Total=Sides.Num();
+        for(int j=0;j<7;++j) {
+            const FVector At=End?R+OffsetR*U[j]:L+OffsetL*U[j];
+            FLinearColor Color(.018f,.028f,.052f);
+            if(Total) {
+                const int Index=Mid%Total;
+                const int Side=Sides[Index];
+                if(Side) {
+                    const auto Pose=Race.Sample(Index*33.,Side*Race.Sample(Index*33.).halfWidth);
+                    const auto Lens=PoleBasePK(Pose,Side)+PoleDirPK(Pose,Side).Vector()*110.+FVector(0.,0.,307.);
+                    const double D2=FVector::DistSquared(Lens,At)*.0001;
+                    Color+=StreetHuePK(Side)*float(8.5*FMath::Square(FMath::Max(0.,1.-D2/225.))/(3.+D2));
+                }
+            }
+            const double Verge=1.-EasePK((1.-FMath::Abs(U[j]))/.11);
+            Color.A=float((1.-.42*Verge)*(1.-.33*Roof));
+            Bake[End][j]=Color;
+        }
+    }
+    for(int j=0;j<6;++j) {
+        const int Base=Section.ProcVertexBuffer.Num();
+        QuadPK(Section,L+OffsetL*U[j],L+OffsetL*U[j+1],R+OffsetR*U[j+1],R+OffsetR*U[j],
+               Wet?FColor(22,25,34):FColor(27,30,39),S0,S1);
+        for(int n=0;n<4;++n) {
+            auto& V=Section.ProcVertexBuffer[Base+n];
+            const int Column=j+((n==1||n==2)?1:0);
+            const FLinearColor Light=Bake[n>=2?1:0][Column];
+            V.UV0.X=(1.-U[Column])*.5;
+            V.UV1=FVector2D(Light.R,Light.G);
+            V.UV2=FVector2D(Light.B,Light.A);
+        }
+    }
+}
 }
 
 UTexture2D* APKDriver::Icon(const FString& Id) {
@@ -244,7 +381,14 @@ TSharedPtr<FPKModel> APKDriver::ReadModel(const FString& Key) {
     for(uint32 i=0;i<N;++i) {
         uint32 B=0;In<<B;
         if(!B||B>32*1024*1024||In.Tell()+B>Raw.Num())return {};
-        auto* T=FImageUtils::ImportBufferAsTexture2D(TArrayView64<const uint8>(Raw.GetData()+In.Tell(),B));
+        const FString Asset=FString::Printf(TEXT("T_%s_%u"),*Key,i);
+        const FString FilePath=TEXT("/Game/PKGenerated/Surface/")+Asset+TEXT(".")+Asset;
+        auto* T=LoadObject<UTexture2D>(nullptr,*FilePath);
+        if(!T) {
+            // Recover the original art if a user has copied only part of a build.
+            UE_LOG(LogPuchi,Warning,TEXT("PK_MIP_FALLBACK %s. Run Preparar_y_jugar.cmd."),*FilePath);
+            T=FImageUtils::ImportBufferAsTexture2D(TArrayView64<const uint8>(Raw.GetData()+In.Tell(),B));
+        }
         if(T)Pins.Add(T);
         Pack->Images.Add(T);
         In.Seek(In.Tell()+B);
@@ -276,7 +420,9 @@ TSharedPtr<FPKModel> APKDriver::ReadModel(const FString& Key) {
 UMaterialInstanceDynamic* APKDriver::Mat(const FString& Kind,UTexture2D* Texture,float Brightness,bool Flash) {
     const FString Key=FString::Printf(TEXT("%s_%u_%.2f_%d"),*Kind,Texture?Texture->GetUniqueID():0u,Brightness,Flash?1:0);
     if(auto* Old=Mats.Find(Key))return *Old;
-    const auto Path=FString::Printf(TEXT("/Game/PKGenerated/M_%s.M_%s"),*Kind,*Kind);
+    const bool Fabric=Kind==TEXT("Driver");
+    const TCHAR* Style=Fabric?TEXT("Shell"):*Kind;
+    const auto Path=FString::Printf(TEXT("/Game/PKGenerated/M_%s.M_%s"),Style,Style);
     auto* Base=LoadObject<UMaterialInterface>(nullptr,*Path);
     if(!Base) {
         // Scene preflights all eight materials. A subsequently unloaded asset
@@ -287,15 +433,18 @@ UMaterialInstanceDynamic* APKDriver::Mat(const FString& Kind,UTexture2D* Texture
     }
     auto* M=UMaterialInstanceDynamic::Create(Base,Stage.Get());
     if(Texture)M->SetTextureParameterValue(TEXT("Albedo"),Texture);
-    if(Probe&&(Kind==TEXT("Shell")||Kind==TEXT("Road")))M->SetTextureParameterValue(TEXT("NightProbe"),Probe);
-    M->SetScalarParameterValue(TEXT("PKV4Energy"),Brightness);
+    if(Probe&&(Fabric||Kind==TEXT("Shell")||Kind==TEXT("Road")))M->SetTextureParameterValue(TEXT("NightProbe"),Probe);
+    M->SetScalarParameterValue(TEXT("PKV5Energy"),Brightness);
     if(Flash)M->SetScalarParameterValue(TEXT("Flash"),1.f);
-    if(Kind==TEXT("Shell")||Kind==TEXT("Road")) {
+    if(Fabric||Kind==TEXT("Shell")||Kind==TEXT("Road")) {
         const bool Wet=StreetFX&&StreetFX->Wet;
-        M->SetScalarParameterValue(TEXT("ProbeScale"),Kind==TEXT("Road")?(Wet?.43f:.27f):.14f);
+        M->SetScalarParameterValue(TEXT("ProbeScale"),Kind==TEXT("Road")?(Wet?.22f:.12f):(Fabric?.006f:.043f));
         if(Kind==TEXT("Road")) {
-            M->SetScalarParameterValue(TEXT("RoughFloor"),Wet?.062f:.128f);
-            M->SetScalarParameterValue(TEXT("RoughSpread"),Wet?.24f:.35f);
+            M->SetScalarParameterValue(TEXT("RoughFloor"),Wet?.11f:.18f);
+            M->SetScalarParameterValue(TEXT("RoughSpread"),Wet?.26f:.34f);
+        } else {
+            M->SetScalarParameterValue(TEXT("RoughFloor"),Fabric?.82f:.46f);
+            M->SetScalarParameterValue(TEXT("SpecularLevel"),Fabric?.105f:.29f);
         }
     }
     Pins.Add(M);Mats.Add(Key,M);
@@ -324,15 +473,23 @@ UProceduralMeshComponent* APKDriver::Model(const FString& Key,const FString& Kin
         if(WorldModel) {
             CollisionPK(P);
             Part.Mesh.bEnableCollision=true;
-            P->SetCullDistance(55000.f);
+            CleanSurfacePK(Part.Mesh);
+            // Unreal culls around the section's centre. A large cliff can
+            // extend past that centre by more than the nominal draw range.
+            const double Radius=Part.Mesh.SectionLocalBox.GetExtent().Size();
+            P->SetCullDistance(float(55000.+Radius));
         }
         const int Slot=WorldModel?0:i;
         P->SetProcMeshSection(Slot,Part.Mesh);
         FString Mode=Kind;
-        if(Kind!=TEXT("Sky") && (Part.Flags&2u)) Mode=TEXT("Glow");
+        if(Kind!=TEXT("Sky")&&Kind!=TEXT("Driver")&&(Part.Flags&2u))Mode=TEXT("Glow");
         if((Part.Flags&1u)&&Kind!=TEXT("Glow")&&Kind!=TEXT("Sky"))Mode=TEXT("Cutout");
         auto* Tex=Pack->Images.IsValidIndex(Part.Texture)?Pack->Images[Part.Texture]:nullptr;
-        P->SetMaterial(Slot,Mat(Mode,Tex,Kind==TEXT("Sky")?.93f:1.f));
+        const float Power=Kind==TEXT("Sky")?(StreetFX->MapId==6?.19f:.29f):
+            (WorldModel&&Mode==TEXT("Glow"))?.48f:(Page==EPKPage::Garage&&WorldModel?2.55f:1.f);
+        auto* MaterialPK=Mat(Mode,Tex,Power);
+        P->SetMaterial(Slot,MaterialPK);
+        if(WorldModel&&StreetFX->MapId==6&&Mode==TEXT("Glow"))StreetFX->Beacons.AddUnique(MaterialPK);
     }
     if(WorldModel)Models.Remove(Key);
     return Node;
@@ -368,11 +525,11 @@ void APKDriver::Scene(bool Racing) {
         TArray<FGuid> Guids;
         if(Base)Base->GetAllScalarParameterInfo(Scalars,Guids);
         const bool Current=Scalars.ContainsByPredicate([](const FMaterialParameterInfo& Info){
-            return Info.Name==FName(TEXT("PKV4Energy"));
+            return Info.Name==FName(TEXT("PKV5Energy"));
         });
         if(!Base||!Current||Base->GetBlendMode()!=Expected) {
-            Failure=FString::Printf(TEXT("Material V4 inválido M_%s. Ejecuta Preparar_y_jugar.cmd"),Kind);
-            UE_LOG(LogPuchi,Error,TEXT("PK_SHADER_CHECK_FAILED %s loaded=%d v4=%d. Check Saved/PKMaterials.json"),
+            Failure=FString::Printf(TEXT("Material V5 inválido M_%s. Ejecuta Preparar_y_jugar.cmd"),Kind);
+            UE_LOG(LogPuchi,Error,TEXT("PK_SHADER_CHECK_FAILED %s loaded=%d v5=%d. Check Saved/PKMaterials.json"),
                 *Path,int(Base!=nullptr),int(Current));
             return;
         }
@@ -387,7 +544,7 @@ void APKDriver::Scene(bool Racing) {
     }
     Pins.Add(Probe);
     StreetFX->Ready=true;
-    UE_LOG(LogPuchi,Log,TEXT("PK_WORLD_V4 map=%s shaders=8 probe=%s rain=%d slot=%d"),
+    UE_LOG(LogPuchi,Log,TEXT("PK_WORLD_V5 map=%s shaders=8 probe=%s rain=%d slot=%d"),
         PK::Maps[Id].Id,*ProbePath,int(StreetFX->Wet),LocalSlot);
     if(!Racing) {
         Model(TEXT("Garage"),TEXT("Track"));
@@ -410,7 +567,7 @@ void APKDriver::Scene(bool Racing) {
             }
             const int Section=Sky->GetNumSections();
             Sky->SetProcMeshSection(Section,Lower);
-            Sky->SetMaterial(Section,Mat(TEXT("Sky"),nullptr,.93f));
+            Sky->SetMaterial(Section,Mat(TEXT("Sky"),nullptr,.29f));
         }
         Sky->SetWorldScale3D(FVector(480000./100.));
         TArray<FString> Lines;
@@ -438,7 +595,7 @@ void APKDriver::Scene(bool Racing) {
                 Tokens.Add(Pad);
             } else {
                 auto* T=Model(P.kind==pk::PickupKind::Box?TEXT("Box"):TEXT("Coin"),TEXT("Glow"));
-                T->SetWorldScale3D(FVector(P.kind==pk::PickupKind::Box?1.95:1.25));Tokens.Add(T);
+                T->SetWorldScale3D(FVector(P.kind==pk::PickupKind::Box?1.42:1.25));Tokens.Add(T);
             }
             Tokens.Last()->SetCullDistance(14500.f);
             Tokens.Last()->SetVisibility(false);
@@ -459,7 +616,8 @@ void APKDriver::ShowPilot(int Id) {
     const FString Postfix=Lod[Id]?TEXT("_Low"):TEXT("");
     const bool Racing=Page!=EPKPage::Garage;
     auto BuildPart=[&](int Index,UProceduralMeshComponent* Node,const FString& Key) {
-        Model(Key,TEXT("Shell"),Node);
+        const TCHAR* BaseStyle=Index>=8?TEXT("Driver"):TEXT("Shell");
+        Model(Key,BaseStyle,Node);
         if(!Racing)return;
         Paint[Index].Reset();BrightPaint[Index].Reset();
         auto Pack=ReadModel(Key);
@@ -468,7 +626,7 @@ void APKDriver::ShowPilot(int Id) {
             const auto& Part=Pack->Parts[i];
             auto* Tex=Pack->Images.IsValidIndex(Part.Texture)?Pack->Images[Part.Texture]:nullptr;
             Paint[Index].Add(Cast<UMaterialInstanceDynamic>(Node->GetMaterial(i)));
-            const TCHAR* Mode=(Part.Flags&1u)?TEXT("Cutout"):TEXT("Shell");
+            const TCHAR* Mode=(Part.Flags&1u)?TEXT("Cutout"):BaseStyle;
             BrightPaint[Index].Add(Mat(Mode,Tex,1.35f,true));
         }
     };
@@ -554,10 +712,10 @@ void APKDriver::DancePK(int Id,double T) {
         TArray<uint8> Bytes;
         if(FFileHelper::LoadFileToArray(Bytes,*PK::DataPath(TEXT("Models/")+Key+TEXT(".pkd")))&&Bytes.Num()>=20) {
             FMemoryReader Read(Bytes);
-            uint32 Magic=0,N=0,Bones=0,Frames=0,Fps=0;
-            Read<<Magic<<N<<Bones<<Frames<<Fps;
+            uint32 Magic=0,N=0,Bones=0,Frames=0,SampleRatePK=0;
+            Read<<Magic<<N<<Bones<<Frames<<SampleRatePK;
             if(!Read.IsError()&&Magic==0x31444b50&&N==uint32(Count)&&Bones>0&&Bones<=32&&
-               Frames>=21&&Frames<=2048&&Fps>=1&&Fps<=120&&Bytes.Num()==20+32LL*N+48LL*Frames*Bones) {
+               Frames>=21&&Frames<=2048&&SampleRatePK>=1&&SampleRatePK<=120&&Bytes.Num()==20+32LL*N+48LL*Frames*Bones) {
                 Pack->Standing.SetNumUninitialized(Count);
                 Pack->Clip.SetNumUninitialized(Frames*Bones);
                 Read.Serialize(Pack->Standing.GetData(),Count*32LL);
@@ -573,7 +731,7 @@ void APKDriver::DancePK(int Id,double T) {
                 }
                 for(const auto& M:Pack->Clip)for(float X:M.Value)if(!FMath::IsFinite(X))Valid=false;
                 if(Valid) {
-                    Pack->Bones=int32(Bones);Pack->Frames=int32(Frames);Pack->Fps=int32(Fps);
+                    Pack->Bones=int32(Bones);Pack->Frames=int32(Frames);Pack->ClipFps=int32(SampleRatePK);
                 }
             }
         }
@@ -590,12 +748,12 @@ void APKDriver::DancePK(int Id,double T) {
     const double Remaining=Driver.runOver-StreetFX->ResultSeconds;
     const bool Hit=Remaining>0.;
     const double Strike=FMath::Clamp(1.-Remaining/pk::RunOverDuration,0.,1.);
-    const int32 TickRate=Lod[Id]||Low?12:Pack->Fps;
+    const int32 TickRate=Lod[Id]||Low?12:Pack->ClipFps;
     const int32 Code=Hit?100000+FMath::FloorToInt(Strike*pk::RunOverDuration*TickRate):
         FMath::FloorToInt(T*TickRate);
     if(StreetFX->PoseFrame[Id]==Code)return;
     StreetFX->PoseFrame[Id]=Code;
-    double Frame=Hit?HitStart+17.*Strike:1.+FMath::Fmod(Age*Pack->Fps,double(HitStart-1));
+    double Frame=Hit?HitStart+17.*Strike:1.+FMath::Fmod(Age*Pack->ClipFps,double(HitStart-1));
     if(!Hit&&T<.20)Frame=EasePK(T/.20);
     const int32 First=FMath::FloorToInt(Frame);
     const int32 Next=Hit?FMath::Min(First+1,Pack->Frames-1):(First+1>=HitStart?1:First+1);
@@ -646,10 +804,10 @@ void APKDriver::VehicleFX(int Id) {
     if(Page==EPKPage::Garage) Shade->AttachToComponent(Bodies[Id],FAttachmentTransformRules::KeepRelativeTransform);
     for(int S:{-1,1}) {
         const double Y=48.*S;
-        QuadPK(Flare,{0,Y-12,5},{0,Y+12,5},{-162,Y+19,7},{-162,Y-19,7},FColor(21,211,255,228),0,1,0);
-        QuadPK(Flare,{0,Y,1},{0,Y,18},{-136,Y,6},{-136,Y,2},FColor(193,254,255,247),0,1,0);
+        QuadPK(Flare,{0,Y-7,5},{0,Y+7,5},{-122,Y+3,9},{-122,Y-3,9},FColor(18,76,255,183),0,1,0);
+        QuadPK(Flare,{0,Y,1},{0,Y,16},{-98,Y,9},{-98,Y,5},FColor(40,154,255,192),0,1,0);
     }
-    Trail->SetProcMeshSection(0,Flare);Trail->SetMaterial(0,Mat(TEXT("Haze"),nullptr,3.1f));
+    Trail->SetProcMeshSection(0,Flare);Trail->SetMaterial(0,Mat(TEXT("Haze"),nullptr,1.21f));
     Trail->AttachToComponent(Bodies[Id],FAttachmentTransformRules::KeepRelativeTransform);
     Trail->SetRelativeLocation(FVector(-105,0,6));
     Trail->SetVisibility(false);
@@ -657,42 +815,75 @@ void APKDriver::VehicleFX(int Id) {
     auto* Feet=Piece();
     Feet->SetProcMeshSection(0,Blob);Feet->SetMaterial(0,Mat(TEXT("Shadow")));
     Feet->SetVisibility(false);StreetFX->Feet[Id]=Feet;
-    // Warm streaks follow the rear tires. Reserve the long blue plume for actual boost.
-    FProcMeshSection Streaks;
-    for(int Side:{-1,1})for(int j=0;j<5;++j) {
-        const double Y=Side*(49.+j*4.);
-        const FVector A(-j*21.,Y,4.+4.*(j%3));
-        const FVector B=A+FVector(-31.-j*8.,Side*(4.+j*2.),7.+(j%2)*11.);
-        const FVector R(0,2.4,1.3);
-        QuadPK(Streaks,A-R,A+R,B+R*.25,B-R*.25,FColor(255,255,255,j%2?211:240),0,1,0);
+    // The core is opaque to avoid bleaching over wet asphalt. Only the
+    // surrounding corona adds light. Reserve blue for acceleration.
+    FProcMeshSection Streaks,Corona;
+    for(int Side:{-1,1})for(int j=0;j<10;++j) {
+        const double Y=Side*(42.+(j%5)*5.);
+        const FVector A(-j*9.,Y,5.+4.*(j%3));
+        const FVector B=A+FVector(-22.-(j%4)*9.,Side*(5.+j*1.4),9.+(j%3)*10.);
+        const FVector W(0,1.97,2.25);
+        QuadPK(Streaks,A-W,A+W,B+W*.16,B-W*.16,FColor::White);
+        QuadPK(Streaks,A+FVector(0.,-3.,0.),A+FVector(0.,3.,0.),B+FVector(0.,.4,0.),B-FVector(0.,.4,0.),FColor::White);
+        QuadPK(Corona,A-W*3.,A+W*3.,B+W,B-W,FColor(255,255,255,90),0,1,0);
     }
     auto* Scrape=Piece();
-    Scrape->SetProcMeshSection(0,Streaks);
+    Scrape->SetProcMeshSection(0,Streaks);Scrape->SetProcMeshSection(1,Corona);
     if(!StreetFX->SparkPaint[0]) {
-        const FLinearColor Colors[]={{1.f,.54f,.12f},{.035f,.72f,1.f},{1.f,.27f,.025f},{.88f,.11f,1.f}};
+        const FLinearColor Colors[]={{1.f,.009f,.002f},{.86f,.004f,.42f},{.64f,.008f,.77f},{.39f,.013f,1.f}};
         for(int n=0;n<4;++n) {
-            // Independent material instances: changing one pilot's drift
-            // stage must not recolor another player's trail or rain.
-            auto* PaintPK=Mat(TEXT("Haze"),nullptr,2.71f+.04f*n);
-            PaintPK->SetVectorParameterValue(TEXT("Tint"),Colors[n]);
-            StreetFX->SparkPaint[n]=PaintPK;
+            auto* Core=Mat(TEXT("Glow"),nullptr,1.51f+.04f*n);
+            auto* Veil=Mat(TEXT("Haze"),nullptr,.71f+.05f*n);
+            Core->SetVectorParameterValue(TEXT("Tint"),Colors[n]);
+            Veil->SetVectorParameterValue(TEXT("Tint"),Colors[n]);
+            StreetFX->SparkPaint[n]=Core;StreetFX->SparkGlow[n]=Veil;
         }
     }
-    Scrape->SetMaterial(0,StreetFX->SparkPaint[0]);
+    Scrape->SetMaterial(0,StreetFX->SparkPaint[0]);Scrape->SetMaterial(1,StreetFX->SparkGlow[0]);
     Scrape->AttachToComponent(Bodies[Id],FAttachmentTransformRules::KeepRelativeTransform);
-    Scrape->SetRelativeLocation(FVector(-98.,0.,2.));
+    Scrape->SetRelativeLocation(FVector(PK::Vehicles[Cars[Id]].Stats.bike?-83.:-98.,0.,2.));
     Scrape->SetVisibility(false);Sparks.Add(Scrape);
+    if(StreetFX->Wet) {
+        // Fading interleaved water puffs use pooled meshes left in world space.
+        // Emission stops inside tunnels and when the wheels leave the road.
+        FProcMeshSection Mist;
+        const bool Bike=PK::Vehicles[Cars[Id]].Stats.bike;
+        for(int Side:{-1,1})for(int Sheet=0;Sheet<2;++Sheet) {
+            if(Bike&&Side<0)continue;
+            const FVector Center(-24.*Sheet,Bike?0.:Side*(39.+Sheet*10.),16.+Sheet*10.);
+            auto Rim=[&](int j,double Radius) {
+                const double A=j*UE_PI/7.;
+                const double Along=FMath::Cos(A)*Radius;
+                return Center+FVector((Sheet?27.:-27.)*Along,40.*Along,21.*FMath::Sin(A)*Radius);
+            };
+            for(int k=0;k<14;++k)
+                QuadPK(Mist,Rim(k,.01),Rim(k+1,.01),Rim(k+1,1.),Rim(k,1.),FColor(93,128,177,80),0,1,0);
+        }
+        auto& Wake=StreetFX->Spray[Id];
+        auto* Haze=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/PKGenerated/M_Haze.M_Haze"));
+        for(int j=0;j<5;++j) {
+            auto*& Cloud=Wake.Cloud[j];
+            Cloud=Piece();Cloud->SetCullDistance(4100.f);
+            Cloud->SetProcMeshSection(0,Mist);
+            Wake.Vapour[j]=UMaterialInstanceDynamic::Create(Haze,Stage.Get());
+            Pins.Add(Wake.Vapour[j]);Cloud->SetMaterial(0,Wake.Vapour[j]);
+            Cloud->SetVisibility(false);
+        }
+    }
     // Create all short-lived interaction effects once. No frame-by-frame recooking.
     auto FX=[&](FProcMeshSection& Mesh,float Energy) {
         auto* P=Piece();P->SetProcMeshSection(0,Mesh);
         P->SetMaterial(0,Mat(TEXT("Haze"),nullptr,Energy));
         P->SetVisibility(false);return P;
     };
-    // Emissive lenses on all models. Only a local player's vehicle casts a
-    // dynamic light, to keep the starting grid affordable.
+    // Emissive headlights and rear lamps share a draw call on each vehicle.
     static const FVector Bulbs[]={
-        {129,37,57},{126,37,46},{136,36,33},{86,0,79},{125,26,45}
+        {129,37,57},{126,37,46},{136,36,33},{51,0,105},{125,26,45},{116,47,53},{78,0,87}
     };
+    static const FVector Rear[]={
+        {-127,32,46},{-124,44,79},{-149,51,63},{-88,0,66},{-122,24,63},{-126,36,59},{-89,0,74}
+    };
+    static_assert(UE_ARRAY_COUNT(Bulbs)==UE_ARRAY_COUNT(PK::Vehicles)&&UE_ARRAY_COUNT(Rear)==UE_ARRAY_COUNT(Bulbs));
     FProcMeshSection Headlights,Speed;
     for(int Side:{-1,1}) {
         const FVector Lens=Bulbs[Cars[Id]]*FVector(1.,Side,1.);
@@ -702,8 +893,17 @@ void APKDriver::VehicleFX(int Id) {
             };
             for(int j=0;j<12;++j) {
                 const double A=j*UE_PI/6.,B=(j+1)*UE_PI/6.;
-                QuadPK(Headlights,Rim(A,.02),Rim(B,.02),Rim(B,9.),Rim(A,9.),FColor(255,243,208),0,1,234);
-                QuadPK(Headlights,Rim(A,9.),Rim(B,9.),Rim(B,21.),Rim(A,21.),FColor(255,214,152,120),0,1,0);
+                const bool Neon=Cars[Id]==6;
+                QuadPK(Headlights,Rim(A,.02),Rim(B,.02),Rim(B,9.),Rim(A,9.),
+                       Neon?FColor(37,217,255):FColor(226,230,255),0,1,234);
+                QuadPK(Headlights,Rim(A,9.),Rim(B,9.),Rim(B,21.),Rim(A,21.),
+                       Neon?FColor(8,185,255,129):FColor(165,182,255,124),0,1,0);
+                const FVector Tail=Rear[Cars[Id]]*FVector(1.,Side,1.);
+                const FVector Shift=Tail-Lens;
+                QuadPK(Headlights,Rim(A,.01)+Shift,Rim(B,.01)+Shift,Rim(B,8.)+Shift,Rim(A,8.)+Shift,
+                       FColor(255,6,1,231),0,1,211);
+                QuadPK(Headlights,Rim(A,8.)+Shift,Rim(B,8.)+Shift,Rim(B,20.)+Shift,Rim(A,20.)+Shift,
+                       FColor(255,3,0,114),0,1,0);
             }
         }
         for(int j=0;j<5;++j) {
@@ -759,9 +959,34 @@ void APKDriver::UpdateVehicleFX(int Id,const FVector& Ground,const FRotator& Sur
                     (Id<C.partner||!Bodies[C.partner]->IsVisible());
     auto Toggle=[](UProceduralMeshComponent* P,bool On){if(P->IsVisible()!=On)P->SetVisibility(On);};
     Toggle(Blobs[Id],Visible);
+    if(StreetFX->Wet) {
+        auto& Wake=StreetFX->Spray[Id];
+        const double Now=Race.time+StreetFX->ResultSeconds;
+        if(Visible&&!Race.done&&!C.dismounted&&C.speed>6.&&C.hop<.03&&Now>=Wake.Next&&
+           RoofPK(Ceilings,C.distance,Race.length)<.15) {
+            const int Index=Wake.Index;
+            Wake.Index=(Index+1)%5;
+            Wake.Next=Now+(Low?.105:.061);
+            Wake.Size[Index]=pk::MiniScale(C)*FMath::Clamp(C.speed/34.,.32,1.);
+            Wake.Spawn[Index]=Now;
+            const double Rear=C.build.length*pk::MiniScale(C)*49.;
+            Wake.Cloud[Index]->SetWorldLocationAndRotation(Ground-SurfaceDir.Vector()*Rear,SurfaceDir);
+        }
+        for(int j=0;j<5;++j) {
+            const double T=(Now-Wake.Spawn[j])/.30;
+            auto* Cloud=Wake.Cloud[j];
+            const bool Alive=Visible&&Wake.Size[j]>0.&&T>=0.&&T<1.;
+            Toggle(Cloud,Alive);
+            if(Alive) {
+                const double Fade=1.-EasePK(T);
+                Wake.Vapour[j]->SetScalarParameterValue(TEXT("PKV5Energy"),float(.6*Fade*Wake.Size[j]));
+                Cloud->SetWorldScale3D(FVector(Wake.Size[j]*(.48+.81*EasePK(T))));
+            }
+        }
+    }
     const bool NearPlayer=Id==LocalSlot||StreetFX->Views[Id].Active;
     Toggle(LampsPK[Id],Visible&&!C.dismounted&&(!Low||NearPlayer||Race.countdown>0));
-    const bool Rush=Visible&&!C.finished&&C.speed>10.&&(C.driftBlend>.08||C.boost>0.)&&(!Low||NearPlayer);
+    const bool Rush=Visible&&!C.finished&&C.speed>10.&&C.boost>0.&&(!Low||NearPlayer);
     Toggle(SpeedLinesPK[Id],Rush);
     if(Rush) {
         const double Amount=FMath::Max(C.driftBlend,C.boost>0.?1.:0.);
@@ -775,7 +1000,7 @@ void APKDriver::UpdateVehicleFX(int Id,const FVector& Ground,const FRotator& Sur
     Toggle(StreetFX->Feet[Id],Visible&&C.dismounted);
     // The thrown hats and pineapple already move in Race.shots. Show them only once.
     const bool Hand=C.thrown!=pk::Item::None&&C.thrown!=pk::Item::Gorra&&
-                    C.thrown!=pk::Item::Gorro&&C.thrown!=pk::Item::Pina;
+                    C.thrown!=pk::Item::Gorro&&C.thrown!=pk::Item::Pina&&C.thrown!=pk::Item::Torta;
     Toggle(CastProps[Id],Visible&&!Race.done&&C.cast>0&&Hand);
     if(!Visible)return;
     const double Phase=FMath::Max(C.invincible,C.shield);
@@ -788,7 +1013,7 @@ void APKDriver::UpdateVehicleFX(int Id,const FVector& Ground,const FRotator& Sur
             for(int j=0;j<Set.Num();++j)Part->SetMaterial(j,Set[j]);
         }
     }
-    const double Scale=RaceScale*(1.-(Race.done?0.:.88*EnvelopePK(C.swap,.70)));
+    const double Scale=RaceScale*pk::MiniScale(C)*(1.-(Race.done?0.:.88*EnvelopePK(C.swap,.70)));
     Bodies[Id]->SetRelativeScale3D(FVector(Scale));
     const double GroundScale=Scale*(1.-FMath::Clamp(C.hop*.78,0.,.2));
     Blobs[Id]->SetWorldScale3D(FVector(GroundScale,GroundScale*(C.build.bike?.72:1.),1.));
@@ -841,15 +1066,27 @@ void APKDriver::WorldEventsPK() {
         StreetFX->NextBlast=(StreetFX->NextBlast+1)%pk::Drivers;
         if(!B.Core) {
             B.Core=Model(TEXT("Explosion"),TEXT("Glow"));
+            const auto BlastModel=ReadModel(TEXT("Explosion"));
+            if(BlastModel)for(int j=0;j<BlastModel->Parts.Num();++j) {
+                const int Slot=BlastModel->Parts[j].Texture;
+                auto* Tex=BlastModel->Images.IsValidIndex(Slot)?BlastModel->Images[Slot]:nullptr;
+                B.Core->SetMaterial(j,Mat(TEXT("Glow"),Tex,2.12f));
+            }
+            B.Flash=NewObject<UPointLightComponent>(Stage.Get());
+            B.Flash->SetupAttachment(Stage->GetRootComponent());
+            B.Flash->SetMobility(EComponentMobility::Movable);B.Flash->SetCastShadows(false);
+            B.Flash->SetAttenuationRadius(492.f);B.Flash->SetIntensityUnits(ELightUnits::Candelas);
+            B.Flash->SetLightColor(FLinearColor(1.f,.17f,.015f));B.Flash->SetIntensity(0.f);
+            B.Flash->RegisterComponent();
             B.Wave=Piece();
             FProcMeshSection Mesh;
-            RingPK(Mesh,93.,0.,7.,FColor(255,96,20,171),32);
+            RingPK(Mesh,89.,0.,11.,FColor(255,62,8,221),32);
             RingPK(Mesh,87.,0.,3.,FColor(255,217,111,182),32);
             for(int k=0;k<17;++k) {
                 const double A=UE_PI*2.*k/17.;
-                const FVector Start(FMath::Cos(A)*17.,FMath::Sin(A)*17.,8.);
-                const FVector End=Start*(2.+k%4)+FVector(0,0,8.+4.*(k%5));
-                const FVector W(2.*FMath::Sin(A),-2.*FMath::Cos(A),0.);
+                const FVector Start(FMath::Cos(A)*17.,FMath::Sin(A)*17.,21.);
+                const FVector End=Start*(2.+k%4)+FVector(0,0,23.+17.*(k%5));
+                const FVector W(4.*FMath::Sin(A),-4.*FMath::Cos(A),0.);
                 QuadPK(Mesh,Start-W,Start+W,End+W*.12,End-W*.12,FColor(255,182,82,232),0,1,0);
             }
             B.Wave->SetProcMeshSection(0,Mesh);
@@ -857,6 +1094,7 @@ void APKDriver::WorldEventsPK() {
         }
         const auto Ground=Race.Sample(Event.distance,Event.lateral);
         B.Time=Race.time;B.Center=PK::Position(Ground,Surface+.08);B.Rotation=PK::Facing(Ground);
+        B.Flash->SetWorldLocation(B.Center+FVector(0,0,82));
         B.Wave->SetWorldLocationAndRotation(B.Center,B.Rotation);
         B.Core->SetVisibility(true);B.Wave->SetVisibility(true);
     }
@@ -864,6 +1102,52 @@ void APKDriver::WorldEventsPK() {
 
 void APKDriver::Geometry() {
     const auto Start=Race.Sample(0);
+    if(StreetFX->MapId==6) {
+        // Non-colliding, distant mineral shards. Each has an independent
+        // orbital phase and an amber or violet luminous fracture.
+        FRandomStream OrbitSeed(27182);
+        for(double S=35.;S<Race.length;S+=87.) {
+            const auto At=Race.Sample(S);
+            const int Side=FMath::RoundToInt(S/87.)%2?1:-1;
+            const auto Right=PK::Facing(At).RotateVector(FVector::RightVector);
+            const auto Center=PK::Position(At,OrbitSeed.FRandRange(8.f,16.f))+
+                Right*(Side*100.*(At.halfWidth+OrbitSeed.FRandRange(6.f,15.f)));
+            bool Clear=true;
+            for(double U=0.;U<Race.length;U+=3.) {
+                const auto Test=Race.Sample(U);
+                const FVector Gap=Center-PK::Position(Test);
+                if(FMath::Abs(Gap.Z)<710.&&Gap.SizeSquared2D()<FMath::Square((Test.halfWidth+5.)*100.)) {
+                    Clear=false;break;
+                }
+            }
+            if(!Clear)continue;
+            auto& Rock=StreetFX->Debris.AddDefaulted_GetRef();
+            Rock.Home=Center;
+            Rock.Phase=OrbitSeed.FRandRange(0.f,6.28f);
+            Rock.Shard=Piece();Rock.Shard->SetCullDistance(26000.f);
+            FProcMeshSection Chunk,Seam;
+            FVector Corners[8];
+            for(int j=0;j<8;++j) {
+                const double A=j*UE_PI/4.,Radius=OrbitSeed.FRandRange(48.f,95.f);
+                Corners[j]=FVector(Radius*FMath::Cos(A),Radius*FMath::Sin(A),OrbitSeed.FRandRange(-24.f,21.f));
+            }
+            for(int j=0;j<8;++j) {
+                const FVector A=Corners[j],B=Corners[(j+1)%8],Z(0,0,3.);
+                const FVector Peak(19.,-9.,129.),Foot(-14.,24.,-102.);
+                QuadPK(Chunk,A,B,Peak,Peak,FColor(57,65,99));
+                QuadPK(Chunk,B-Z,A-Z,Foot,Foot,FColor(29,26,48));
+                QuadPK(Seam,A,A-Z,B-Z,B,Side>0?FColor(129,16,255):FColor(255,74,9));
+            }
+            Rock.Shard->SetProcMeshSection(0,Chunk);Rock.Shard->SetMaterial(0,Mat(TEXT("Shell")));
+            Rock.Shard->SetProcMeshSection(1,Seam);Rock.Shard->SetMaterial(1,Mat(TEXT("Glow"),nullptr,1.26f));
+        }
+    } else {
+        for(double S=0;S<Race.length-12.;S+=33.) {
+            const int Side=LampS.Num()%2?-1:1;
+            LampS.Add(S);
+            StreetFX->Sides.Add(RoofPK(Ceilings,S,Race.length)>.01?0:Side);
+        }
+    }
     if((Cup?Round:Map)==3) {
         FProcMeshSection Backdrop;
         RidgesPK(Backdrop);
@@ -937,8 +1221,8 @@ void APKDriver::Geometry() {
                 }
             }
             float S0=float(i*Span*.16),S1=float((i+1)*Span*.16);
-            QuadPK(Road,L+RA*A.halfWidth,L-RA*A.halfWidth,R-RB*B.halfWidth,R+RB*B.halfWidth,
-                StreetFX->Wet?FColor(24,29,37):FColor(31,35,43),S0,S1);
+            RoadLightPK(Road,L,R,RA*A.halfWidth,RB*B.halfWidth,S0,S1,i*Span,(i+1)*Span,
+                        Race,StreetFX->Sides,Ceilings,StreetFX->Wet);
             const bool Fast=City&&i*Span>=946.&&i*Span<=1024.;
             if(Fast&&i*Span>=956.&&i%3!=0) {
                 const FVector Lane0=L+RA*(A.halfWidth*.40)+FVector(0,0,3);
@@ -1002,15 +1286,16 @@ void APKDriver::PrepareLights(bool Racing) {
     auto* Moon=NewObject<UDirectionalLightComponent>(Stage.Get());
     Moon->SetupAttachment(Stage->GetRootComponent());
     Moon->SetMobility(EComponentMobility::Movable);Moon->SetCastShadows(false);
-    Moon->SetIntensity(Racing?1.21f:2.7f);
+    Moon->SetIntensity(Racing?(StreetFX->MapId==6?.57f:.43f):1.48f);
     Moon->SetLightColor(FLinearColor(.54f,.69f,1.f));Moon->SetWorldRotation(FRotator(-53.,54.,0.));Moon->RegisterComponent();
-    for(int i=0;i<4;++i) {
+    const int Pool=Racing&&LampS.IsEmpty()?0:4;
+    for(int i=0;i<Pool;++i) {
         auto* L=NewObject<UPointLightComponent>(Stage.Get());
         L->SetupAttachment(Stage->GetRootComponent()); L->SetMobility(EComponentMobility::Movable);
         L->SetCastShadows(false);L->SetAttenuationRadius(Racing?1390.f:750.f);
         // Explicit units avoid project-default changes between editor and cook.
         L->SetIntensityUnits(ELightUnits::Candelas);
-        L->SetIntensity(Racing?133.f:37.f);
+        L->SetIntensity(Racing?87.f:21.f);
         L->SetLightColor(i%2?FLinearColor(.30f,.75f,1.f):FLinearColor(1.f,.65f,.35f));
         L->SetWorldLocation(FVector(i<2?210:-210,i%2?180:-180,260));
         L->RegisterComponent();Lights.Add(L);
@@ -1022,15 +1307,28 @@ void APKDriver::PrepareLights(bool Racing) {
     Fog->SetRelativeLocation(PK::Position(Race.Sample(0),3.));
     Fog->RegisterComponent();
     const bool Mist=StreetFX->MapId==5;
-    Fog->SetFogDensity(Mist?.063f:StreetFX->Wet?.045f:.022f);
-    Fog->SetFogHeightFalloff(.015f);
-    Fog->SetFogMaxOpacity(Mist?.65f:StreetFX->Wet?.52f:.35f);
-    Fog->SetStartDistance(Mist?1100.f:StreetFX->Wet?1800.f:3000.f);
-    Fog->SetFogInscatteringColor(Mist?FLinearColor(.061f,.096f,.131f):FLinearColor(.033f,.055f,.091f));
+    const bool Orbit=StreetFX->MapId==6;
+    Fog->SetFogDensity(Mist?.138f:StreetFX->Wet?.102f:Orbit?.078f:.037f);
+    Fog->SetFogHeightFalloff(.005f);
+    Fog->SetFogMaxOpacity(Mist?.89f:StreetFX->Wet?.81f:Orbit?.71f:.53f);
+    Fog->SetStartDistance(Mist?960.f:StreetFX->Wet?1370.f:Orbit?1640.f:2500.f);
+    Fog->SetFogInscatteringColor(Mist?FLinearColor(.017f,.026f,.045f):
+        Orbit?FLinearColor(.013f,.008f,.032f):FLinearColor(.009f,.014f,.027f));
+    // Two reused spotlights for the nearest opponents. Bright lenses are
+    // visible on all cars, including those outside the local lighting budget.
+    for(auto*& Beam:StreetFX->RivalBeam) {
+        Beam=NewObject<USpotLightComponent>(Stage.Get());
+        Beam->SetupAttachment(Stage->GetRootComponent());Beam->SetMobility(EComponentMobility::Movable);
+        Beam->SetCastShadows(false);Beam->SetAttenuationRadius(1170.f);
+        Beam->SetInnerConeAngle(11.f);Beam->SetOuterConeAngle(26.f);
+        Beam->SetIntensityUnits(ELightUnits::Candelas);Beam->SetIntensity(59.f);
+        Beam->SetVisibility(false);Beam->RegisterComponent();
+    }
     // Only a short stretch of lamps needs real geometry and gradients at one time.
-    for(double M=0;M<Race.length-12.;M+=33.)LampS.Add(M);
+    if(LampS.IsEmpty())return;
     for(int i=0;i<14;++i) {
-        auto* P=Model(TEXT("Farola"),TEXT("Glow"));
+        auto* P=Model(TEXT("Farola"),TEXT("Shell"));
+        MountPK(P);
         Posts.Add(P);LampSides.Add(0);
         FProcMeshSection Beam;
         // Compact luminous bulbs. The pool of light is real shading from the
@@ -1055,22 +1353,24 @@ void APKDriver::Lighting() {
     }
     for(auto& Pair:Mats)if(Pair.Key.StartsWith(TEXT("Road"))||Pair.Key.StartsWith(TEXT("Shell")))
         Pair.Value->SetScalarParameterValue(TEXT("ProbeScale"),Pair.Key.StartsWith(TEXT("Road"))?
-            (StreetFX&&StreetFX->Wet?.43f:.27f):.14f);
+            (StreetFX&&StreetFX->Wet?.22f:.12f):.043f);
 }
 void APKDriver::TokensView() {
     const auto Pass=EstablishPK(Cup?Round:Map,IntroLeft);
     const double S=IntroLeft>1.f?FMath::Lerp(Pass.Start,Pass.End,PassTimePK(IntroLeft)):Race.cars[LocalSlot].distance;
     for(auto& B:StreetFX->Blasts)if(B.Core) {
-        const double T=(Race.time+StreetFX->ResultSeconds-B.Time)/.44;
+        const double T=(Race.time+StreetFX->ResultSeconds-B.Time)/.61;
         if(T>=1.||T<0.) {
-            B.Core->SetVisibility(false);B.Wave->SetVisibility(false);
+            B.Core->SetVisibility(false);B.Wave->SetVisibility(false);B.Flash->SetVisibility(false);
             continue;
         }
-        const double Radius=pk::PineappleRadius*EasePK((T+.15)/.92);
+        B.Flash->SetVisibility(!Low&&T<.56);
+        B.Flash->SetIntensity(float(161.*(1.-EasePK(T/.56))));
+        const double Radius=pk::PineappleRadius*EasePK((T+.21)/.82);
         B.Wave->SetWorldScale3D(FVector(Radius,Radius,.95+.66*FMath::Sin(UE_PI*T)));
-        const double Scale=(.46+1.44*EasePK(T/.38))*(1.-EasePK((T-.48)/.52));
+        const double Scale=(1.17+1.41*EasePK(T/.26))*(1.-EasePK((T-.47)/.53));
         B.Core->SetWorldScale3D(FVector(Scale));
-        B.Core->SetWorldLocationAndRotation(B.Center+FVector(0.,0.,54.+T*71.),B.Rotation+FRotator(21.*T,145.*T,0.));
+        B.Core->SetWorldLocationAndRotation(B.Center+FVector(0.,0.,74.+T*93.),B.Rotation+FRotator(21.*T,145.*T,0.));
     }
     for(int i=0;i<Tokens.Num();++i) {
         const auto& T=Race.pickups[i];auto* P=Tokens[i];
@@ -1085,8 +1385,13 @@ void APKDriver::TokensView() {
         if(!Active)continue;
         auto Pose=Race.Sample(T.distance,T.lateral);auto Dir=PK::Facing(Pose);
         const bool IsPad=T.kind==pk::PickupKind::Pad;
-        const double Height=IsPad?.215:1.12+.095*FMath::Sin(Clock*3.f+i);
-        if(!IsPad){Dir.Yaw+=Clock*72.+i*51.;Dir.Roll=T.kind==pk::PickupKind::Box?13.:0.;}
+        const bool Barrel=T.kind==pk::PickupKind::Box;
+        const double Idle=Clock*3.38+i*.75;
+        const double Height=IsPad?.215:(Barrel?1.025:1.12)+(Barrel?.136:.095)*FMath::Sin(Idle);
+        if(Barrel) {
+            Dir.Yaw+=Clock*48.+i*32.;
+            Dir.Roll=5.*FMath::Cos(Idle);Dir.Pitch+=4.*FMath::Sin(Idle*.67);
+        } else if(!IsPad)Dir.Yaw+=Clock*72.+i*51.;
         P->SetWorldLocationAndRotation(PK::Position(Pose,Height),Dir);
     }
     const int LiveShots=Race.done?0:int(Race.shots.size());
@@ -1132,7 +1437,7 @@ void APKDriver::TokensView() {
         // During wind-up it rises over the driver's right shoulder.
         const double Lift=Wand?0.:1.-EasePK((Shot.age-.19)/(Drop?.22:.32));
         const double DrawUp=EasePK(Shot.age/.14);
-        const double Height=(Wand?1.25:(Drop?.74:.93))+.055*FMath::Sin(Shot.age*16.)+Lift*(.83+.50*DrawUp);
+        const double Height=Shot.item==pk::Item::Torta?pk::TortaHeight(Shot):(Wand?1.25:(Drop?.74:.93))+.055*FMath::Sin(Shot.age*16.)+Lift*(.83+.50*DrawUp);
         const FVector Origin=PK::Position(Pose,Height)+Dir.RotateVector(FVector(0.,Lift*49.*(1.-DrawUp),0.));
         ShotGlows[i]->SetWorldLocationAndRotation(PK::Position(Pose,Surface+.065),Dir);
         const double Glow=1.+.09*FMath::Sin(Shot.age*24.);
@@ -1144,24 +1449,38 @@ void APKDriver::TokensView() {
         ShotRibbonsPK[i]->SetWorldLocationAndRotation(Origin,Dir);
         ShotRibbonsPK[i]->SetWorldScale3D(FVector(.36+FMath::Min(1.,FMath::Abs(Shot.speed)/65.),1.,1.));
         if(Wand)Dir.Roll+=Shot.age*460.;
+        else if(Shot.item==pk::Item::Torta){Dir.Roll+=18.*FMath::Sin(Shot.age*7.);Dir.Yaw+=Shot.age*75.;}
         else {Dir.Yaw+=Shot.age*(Drop?90.:335.);Dir.Roll+=14.*FMath::Sin(Shot.age*17.);}
-        Missiles[i]->SetWorldScale3D(FVector(Wand?1.34:(Drop?1.48:1.77)));
+        Missiles[i]->SetWorldScale3D(FVector(Wand?1.34:Shot.item==pk::Item::Torta?2.1:(Drop?1.48:1.77)));
         Missiles[i]->SetWorldLocationAndRotation(Origin,Dir);Missiles[i]->SetVisibility(true);
     }
     for(int i=LiveShots;i<Missiles.Num();++i){
         Missiles[i]->SetVisibility(false);ShotGlows[i]->SetVisibility(false);ShotRibbonsPK[i]->SetVisibility(false);
+    }
+    if(StreetFX->MapId==6) {
+        for(auto* Accent:StreetFX->Beacons)
+            Accent->SetScalarParameterValue(TEXT("PKV5Energy"),float(.55+.19*FMath::Sin(Clock*1.7f)));
+        for(const auto& Rock:StreetFX->Debris) {
+            const double A=Clock*.35+Rock.Phase;
+            const FVector Shift(180.*FMath::Cos(A),95.*FMath::Sin(A),63.*FMath::Sin(A*2.));
+            Rock.Shard->SetWorldLocationAndRotation(Rock.Home+Shift,FRotator(19.*A,43.*A,37.*A));
+        }
     }
     const int Total=LampS.Num();if(Total<1)return;
     const int Mid=FMath::RoundToInt(PKWrap(S,Race.length)/33.);
     for(int i=0;i<Posts.Num();++i) {
         if(Low&&i>=8)continue;
         const int Index=(Mid+(i%2?-(i+1)/2:i/2)+Total*2)%Total;
-        const double Dist=LampS[Index];const int Side=Index%2?-1:1;
+        const double Dist=LampS[Index];const int Side=StreetFX->Sides[Index];
+        Posts[i]->SetVisibility(Side!=0);
+        Halos[i]->SetVisibility(Side!=0&&!Low&&i<7);
+        if(Lights.IsValidIndex(i))Lights[i]->SetVisibility(Side!=0&&(!Low||i<2));
+        if(!Side)continue;
         const auto P=Race.Sample(Dist,Side*Race.Sample(Dist).halfWidth);
-        auto Dir=PK::Facing(P);Dir.Yaw-=Side*90.;Dir.Pitch=0.;
-        const auto V=PK::Position(P,Surface)-Dir.Vector()*70.;
+        const auto Dir=PoleDirPK(P,Side);
+        const auto V=PoleBasePK(P,Side);
         Posts[i]->SetWorldLocationAndRotation(V,Dir);
-        const FLinearColor Hue=Side==1?FLinearColor(1,.48f,.16f):FLinearColor(.23f,.54f,1);
+        const FLinearColor Hue=StreetHuePK(Side);
         if(LampSides[i]!=Side){
             auto* Halo=Mat(TEXT("Haze"),nullptr,Side==1?1.40f:1.42f);
             Halo->SetVectorParameterValue(TEXT("Tint"),Hue);
@@ -1189,23 +1508,29 @@ void APKDriver::WeatherPK(const FVector& Eye,const FRotator& Aim,double Cover,AP
     PP.bOverride_ScreenSpaceReflectionMaxRoughness=true;
     PP.ScreenSpaceReflectionMaxRoughness=Rainy?.52f:.36f;
     PP.bOverride_VignetteIntensity=true;PP.VignetteIntensity=.27f;
-    PP.bOverride_BloomIntensity=true;PP.BloomIntensity=.36f;
+    PP.bOverride_BloomIntensity=true;PP.BloomIntensity=.255f;
+    PP.bOverride_AmbientOcclusionIntensity=true;PP.AmbientOcclusionIntensity=Low?.3f:.71f;
+    PP.bOverride_AmbientOcclusionRadius=true;PP.AmbientOcclusionRadius=87.f;
+    PP.bOverride_AutoExposureBias=true;PP.AutoExposureBias=-.16f;
     if(!Layer.Headlamp) {
         auto* L=NewObject<USpotLightComponent>(Stage.Get());
         L->SetupAttachment(Stage->GetRootComponent());L->SetMobility(EComponentMobility::Movable);
-        L->SetCastShadows(false);L->SetAttenuationRadius(1770.f);
-        L->SetInnerConeAngle(15.f);L->SetOuterConeAngle(32.f);
+        L->SetCastShadows(false);L->SetAttenuationRadius(2200.f);
+        L->SetInnerConeAngle(14.f);L->SetOuterConeAngle(31.f);
         L->SetIntensityUnits(ELightUnits::Candelas);
-        L->SetLightColor(FLinearColor(1.f,.87f,.72f));L->SetIntensity(147.f);
+        L->SetLightColor(Cars[Viewer.LocalSlot]==6?FLinearColor(.32f,.95f,1.f):FLinearColor(.84f,.88f,1.f));L->SetIntensity(197.f);
         L->RegisterComponent();Layer.Headlamp=L;
     }
     auto Bearing=PK::Facing(Where);
     Bearing.Yaw+=FMath::RadiansToDegrees(Me.yaw+Me.hitSpin);
-    const FVector Nose=PK::Position(Where,.62+Me.hop)+Bearing.Vector()*(Me.build.bike?68.:88.);
+    const double Mini=pk::MiniScale(Me);
+    const FVector Nose=PK::Position(Where,Ride+.46*Mini+Me.hop)+Bearing.Vector()*(Me.build.bike?68.:88.)*Mini;
+    Layer.Headlamp->SetIntensity(float(197.*Mini));
     Bearing.Pitch-=8.5;
     Layer.Headlamp->SetWorldLocationAndRotation(Nose,Bearing);
     Layer.Headlamp->SetVisibility(IntroLeft<=1.f&&!Me.dismounted);
     if(Rainy) {
+        if(Viewer.LocalSlot==LocalSlot&&RainPK)RainPK->SetVolumeMultiplier(.22f*(1.f-.86f*float(Cover)));
         // Two repeating volumes. Each layer is a single draw section, not a
         // particle component per drop. Keep the world vertical on inclines.
         for(int Index=0;Index<2;++Index) {
@@ -1213,24 +1538,27 @@ void APKDriver::WeatherPK(const FVector& Eye,const FRotator& Aim,double Cover,AP
             if(!Rain) {
                 FRandomStream Random(7019+Index*93+Viewer.LocalSlot*283);
                 FProcMeshSection Drops;
-                for(int j=0;j<(Index?167:120);++j) {
-                    const double X=Random.FRandRange(126.f,1090.f);
-                    const double Y=Random.FRandRange(-.88f,.88f)*X;
+                for(int j=0;j<(Index?465:358);++j) {
+                    const double X=Random.FRandRange(120.f,1670.f);
+                    const double Y=Random.FRandRange(-1.03f,1.03f)*X;
                     const double Z=Random.FRandRange(-300.f,300.f);
-                    const double Length=Random.FRandRange(19.f,37.f);
-                    const FVector W(0.,.14+.00029*X,0.);
+                    const double Length=Random.FRandRange(13.f,34.f);
+                    const FVector W(0.,.13+.00039*X,0.);
                     for(int K=0;K<2;++K) {
-                        const FVector A(X,Y,Z+600.*K),B=A+FVector(2.8,-1.3,Length);
-                        QuadPK(Drops,A-W,A+W,B+W*.32,B-W*.32,FColor(143,181,226,90),0,1,0);
+                        const FVector A(X,Y,Z+600.*K),B=A+FVector(Length*(Index?.35:.17),-2.,Length);
+                        QuadPK(Drops,A-W,A+W,B+W*.32,B-W*.32,FColor(145,177,230,111),0,1,0);
                     }
                 }
-                Rain=Piece();Rain->SetCullDistance(1850.f);
+                Rain=Piece();Rain->SetCullDistance(2800.f);
                 Rain->SetProcMeshSection(0,Drops);Rain->SetMaterial(0,Mat(TEXT("Haze"),nullptr,.83f));
             }
             Rain->SetVisibility(Cover<(Index?.27:.65)&&(!Low||Index==0));
             if(Rain->IsVisible()) {
                 const double Fall=FMath::Fmod(Clock*(Index?1310.:1070.),600.);
-                Rain->SetWorldLocationAndRotation(Eye-FVector(0,0,Fall),FRotator(0.,Aim.Yaw,0.));
+                const double A=Clock*(Index?4.2:3.6)+Index;
+                const auto Tilt=FRotator(0.,Aim.Yaw,0.);
+                const FVector Drift(-28.*FMath::Sin(A),12.*FMath::Cos(.7*A),-Fall);
+                Rain->SetWorldLocationAndRotation(Eye+Tilt.RotateVector(Drift),Tilt);
             }
         }
     }
@@ -1244,27 +1572,32 @@ void APKDriver::WeatherPK(const FVector& Eye,const FRotator& Aim,double Cover,AP
         auto* L=NewObject<UPointLightComponent>(Stage.Get());
         L->SetupAttachment(Stage->GetRootComponent());L->SetMobility(EComponentMobility::Movable);
         L->SetCastShadows(false);L->SetAttenuationRadius(1390.f);L->SetIntensityUnits(ELightUnits::Candelas);
-        L->SetIntensity(133.f);
+        L->SetIntensity(87.f);
         L->RegisterComponent();Layer.ExtraLight=L;
-        for(int i=0;i<8;++i)Layer.ExtraPosts.Add(Model(TEXT("Farola"),TEXT("Glow")));
+        for(int i=0;i<8;++i) {
+            auto* Post=Model(TEXT("Farola"),TEXT("Shell"));
+            MountPK(Post);
+            Layer.ExtraPosts.Add(Post);
+        }
     }
     for(int i=0;i<Layer.ExtraPosts.Num();++i) {
         const int Index=(Mid+(i%2?-(i+1)/2:i/2)+Total*2)%Total;
         const int Gap=(Index-Home+Total*2+Total/2)%Total-Total/2;
         const int Reach=Low?4:7;
-        const bool Need=IntroLeft<=1.f&&(Gap>=Reach||Gap< -Reach)&&(!Low||i<5);
+        const int Side=StreetFX->Sides[Index];
+        const bool Need=Side!=0&&IntroLeft<=1.f&&(Gap>=Reach||Gap< -Reach)&&(!Low||i<5);
         auto* Post=Layer.ExtraPosts[i];
         Post->SetVisibility(Need);
-        if(i==0)Layer.ExtraLight->SetVisibility(IntroLeft<=1.f&&FMath::Abs(Gap)>2);
-        if(!Need&&i!=0)continue;
-        const double Distance=LampS[Index];const int Side=Index%2?-1:1;
+        if(i==0)Layer.ExtraLight->SetVisibility(Side!=0&&IntroLeft<=1.f&&FMath::Abs(Gap)>2);
+        if(!Side||(!Need&&i!=0))continue;
+        const double Distance=LampS[Index];
         const auto P=Race.Sample(Distance,Side*Race.Sample(Distance).halfWidth);
-        auto Dir=PK::Facing(P);Dir.Yaw-=Side*90.;Dir.Pitch=0.;
-        const auto V=PK::Position(P,Surface)-Dir.Vector()*70.;
+        const auto Dir=PoleDirPK(P,Side);
+        const auto V=PoleBasePK(P,Side);
         Post->SetWorldLocationAndRotation(V,Dir);
         if(i==0) {
             Layer.ExtraLight->SetWorldLocation(V+Dir.Vector()*110.+FVector(0,0,316));
-            Layer.ExtraLight->SetLightColor(Side==1?FLinearColor(1,.48f,.16f):FLinearColor(.23f,.54f,1));
+            Layer.ExtraLight->SetLightColor(StreetHuePK(Side));
         }
     }
 }
@@ -1275,7 +1608,7 @@ void APKDriver::View(float Dt) {
         const float Azimuth=32.f+FMath::Sin(Clock*.40f)*22.f;
         Bodies[0]->SetWorldLocationAndRotation(FVector(0,0,6),FRotator(0,Azimuth,0));
         const FVector Eye(490.,-235.,187.);
-        const auto R=(FVector(0,0,Vehicle==3?97:70)-Eye).Rotation();
+        const auto R=(FVector(0,0,PK::Vehicles[Vehicle].Stats.bike?86:70)-Eye).Rotation();
         Cam->SetActorLocationAndRotation(Eye,FRotator(R.Pitch,R.Yaw-7.,0));
         Cam->GetCameraComponent()->SetFieldOfView(54.f);
         return;
@@ -1316,28 +1649,29 @@ void APKDriver::View(float Dt) {
         if(!Visible){UpdateVehicleFX(i,FVector::ZeroVector,Dir,false);continue;}
         if(Lod[i]!=Reduced){Lod[i]=Reduced;ShowPilot(i);}
         Trails[i]->SetVisibility(!Race.done&&!C.finished&&C.boost>0);
-        if(C.boost>0)Trails[i]->SetRelativeScale3D(FVector(1.2+.18*FMath::Cos(Clock*36.),.93,1.));
-        Sparks[i]->SetVisibility(!Race.done&&!C.finished&&C.drifting&&C.hop<.03);
+        if(C.boost>0)Trails[i]->SetRelativeScale3D(FVector(1.2+.18*FMath::Cos(Clock*36.),C.build.bike?.31:.93,1.));
+        Sparks[i]->SetVisibility(!Race.done&&!C.dismounted&&C.drifting&&C.hop<.03);
         if(C.drifting) {
             const int Charge=FMath::Clamp(FMath::FloorToInt(C.driftCharge),0,3);
             if(StreetFX->SparkLevel[i]!=Charge) {
                 Sparks[i]->SetMaterial(0,StreetFX->SparkPaint[Charge]);
+                Sparks[i]->SetMaterial(1,StreetFX->SparkGlow[Charge]);
                 StreetFX->SparkLevel[i]=Charge;
             }
             Sparks[i]->SetRelativeScale3D(FVector(.52+.52*C.driftBlend+.21*Charge+.15*FMath::Sin(Clock*33.+i),
                 C.build.bike?.37:1.,.84+.18*Charge+.26*FMath::Cos(Clock*46.+i)));
         }
-        Dir.Yaw+=FMath::RadiansToDegrees(C.yaw+C.hitSpin)*Running;
+        Dir.Yaw+=FMath::RadiansToDegrees(C.yaw+C.hitSpin*Running);
         const double Impact=EnvelopePK(C.impact,.40)*Running;
         const double Recoil=FMath::Sin(C.impact*33.)*Impact;
         const double Throw=EnvelopePK(C.cast,.4)*Running;
-        const double Finish=C.finishAge;
-        const double Win=C.finished?(C.place<=4?EasePK(Finish/.30)*(.89+.11*FMath::Sin(Finish*11.))*(1.-EasePK((Finish-2.)/.52)):0.):
+        const double EndAgePK=C.finishAge;
+        const double Win=C.finished?(C.place<=4?EasePK(EndAgePK/.30)*(.89+.11*FMath::Sin(EndAgePK*11.))*(1.-EasePK((EndAgePK-2.)/.52)):0.):
                          EnvelopePK(C.confirm,.55);
-        const double Bow=C.finished&&C.place>4?EasePK(Finish/.65)*(1.-EasePK((Finish-2.)/.52)):0.;
+        const double Bow=C.finished&&C.place>4?EasePK(EndAgePK/.65)*(1.-EasePK((EndAgePK-2.)/.52)):0.;
         const double Stagger=C.stun>0.?FMath::Sin(C.stun*18.)*Running:0.;
         UpdateVehicleFX(i,PK::Position(Pose,Surface+.024),Dir,true);
-        Dir.Roll=(FMath::RadiansToDegrees(C.lean)+C.hop*13.*C.steer)*Running+8.*Recoil;
+        Dir.Roll=FMath::RadiansToDegrees(C.lean)+C.hop*13.*C.steer*Running+8.*Recoil;
         Dir.Pitch+=4.*Recoil+(C.hop*15.-C.penalty*2.7)*Running;
         const double Bounce=(.007*FMath::Sin(C.distance*1.5)+.04*FMath::Abs(C.lean)+C.hop)*Running+
                             (C.contactSide!=0.?.083:.17)*Impact;
@@ -1346,8 +1680,8 @@ void APKDriver::View(float Dt) {
         if(C.dismounted) {
             // The car remains parked. The pilot is still its child so the
             // race scale is inherited exactly once, even after an LOD change.
-            const double Age=FMath::Max(0.,Finish-pk::DismountDelay)+StreetFX->ResultSeconds;
-            const double Leap=FMath::Clamp(Age/.27,0.,1.);
+            const double Age=FMath::Max(0.,EndAgePK-pk::DismountDelay)+StreetFX->ResultSeconds;
+            const double Leap=FMath::Clamp(Age/.22,0.,1.);
             const FVector Seat=Body->GetComponentTransform().TransformPosition(FVector(V.SeatX*100.,0.,V.SeatZ*100.));
             const auto Dancer=Race.Sample(C.danceDistance,C.danceLateral);
             const auto Lane=PK::Facing(Dancer);
@@ -1372,6 +1706,31 @@ void APKDriver::View(float Dt) {
             15.*Impact-10.*Throw+7.*Win-6.*Bow,C.steer*11.*Running+24.*Throw-10.*Win+29.*Stagger,
             C.steer*7.*Running+11.*Recoil-8.*Throw+5.*Stagger));
         PosePK(i,FMath::Max(Win,Throw*.40),Bow);
+    }
+    int Best[2]={-1,-1};
+    double NearestPK[2]={4500.,4500.};
+    for(int i=0;i<pk::Drivers;++i) {
+        if(i==LocalSlot||i==Other||!Bodies[i]->IsVisible()||Race.cars[i].dismounted)continue;
+        const auto At=Bodies[i]->GetComponentLocation();
+        const double Gap=FMath::Min(FVector::Distance(At,Pos),FVector::Distance(At,OtherPos));
+        if(Gap<NearestPK[0]) {
+            NearestPK[1]=NearestPK[0];Best[1]=Best[0];
+            NearestPK[0]=Gap;Best[0]=i;
+        } else if(Gap<NearestPK[1]) {NearestPK[1]=Gap;Best[1]=i;}
+    }
+    for(int j=0;j<2;++j) {
+        auto* Beam=StreetFX->RivalBeam[j];
+        const int Id=Best[j];
+        Beam->SetVisibility(!Low&&Id>=0);
+        if(Low||Id<0)continue;
+        const auto& C=Race.cars[Id];
+        const auto Yaw=Bodies[Id]->GetComponentRotation();
+        const double Mini=pk::MiniScale(C);
+        const FVector Nose=Bodies[Id]->GetComponentLocation()+
+            (Yaw.Vector()*(C.build.bike?66.:89.)+FVector(0.,0.,44.))*Mini;
+        Beam->SetIntensity(float(59.*Mini*(1.-EasePK((NearestPK[j]-2650.)/1850.))));
+        Beam->SetWorldLocationAndRotation(Nose,FRotator(Yaw.Pitch-8.,Yaw.Yaw,0.));
+        Beam->SetLightColor(Cars[Id]==6?FLinearColor(.32f,.95f,1.f):FLinearColor(.84f,.88f,1.f));
     }
     const double Frac=PKWrap(Me.distance,Race.length)/Race.length;
     if(WetMirror) {
@@ -1423,18 +1782,18 @@ void APKDriver::RaceViewPK(float Dt,APKDriver& World) {
         // Time-derived orbit. There are no latent camera actions to fight the
         // chase camera when starting, restarting or joining another player.
         const bool End=Me.dismounted;
-        const double T=End?1.-EasePK(DanceAge/1.32):EasePK((3.-Run.countdown)/2.75);
+        const double T=End?1.-EasePK(DanceAge/.58):EasePK((3.-Run.countdown)/2.75);
         const double Around=T*UE_PI;
         const auto Dancer=End?Run.Sample(Me.danceDistance,Me.danceLateral):P;
-        const auto Center=FMath::Lerp(Pos,PK::Position(Dancer,Surface+.026),EasePK(DanceAge/.45));
-        Anchor=Center+FVector(0.,0.,End?64.:83.);
-        const double Offset=FMath::Clamp((P.halfWidth-.39-FMath::Abs(Me.lateral))*100.,0.,226.);
+        const auto Center=FMath::Lerp(Pos,PK::Position(Dancer,Surface+.026),EasePK(DanceAge/.23));
+        Anchor=Center+FVector(0.,0.,End?70.:83.);
+        const double Offset=End?199.:FMath::Clamp((P.halfWidth-.39-FMath::Abs(Me.lateral))*100.,0.,226.);
         const double Sign=Me.lateral>=0.?1.:-1.;
         const auto Front=TrackDir.Vector(),Outer=TrackDir.RotateVector(FVector::RightVector)*Sign;
-        const double Radius=End?315.:235.+35.*EasePK(World.IntroLeft);
+        const double Radius=End?389.:235.+35.*EasePK(World.IntroLeft);
         const auto Orbit=Center+Front*(Radius*FMath::Cos(Around))+
-            Outer*((End?-1.:1.)*Offset*FMath::Sin(Around)-(End?80.:0.)*(1.-T))+
-            FVector(0.,0.,(End?100.:90.)+T*96.);
+            Outer*((End?-1.:1.)*Offset*FMath::Sin(Around)-(End?97.:0.)*(1.-T))+
+            FVector(0.,0.,(End?127.:90.)+T*96.);
         const FVector Focus=End?Anchor:Center+FVector(0.,0.,Me.build.bike?91.:69.)-Front*11.;
         const double Settle=EasePK((T-.53)/.47);
         Eye=FMath::Lerp(Orbit,Eye,Settle);
@@ -1447,10 +1806,10 @@ void APKDriver::RaceViewPK(float Dt,APKDriver& World) {
             if(Hit.Time>.15f)Eye=Hit.Location+Hit.Normal*5.;
         }
     }
-    if(DanceAge>1.84) {
+    if(DanceAge>.90) {
         const FVector Ray=Target-Eye;
         const FVector ScreenRight=FVector::CrossProduct(FVector::UpVector,Ray).GetSafeNormal();
-        Target-=ScreenRight*(Ray.Size()*.286*EasePK((DanceAge-1.84)/.42));
+        Target-=ScreenRight*(Ray.Size()*.286*EasePK((DanceAge-.90)/.42));
     }
     const auto Aim=(Target-Eye).Rotation();
     Cam->SetActorLocationAndRotation(Eye,Aim);
@@ -1464,13 +1823,6 @@ void APKDriver::RaceViewPK(float Dt,APKDriver& World) {
     Camera->SetFieldOfView(float(Fov));
     if(&World==this)World.Sky->SetWorldLocation(Eye);
     CameraCut=false;
-    double Cover=0.;
-    if(World.StreetFX->Wet) {
-        const double Frac=PKWrap(S,Run.length)/Run.length;
-        for(const auto& Zone:World.Ceilings) {
-            const double Offset=FMath::Max(Zone.X-Frac,Frac-Zone.Y)*Run.length;
-            Cover=FMath::Max(Cover,1.-EasePK(Offset/8.));
-        }
-    }
+    const double Cover=World.StreetFX->Wet?RoofPK(World.Ceilings,S,Run.length):0.;
     World.WeatherPK(Eye,Aim,Cover,*this);
 }

@@ -1,7 +1,7 @@
 """Independent checks for the source delivery. Python 3.9+, no external modules."""
 from pathlib import Path
 from array import array
-import ast, json, math, struct, wave, csv, sys, zlib
+import ast, re, hashlib, json, math, struct, wave, csv, sys, zlib
 import zipfile
 from collections import Counter
 
@@ -10,8 +10,8 @@ M=P/'Content/Puchi/Models'
 T=P/'Content/Puchi/Tracks'
 A=P/'MediaSource'
 UI=P/'Content/Puchi/UI'
-PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi'.split()
-TRACKS=('Castle','Chavoltepec','Rocky','Canyon','Misty','Galaxy')
+PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal'.split()
+TRACKS=('Castle','Chavoltepec','Rocky','Canyon','Misty','Galaxy','Meteoro')
 def ensure(ok,what):
     if not ok: raise RuntimeError(str(what))
 def png(data,source,limit=4096):
@@ -87,14 +87,44 @@ def rows(f):
     with f.open(encoding='utf-8-sig') as s:
         return list(csv.reader(s))
 
+def check_bridge():
+    src=P/'Source/PuchiKart'
+    header=(src/'PKGame.h').read_text(encoding='utf8')
+    game=(src/'PKGame.cpp').read_text(encoding='utf8')
+    world=(src/'PKWorld.cpp').read_text(encoding='utf8')
+    display=(src/'PKDisplay.cpp').read_text(encoding='utf8')
+    for key,n in [('Vehicles',7),('Pilots',17),('Maps',7),('Items',12),('Rewards',12)]:
+        ensure(f'{key}[{n}]' in header,key+' declaration')
+        entries=game.split(key+'[]={',1)[1].split('};',1)[0]
+        actual=entries.count('TEXT(') if key in ('Items','Rewards') else entries.count('{TEXT(')
+        ensure(actual==n,key+' definition')
+    # Regression guard for the C4458 reported with UE's MSVC toolchain.
+    for key in ('Fps','ClipFps','SampleRatePK','SmoothedFpsPK'):
+        member=re.search(r'\b'+key+r'\b',header)
+        local=re.search(r'(?:uint32|float|double|int32)\s+[^;{}]*?\b'+key+r'\s*=(?!=)',world)
+        ensure(not(member and local),'potential C4458: '+key)
+    ensure('SmoothedFpsPK' in game and 'SmoothedFpsPK' in display and 'SampleRatePK' in world,'animation sample rate')
+    ensure('broomCooldown' not in display and 'Cue::Warning' in game,'V5 input and sounds')
+    ensure('PKV5Energy' in world and 'PKV5Energy' in (P/'Tools/import_ue.py').read_text('utf8'),'shader version')
+    manifest=json.loads((P/'Tools/ContentManifest.json').read_text('utf8'))
+    ensure(manifest['version']==5,'content version')
+    roots=(P/'Content/Puchi',P/'MediaSource')
+    expected={x.relative_to(P).as_posix() for root in roots for x in root.rglob('*') if x.is_file() and x.suffix.lower() in ('.pkm','.pkr','.pkd','.png','.hdr','.wav','.csv','.json')}
+    ensure({row['name'] for row in manifest['assets']}==expected,'content list')
+    for row in manifest['assets']:
+        blob=(P/row['name']).read_bytes()
+        ensure(len(blob)==row['bytes'] and hashlib.sha256(blob).hexdigest()==row['sha256'],row['name'])
+    print('OK: runtime catalog and C4458 regression,',len(expected),'content hashes')
 def verify():
+    check_bridge()
     desc=json.loads((P/'PuchiKart.uproject').read_text('utf-8'))
     ensure(desc['Modules'][0]['Name']=='PuchiKart','module')
     for f in (P/'Tools').rglob('*.py'):
         ast.parse(f.read_text('utf-8-sig'),filename=str(f))
     inventory=json.loads((P/'Tools/Models/inventory.json').read_text('utf-8'))
-    ensure(len(inventory)==63 and set(inventory)=={x.stem for x in M.glob('*.pkm')},'model count')
-    ensure(sum(k.endswith('_Low') for k in inventory)==20 and 'Explosion' in inventory,'LOD and explosion')
+    ensure(sum(x['textures'] for x in inventory.values())==200,'albedos')
+    ensure(len(inventory)==74 and set(inventory)=={x.stem for x in M.glob('*.pkm')},'model count')
+    ensure(sum(k.endswith('_Low') for k in inventory)==24 and 'Explosion' in inventory,'LOD and explosion')
     for k,item in inventory.items():
         file=M/(k+'.pkm')
         ensure(geometry(file)==(item['triangles'],item['vertices'],item['sections']) and file.stat().st_size==item['sizeBytes'],file)
@@ -107,12 +137,12 @@ def verify():
         ensure(magic==b'PKR1' and len(data)==32+n*2 and n==inventory[k]['vertices'],k)
         ensure(all(math.isfinite(x) for x in pivots) and max(data[32::2])>180 and max(data[33::2])>180,k)
         clip(M/(k+'.pkd'),n)
-    print('OK: 30 PKR gestures and 30 PKD standing/dance/knockdown clips for 15 drivers')
+    print('OK: 34 PKR gestures and 34 PKD standing/dance/knockdown clips for 17 drivers')
     icons=list((M/'Icons').glob('*.png'))
-    ensure(len(icons)==30 and set(PILOTS)<={p.stem for p in icons},'icon count')
+    ensure(len(icons)==36 and set(PILOTS)<={p.stem for p in icons},'icon count')
     for icon in icons:
         ensure(icon.stem in inventory and png(icon.read_bytes(),icon)==(192,192),icon)
-    print('OK: 63 meshes, including 20 LODs, 30 icons')
+    print('OK: 74 meshes, including 24 LODs, 36 icons')
     for k in TRACKS:
         ensure(k in inventory,k)
         hdr=A/'Probes'/(k+'.hdr')
@@ -135,7 +165,7 @@ def verify():
         width,height=png(asset.read_bytes(),asset)
         print('OK:',asset.name,width,height)
     info=json.loads((P/'Informes'/'Audio.json').read_text('utf-8'))
-    ensure(len(info)==len(list(A.glob('*.wav')))==34,'sound count')
+    ensure(len(info)==len(list(A.glob('*.wav')))==36,'sound count')
     for name,item in info.items():
         with wave.open(str(A/(name+'.wav')),'rb') as w:
             ensure(w.getsampwidth()==2 and w.getnchannels()==item['channels'],name)
@@ -147,16 +177,16 @@ def verify():
                 if sys.byteorder!='little':samples.byteswap()
                 db=20*math.log10(max(-min(samples),max(samples))/32767.)
                 ensure(abs(db+18)<.01,name)
-    print('OK: 22 effects and 12 radio tracks at -18 dBFS sample peak')
+    print('OK: 24 effects and 12 radio tracks at -18 dBFS sample peak')
     table=rows(P/'Informes'/'Probabilidades.csv')
     ensure(len(table)==97,'96 item scenarios')
     for scenario in table[1:]:
         odds=list(map(float,scenario[6:]))
-        ensure(len(odds)==9 and min(odds)>=0 and abs(sum(odds)-100)<0.0001,scenario)
+        ensure(len(odds)==11 and min(odds)>=0 and abs(sum(odds)-100)<0.0001,scenario)
         if scenario[1]=='1':
-            ensure(not any(odds[i] for i in (0,1,3,4,6)),scenario)
+            ensure(not any(odds[i] for i in (0,1,3,4,6,9,10)),scenario)
         if scenario[0]=='espera_deliberada':
-            ensure(not any(odds[i] for i in (1,3,6)),scenario)
+            ensure(not any(odds[i] for i in (1,3,6,9,10)),scenario)
     print('OK: 96 item-weight scenarios, totals, leader limits and waiting penalties')
     for f in ('Preparar_y_jugar.cmd','Probar_en_UE.cmd','Empaquetar.cmd','Crear_partida.cmd','Local_2P.cmd','Unirse.cmd','Tools/Session.ps1','Tools/Integrity.ps1','Tools/ContentManifest.json','Tools/UE.ps1','Tools/import_ue.py','Source/PuchiKart/Sim/Race.cpp'):
         ensure((P/f).is_file(),f)

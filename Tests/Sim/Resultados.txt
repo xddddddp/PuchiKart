@@ -1,25 +1,30 @@
-Puchi Kart V4 | Pruebas del simulador C++17 en Windows sin Unreal
+Puchi Kart V5 | Pruebas del simulador C++17 en Windows sin Unreal
 
 Compilador Zig C++ 0.13.0. Comandos desde la carpeta PuchiKart
 
   zig c++ -std=c++17 -fno-exceptions -fno-rtti -O2 Source/PuchiKart/Sim/Race.cpp Tests/Sim/SimTests.cpp -o SimTests.exe
   .\SimTests.exe Content/Puchi/Tracks 100
 
-612 carreras completadas y 612 aprobadas con ocho vehículos. En cada una de
-las seis pistas se comparó la misma semilla 202701 con entradas a 30 y 144 Hz
+714 carreras completadas y 714 aprobadas con ocho vehículos. En cada una de
+las siete pistas se comparó la misma semilla 202701 con entradas a 30 y 144 Hz
 y se añadieron las semillas 0 a 99 a 60 Hz. Se mantuvieron la clasificación,
-los tiempos del piloto 0 y el recuento de cajas, impactos y cambios entre las
+los tiempos del piloto 0 y el recuento de barriles, impactos y cambios entre las
 dos ejecuciones de referencia. La simulación se integra a 120 Hz.
 
 Circuito          Vueltas    Tiempo del piloto 0    Puesto
-Castillo             3            163,530 s            1
-Chavoltepec          3             84,000 s            4
-Cañón                3            199,033 s            3
-Rocky Pass           2            259,049 s            3
-Órbita               3             78,827 s            4
-Play Misty for Me    3            110,058 s            3
+Castillo             3            171,660 s            7
+Chavoltepec          3             82,127 s            3
+Cañón                3            205,351 s            5
+Rocky Pass           2            268,680 s            8
+Órbita               3             76,381 s            7
+Polvito              3            109,588 s            6
+Meteoro              3            126,995 s            8
 
-La batería anterior usa los ocho vehículos de prueba de Fleet(). Los controles
+Cada pista se ensayó con las 119 configuraciones de piloto y vehículo,
+distribuidas entre las parrillas de las 100 semillas de GridFor(). Se
+comprobó que cada piloto modifica las estadísticas sin alterar las
+dimensiones de la carrocería y que Nermal con Vórtice obtiene la mayor
+suma de aceleración, velocidad, agarre, protección y miniturbo. Los controles
 no detectaron pilotos varados ni salidas del corredor. En las muestras tomadas
 no hubo intersecciones entre rectángulos orientados de carrocerías activas
 próximas en el recorrido. Se incluye el giro por impacto y se excluyen los
@@ -29,14 +34,14 @@ Tres carreras de una vuelta con la selección de Chavo en Hot Rod y los siete
 rivales de la parrilla del juego. Prueba con piloto automático a 120 Hz.
 
 Circuito       Semilla   Tiempo       Puesto  Cambios  Contactos  Derrapes
-Chavoltepec      29     27,814 s        3        5         3        12
-Cañón            29     69,092 s        5        7         7        21
-Cañón           195     69,153 s        7        5        13        16
+Chavoltepec      29     29,039 s        4        8         2        12
+Cañón            29     70,358 s        3       11        11        16
+Cañón           195     68,039 s        5        3        13        16
 
-La última fila usa la configuración de -PKTest. Los contactos y los inicios
-de derrape se cuentan solo para el piloto 0. En esa vuelta el piloto mantuvo
-un derrape de 3,000 s, llegó a ocupar ambos huecos de objetos y después los
-vació. Activó objetos siete veces y acertó en cuatro ocasiones.
+Los contactos y los inicios de derrape se cuentan solo para el piloto 0.
+En la última vuelta de referencia mantuvo un derrape de 2,683 s, ocupó los
+dos huecos de objetos y después los vació. Activó objetos seis veces y
+acertó en cinco ocasiones.
 
 Las pruebas unitarias y de sincronización cubren los siguientes casos.
 
@@ -54,17 +59,24 @@ Las pruebas unitarias y de sincronización cubren los siguientes casos.
   - Choque normal, empuje por objeto de velocidad, giro de 0,46 s y recuperación
     con 1,2 s de protección. Las plataformas de la pista mantienen el contacto
     normal.
-  - Nueve objetos, dos huecos con orden de llegada y ruleta de 0,85 s que
-    bloquea el uso hasta el último paso. Se probó que pulsar continuamente
-    no consume cargas de escoba durante la espera de 0,80 s. La piña lanzada
-    estalla contra un rival o barrera. La que se deja atrás tiene una mecha
-    de 1,30 s. Se comprobó el centro de la explosión y el radio de 3,20 m,
-    incluido el caso de un rival al otro lado de la línea de meta.
+  - Once objetos y dos huecos con ruleta de 0,85 s. Se verificó el uso de
+    todos los objetos en cabeza y la escoba de dos cargas consecutivas.
+    La gorra de Ramón sigue su trayectoria. El gorro de Quico busca rival.
+    La Torta de Hígado sobrevuela al grupo, sigue los cambios de líder,
+    avisa al piloto en cabeza y lo alcanza sin tocar al resto.
+  - La pastilla fuerza primera marcha y reduce la escala de los demás
+    hasta el 52 %. En 3,5 s se recupera el tamaño. Se comprobó el bloqueo
+    de 27 s desde el sorteo. En 400 sorteos de un octavo en pelotón
+    compacto hubo 83 Pizza Sub, 11 pastillas y 12 Tortas de Hígado.
+  - La piña lanzada estalla contra un rival o barrera. La que se deja
+    atrás tiene una mecha de 1,30 s. Se comprobó el centro del evento de
+    explosión y el radio de 3,20 m, incluido el caso de un rival al otro
+    lado de la línea de meta.
   - De uno a ocho jugadores en posiciones arbitrarias. Reproducción de los
     mismos comandos a 60 y 120 Hz con igualdad de estados y eventos, entradas
     breves, recolocación, relevo por IA y cambio asistido individual.
-  - Tiempos y posiciones de llegada estables tras cruzar la meta, siete
-    segundos de marcha automática, bajada y atropello durante el baile.
+  - Tiempos y posiciones de llegada estables tras cruzar la meta,
+    derrape y bajada en 0,85 s y atropello durante el baile.
     En multijugador se espera al último jugador, con límite de 45 s desde
     la primera llegada humana para quienes aún no hayan completado la prueba.
 

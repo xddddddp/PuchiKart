@@ -10,7 +10,7 @@ from mesh import FILES, OUT, GAME
 from pkm import loadpkm
 from sample import normal,distances
 
-SKIES=dict(Castle='Stars',Chavoltepec='Night',Canyon='Stars',Misty='Night',Rocky='Night',Galaxy='Space')
+SKIES=dict(Meteoro='Space',Castle='Stars',Chavoltepec='Night',Canyon='Stars',Misty='Night',Rocky='Night',Galaxy='Space')
 DEST=GAME/'MediaSource/Probes'
 W,H=512,256
 BLOCK=8
@@ -49,10 +49,12 @@ def gather(name):
         add(tr,np.zeros((len(tr),3,2)),np.broadcast_to(np.array([*rgb,255],dtype=np.uint8),(len(tr),3,4)),-1,0)
     strip(-.968,.968,[76,64,49]);strip(-1,-.968,[161,171,180]);strip(.968,1,[161,171,180])
     _,parts=loadpkm('Farola')
-    for idx,m in enumerate(np.arange(0,s[-1]-12,33)):
+    ceilings=np.loadtxt(OUT/(name+'_ceiling.csv'),delimiter=',',ndmin=2)
+    for idx,m in enumerate([] if name=="Meteoro" else np.arange(0,s[-1]-12,33)):
+        if any(a<=m/s[-1]<=b for a,b in ceilings):continue
         side=-1 if idx%2 else 1
         row=at(m,p);to=at(m,roadnormal)*side
-        pos=row[:3]+np.r_[to*(row[3]+.7),.12]
+        pos=row[:3]+np.r_[to*(row[3]+.03),.64]
         if np.linalg.norm(pos-origin)>242:continue
         light=pos+np.r_[-to*1.10,3.16]
         lamp.append((light-origin,LAMP[idx%2]))
@@ -131,7 +133,7 @@ def cast(name):
     N=np.where((N*at).sum(1,keepdims=True)>0,-N,N)
     albedo=rgba[pick,:3]**2.2
     moon=np.clip((N*np.array([-.25,.4,.87])).sum(1,keepdims=True),0,1)
-    light=MOON*(.34+moon*.65)
+    light=MOON*(.13+moon*.35)
     local=np.zeros_like(light)
     for position,color in lamps:
         delta=position-at
@@ -143,9 +145,9 @@ def cast(name):
     rgb=albedo*(light+local)
     rgb+=np.where(((tag&2)!=0)[:,None],albedo*1.35,0)
     fog=1-np.exp(-d/165)
-    rgb=rgb*(1-fog)+fog*np.array([.09,.048,.025])
+    rgb=rgb*(1-fog)+fog*np.array([.032,.014,.008])
     sky=(tag&4)!=0
-    rgb[sky]=albedo[sky]*.68
+    rgb[sky]=albedo[sky]*.20
     emit=(tag&8)!=0
     rgb[emit]=albedo[emit]*6.
     canvas=np.broadcast_to([.03,.015,.008],(W*H,3)).astype(np.float32).copy()

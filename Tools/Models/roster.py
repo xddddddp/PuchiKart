@@ -4,13 +4,15 @@ from PIL import Image,ImageFont,ImageDraw
 from icons import ICONS,decode,render,OUTPUT
 from dance import dance_pose
 from gesture import pose_parts
-from reference import vehicle
+from scene import VEHICLES
 
 NAMES={'Chaves':'Chavo','DonRamon':'Don Ramón','Nono':'Ñoño','Diego':'pinneaplito',
        'HotRod':'Hot Rod','WildWing':'Wild Wing','SpeedStar':'Speed Star',
-       'Burger':'Cat Burger','Coin':'3 pesos','Gorra':'Gorra de Ramón','Quico':'Gorro de Quico',
-       'Pizza':'Pizza Sub','Pina':'Piña','Box':'Caja de objetos','Explosion':'Explosión'}
-ORDER='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi'.split()
+       'Burger':'BK','Coin':'3 pesos','Gorra':'Gorra de Ramón','Quico':'Gorro de Quico',
+       'Jon':'Jon Speed','MotoNew':'Vórtice','Barriga':'Edgar Vivar','Fasu':'Fasu Sanches',
+       'Pill':'Viagra','Torta':'Torta de Hígado',
+       'Pizza':'Pizza Sub','Pina':'Piña','Box':'Barril de objetos','Explosion':'Explosión'}
+ORDER='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal'.split()
 DIR=Path(__file__).parent
 GOLD='#F9BF61';WHITE='#EEF4F9';BLUE='#8CC7D3';LOW='#A1AEBE'
 
@@ -32,9 +34,13 @@ def tile(draw,x,y,w,h):
     draw.line((x+14,y+h-37,x+w-14,y+h-37),fill='#31414F')
 
 def icons():
-    items=[*ICONS[:5],*ORDER,*ICONS[-10:]]
+    objects=[k for k in ICONS if k not in VEHICLES and k not in ORDER]
+    items=[*VEHICLES,*ORDER,*objects]
+    assert len(items)==len(set(items))==len(ICONS)
     w,h=202,217
-    page,d=panel(w*6+40,110+5*h+215,'Iconos y geometría de pista','15 pilotos    /    5 vehículos    /    10 objetos')
+    rows=(len(items)+5)//6
+    page,d=panel(w*6+40,110+rows*h+215,'Iconos y geometría de pista',
+                 f'{len(ORDER)} pilotos    /    {len(VEHICLES)} vehículos    /    {len(objects)} objetos')
     for j,key in enumerate(items):
         x=20+j%6*w;y=99+j//6*h
         tile(d,x,y,w,h)
@@ -42,7 +48,7 @@ def icons():
         icon.thumbnail((168,168),Image.Resampling.LANCZOS)
         page.paste(icon,(x+(w-icon.width)//2,y+7),icon)
         text(d,x+w//2,y+h-28,NAMES.get(key,key),17,WHITE,True,'mt')
-    y=99+5*h
+    y=99+rows*h
     for k,(nm,yaw) in enumerate([('Start',0),('Start',180),('Explosion',23)]):
         x=20+2*k*w
         tile(d,x,y,2*w,h)
@@ -55,7 +61,7 @@ def icons():
 
 def rig():
     w,h=452,229
-    page,d=panel(w*3+40,5*h+119,'Poses de los pilotos','Brazo de acierto    /    Baile    /    Reacción al choque')
+    page,d=panel(w*3+40,((len(ORDER)+2)//3)*h+119,'Poses de los pilotos','Brazo de acierto    /    Baile    /    Reacción al choque')
     for j,nm in enumerate(ORDER):
         x=20+j%3*w;y=99+j//3*h
         tile(d,x,y,w,h)

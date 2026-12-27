@@ -12,8 +12,9 @@ from scene import ASSETS, DRIVERS, MAPS, OUTPUT, SKIES, VEHICLES, Scene, unit
 from virtual import CUSTOM, seated
 
 VERTEX = np.dtype([('v','<f4',8),('color','u1',4)])
-LENGTH = {'HotRod':2.65,'WildWing':2.80,'SpeedStar':2.95,'Moto':2.50,'Junior':2.60}
-HIDDEN = {'Castle':{0,*range(41,53),57}, 'Chavoltepec':{0,8,11,27},
+LENGTH = {'HotRod':2.65,'WildWing':2.80,'SpeedStar':2.95,'Moto':2.125,'Junior':2.60,
+          'Jon':2.65,'MotoNew':2.22}
+HIDDEN = {'Meteoro':{0,5,17},'Castle':{0,*range(41,53),57}, 'Chavoltepec':{0,8,11,27},
           'Canyon':{0,5,*range(8,14),16,17}, 'Nono':{0},'Junior':{1},'Garage':{6,7}}
 FWD = np.array([[0,0,1],[-1,0,0],[0,1,0]])
 WORLD = np.array([[1,0,0],[0,0,1],[0,1,0]])
@@ -48,7 +49,14 @@ def regularize(s,v,n,base):
     if name in MAPS:
         scales = json.loads((OUTPUT.parent/'Tracks'/'scales.json').read_text(encoding='utf-8-sig'))
         v *= scales[name]
+        if name=='Meteoro':
+            v[:,1]*=.145
+            n[:,1]/=.145
+            n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1.e-8)
     elif name in VEHICLES:
+        if name=='MotoNew':
+            # This bike faces +X. Keep a right-handed coordinate system.
+            v,n = v[:,[2,1,0]]*[-1,1,1],n[:,[2,1,0]]*[-1,1,1]
         v -= (v.max(0)+v.min(0))/2
         v[:,1] -= v[:,1].min()
         v *= LENGTH[name]/np.ptp(v[:,2])
@@ -59,9 +67,9 @@ def regularize(s,v,n,base):
         if name!='Night':
             v -= (v.max(0)+v.min(0))/2
         v /= np.ptp(v[:,0])/2
-    elif name not in DRIVERS and name not in ('Garage','Farola','Start','Box'):
+    elif name not in DRIVERS and name not in ('Garage','Farola','Start'):
         v -= (v.max(0)+v.min(0))/2
-        v *= {'Coin':.56,'Varita':1.50,'Escoba':1.50,'Explosion':1.0}.get(name,.8)/max(np.ptp(v,axis=0))
+        v *= {'Coin':.56,'Varita':1.50,'Escoba':1.50,'Explosion':1.0,'Box':.84}.get(name,.8)/max(np.ptp(v,axis=0))
     rot = axis(name)
     return v@rot.T,n@rot.T
 
@@ -113,6 +121,27 @@ def wheels():
                         a = off+i*steps+j
                         b = off+i*steps+(j+1)%steps
                         faces.extend([(a,b,a-steps),(a-steps,b,b-steps)])
+    return np.array(verts),np.array(faces,dtype=np.int32)
+
+def barrel_badges():
+    """Four embossed question marks on the staves, using one untextured draw."""
+    rows = ('01110','11011','00011','00110','00100','00000','00100')
+    verts,faces=[],[]
+    def corner(x,z,r,color):
+        angle=theta-(x-2.5)*.142
+        c,s=np.cos(angle),np.sin(angle)
+        verts.append([r*c,r*s,(3.5-z)*.049,c,s,0.,0.,0.,*color,1.])
+    for theta in np.arange(4)*np.pi/2:
+        for j in range(-1,8):
+            for i in range(-1,6):
+                edge=i in (-1,5) or j in (-1,7)
+                if i in (-1,5) and j in (-1,7):continue
+                tint=([.02,.73,.73] if edge else
+                      [1.,.74,.08] if rows[j][i]=='1' else [.009,.021,.055])
+                n=len(verts)
+                for x,z in [(i,j),(i+1,j),(i+1,j+1),(i,j+1)]:
+                    corner(x,z,.369-.013*abs(3.5-z),tint)
+                faces.extend([(n,n+1,n+2),(n,n+2,n+3)])
     return np.array(verts),np.array(faces,dtype=np.int32)
 
 def srgb(color):
@@ -245,8 +274,8 @@ def finish(name,key,pieces,low):
             cell = .050
         if name=='Mauricio':cell=.069
         v,f = cluster(v,f,cell,key[0]>=0)
-    elif name in ('Diego','Pina','Pizza','Burrito') and len(f)>5000:
-        cell = {'Diego':.018,'Pina':.019,'Pizza':.019,'Burrito':.024}[name]
+    elif name in ('Diego','Pina','Pizza','Burrito','Torta','MotoNew') and len(f)>5000:
+        cell = {'Diego':.018,'Pina':.019,'Pizza':.019,'Burrito':.024,'Torta':.018,'MotoNew':.026}[name]
         if name=='Diego':
             cell = np.where(v[:,2:3]>.81,.0075,.018)
         v,f = cluster(v,f,cell,key[0]>=0)
@@ -287,6 +316,7 @@ def build(name,low=False):
     remove = np.asarray(json.loads(masks.read_text(encoding='utf-8-sig')).get(name,[]) if masks.exists() and name in MAPS else [],dtype=int)
     groups = defaultdict(list)
     images,lookup = [],{}
+    rockCuts=[]
     parts = []
     node_ids=[]
     offset = 0
@@ -302,13 +332,26 @@ def build(name,low=False):
         if len(remove):
             mask = np.ones(len(f),bool)
             mask[remove[(remove>=lo)&(remove<offset)]-lo] = False
+            if name=='Rocky':cutFaces=f[~mask].copy()
             f = f[mask]
         if not len(f):
             continue
         xyz,nor = s.geom(i,m,attr)
+        if name=='Meteoro' and p.get('material')==9:
+            xyz=xyz.copy();nor=nor.copy()
+            xyz[:,1]/=.145
+            nor[:,1]*=.145
         pbr = mat.get('pbrMetallicRoughness',{})
         base = pbr.get('baseColorTexture',mat.get('emissiveTexture',{}))
         factor = pbr.get('baseColorFactor',[1.,1.,1.,1.])
+        if not pbr and name in ('Jenny','Pill'):
+            spec = mat.get('extensions',{}).get('KHR_materials_pbrSpecularGlossiness',{})
+            base = spec.get('diffuseTexture',base)
+            factor = spec.get('diffuseFactor',factor)
+        if name=='MotoNew' and max(factor[:3])==0:
+            # The source uses black metallic paint and separate emissive cyan
+            # wheel strips. Bake both into the stock two-pass kart material.
+            factor=[*mat.get('emissiveFactor',[.038,.055,.082]),1.]
         if name=='Puchi' and p.get('material')==6:
             # Transparent lenses cannot use the opaque kart shader.
             continue
@@ -330,6 +373,7 @@ def build(name,low=False):
         masked = (mat.get('alphaMode','OPAQUE') in ('BLEND','MASK') or
                   (name=='Canyon' and p.get('material') in (1,2)))
         flags = 2 if name in SKIES or name in ('Box','Explosion') or max(mat.get('emissiveFactor',[0]))>.12 or mat.get('name')=='ventanas_glow' else 0
+        if name=='Meteoro' and p.get('material')==15:flags=2
         texid = -1
         if 'index' in base:
             tex = base['index']
@@ -341,18 +385,31 @@ def build(name,low=False):
             texid,alpha = lookup[source]
             if alpha and (masked or name in ('Space','Galaxy')):
                 flags |= 1
+        if name=='Rocky':rockCuts.append(cutFaces)
         parts.append(((texid,flags),np.column_stack([xyz,nor,uv,color]),f))
         if name in CUSTOM:node_ids.append(np.full(len(xyz),i))
     vv = np.vstack([v for _,v,_ in parts])
     if node_ids:s.virtual_nodes=np.concatenate(node_ids)
     vv[:,:3],vv[:,3:6] = regularize(s,vv[:,:3],vv[:,3:6],pilot_height)
+    if name=='Rocky':
+        from embankment import repairs
+        originals=[]
+        cursor=0
+        for (key,v,f),cuts in zip(parts,rockCuts):
+            originals.append((key,vv[cursor:cursor+len(v)],cuts))
+            cursor+=len(v)
+        for key,pair in repairs(OUTPUT.parent/'Tracks',originals):
+            groups[key].append(pair)
     begin = 0
     for key,v,f in parts:
         groups[key].append((vv[begin:begin+len(v)],f))
         begin += len(v)
     if name=='WildWing':
         groups[(-1,0)].append(wheels())
-    if name in VEHICLES or name in DRIVERS:
+    if name=='Box':
+        groups[(-1,2)].append(barrel_badges())
+    # Jenny uses three textures with independent wrapping in both UV axes.
+    if name in VEHICLES or (name in DRIVERS and name!='Jenny'):
         groups,images = atlas(groups,images,low)
     sections = [part for key,pieces in groups.items() for part in finish(name,key,pieces,low)]
     assert sections

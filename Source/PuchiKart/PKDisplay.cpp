@@ -153,9 +153,9 @@ void APKDisplay::Workshop(APKDriver& D) {
         Label(FString::Printf(TEXT("P2  J/K %s    U/I %s    AUTO"),PK::Pilots[D.PilotTwo].Name,PK::Vehicles[D.VehicleTwo].Name),455,108,18,GoldPK,0,true,477);
     }else Label(D.UsePad?TEXT("Y  LOCAL 2P       X  CREAR SALA"):TEXT("L  LOCAL 2P     H  CREAR SALA     UNIRSE.CMD"),456,108,18,IcePK,0,true,477);
     const bool VehiclesTab=D.Row==1;
-    const int Num=VehiclesTab?5:15;
+    const int Num=VehiclesTab?7:17;
     const int Selected=VehiclesTab?D.Vehicle:D.Pilot;
-    const float Width=VehiclesTab?92:53;
+    const float Width=VehiclesTab?92:47;
     const float X=841-Num*Width*.5f;
     for(int i=0;i<Num;++i) {
         const bool Hot=i==Selected;
@@ -251,14 +251,13 @@ void APKDisplay::Dashboard(APKDriver& D) {
     };
     // Two revolutions through the nine rewards. Drawing stays independent of gameplay RNG.
     const int Spinner=C.roulette>0?C.rouletteSlot:-1;
-    const int Reel=1+FMath::Clamp(int((1.-C.roulette/pk::RouletteDuration)*18.),0,17)%9;
+    const int Reel=1+FMath::Clamp(int((1.-C.roulette/pk::RouletteDuration)*22.),0,21)%11;
     Slot(Spinner==0?pk::Item(Reel):C.item,Spinner==0?1:C.uses,94,88,55);
     Slot(Spinner==1?pk::Item(Reel):C.reserve,Spinner==1?1:C.reserveUses,183,70,35);
     if(C.item!=pk::Item::None&&Spinner!=0) {
         Rect(36,153,198,32,InkPK);
         Label(PK::Rewards[int(C.item)],48,160,16,WPK,0,true,147);
         Label(GuestView?TEXT("B/O"):D.UsePad?TEXT("B"):TEXT("F"),226,159,17,IcePK,1);
-        if(C.item==pk::Item::Escoba&&C.broomCooldown>0)Rect(36,183,198.f*float(C.broomCooldown/pk::BroomDelay),3,GoldPK);
     }
     if(D.RadioCard>0)StationPK(D,512,29);
     else if(D.Cup)Label(FString::Printf(TEXT("GP  %d/4   /   %s"),D.Round+1,*D.RaceName()),640,34,17,WPK,.5f,true,570,true);
@@ -309,7 +308,7 @@ void APKDisplay::Results(APKDriver& D) {
     bool End=D.Page==EPKPage::Cup;
     const float Center=OX;
     if(!End)OX-=235.f*K;
-    Rect(270,36,740,648,InkPK);Rect(270,36,740,6,IcePK);
+    Bar(312,119,966,119,2,IcePK);
     Label(End?TEXT("COPA DE MEDIANOCHE"):D.RaceName(),312,65,40,WPK,0,true,480,true);
     Label(End?TEXT("GENERAL"):D.Cup?FString::Printf(TEXT("GP   %d / 4"),D.Round+1):TEXT("LIBRE"),970,80,19,GoldPK,1);
     Label(TEXT("POS."),318,136,16,FogPK);Label(TEXT("PILOTO"),439,136,16,FogPK);
@@ -320,14 +319,14 @@ void APKDisplay::Results(APKDriver& D) {
     for(int i=0;i<8;++i) {
         int P=End?D.Overall(i):D.Last[i];
         float Y=169+(P-1)*51;
-        Rect(305,Y,665,46,i==ViewerPK?IcePK:D.SplitPK&&i==1?GoldPK:SlatePK);
-        const auto Col=(i==ViewerPK||(D.SplitPK&&i==1))?InkPK:WPK;
-        Label(FString::FromInt(P),327,Y+9,25,Col,0,false);
+        const auto Col=i==ViewerPK?IcePK:D.SplitPK&&i==1?GoldPK:WPK;
+        if(i==ViewerPK||(D.SplitPK&&i==1))Bar(312,Y+8,312,Y+36,4,Col);
+        Label(FString::FromInt(P),327,Y+9,25,Col,0,true);
         Photo(D.Icon(PK::Pilots[D.Grid[i]].Id),370,Y+1,44);
-        Label(PK::Pilots[D.Grid[i]].Name,437,Y+10,23,Col,0,false,225);
-        Label(End?FString::FromInt(D.Wins[i]):(D.Race.cars[i].dnf?TEXT("DNF"):D.Race.cars[i].finished?RaceClockPK(D.Race.cars[i].finishTime):TEXT("En pista")),820,Y+11,21,Col,1,false,136);
-        if(!End)Label(FString::Printf(TEXT("+%d"),D.Race.cars[i].dnf?0:Score[FMath::Clamp(P,1,8)-1]),884,Y+11,21,Col,1,false);
-        Label(FString::FromInt(D.Points[i]),952,Y+10,24,(i==ViewerPK||(D.SplitPK&&i==1))?InkPK:GoldPK,1,false);
+        Label(PK::Pilots[D.Grid[i]].Name,437,Y+10,23,Col,0,true,225);
+        Label(End?FString::FromInt(D.Wins[i]):(D.Race.cars[i].dnf?TEXT("DNF"):D.Race.cars[i].finished?RaceClockPK(D.Race.cars[i].finishTime):TEXT("En pista")),820,Y+11,21,Col,1,true,136);
+        if(!End)Label(FString::Printf(TEXT("+%d"),D.Race.cars[i].dnf?0:Score[FMath::Clamp(P,1,8)-1]),884,Y+11,21,Col,1,true);
+        Label(FString::FromInt(D.Points[i]),952,Y+10,24,i==ViewerPK?IcePK:GoldPK,1,true);
     }
     FString Next=End||!D.Cup?TEXT("Taller"):D.Round==3?TEXT("Ver campeón"):TEXT("Próxima carrera");
     Label((D.UsePad?FString(TEXT("A    ")):FString(TEXT("INTRO    ")))+Next,640,611,23,GoldPK,.5f);
@@ -347,7 +346,7 @@ void APKDisplay::Overlay(APKDriver& D) {
     if(D.Dev) {
         Rect(780,80,474,520,InkPK);
         Label(TEXT("PUCHI  /  DEV"),802,101,24,IcePK);
-        Label(FString::Printf(TEXT("%.1f FPS    %u    %.0f m"),D.Fps,D.Seed+uint32(D.Round),D.Race.cars[0].distance),803,142,16,WPK);
+        Label(FString::Printf(TEXT("%.1f FPS    %u    %.0f m"),D.SmoothedFpsPK,D.Seed+uint32(D.Round),D.Race.cars[0].distance),803,142,16,WPK);
         const auto State=D.Race.DrawState(0);
         Label(FString::Printf(TEXT("Desventaja %.1f s    Penalización %.2f"),State.gapSeconds,State.stalling),803,168,16,FogPK);
         FString Lines[]={D.Race.autopilot?TEXT("Piloto automático ON"):TEXT("Piloto automático OFF"),

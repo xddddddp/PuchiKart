@@ -163,6 +163,10 @@ def portrait(name,pieces):
         f[2] = high-.34
         if name=='Mauricio':
             return render(pieces,16,2,focus=[0.,0.,high-.51],width=1.07)
+        if name=='Nermal':
+            return render(pieces,14,3,focus=[0.,0.,high-.388],width=.827)
+        if name=='Jenny':
+            return render(pieces,16,3,focus=[.02,0.,high-.288],width=.63)
         if name in ('Fasu','Puchi'):
             f=np.mean(v[v[:,2]>high-.21,:3],axis=0)
             f[2]=high-.256
@@ -178,7 +182,8 @@ def portrait(name,pieces):
         return render(pieces,53,16)
     yaw,pitch,roll = {'Varita':(0,0,36),'Escoba':(180,0,-36),'Coin':(12,0,0),'Pina':(200,9,-12),
                       'Gorra':(68,20,0),
-                      'Box':(28,15,0),'Pizza':(8,37,0),'Burrito':(21,24,0)}.get(name,(25,16,0))
+                      'Box':(7,10,0),'Pizza':(8,37,0),'Burrito':(21,24,0),
+                      'Pill':(5,12,-36),'Torta':(20,27,0)}.get(name,(25,16,0))
     return render(pieces,yaw,pitch,roll=roll)
 
 def inventory():

@@ -9,10 +9,11 @@ from mesh import FILES, OUT, REPORT, np, cv2
 from clearance import prisms,overlap
 from sample import SCALES,gauss,normal,curvature,distances
 
-NAMES={'Castle':'Castillo','Chavoltepec':'Chavoltepec','Canyon':'Cañón','Rocky':'Rocky Pass','Galaxy':'Órbita','Misty':'Play Misty for Me'}
+NAMES={'Castle':'Castillo','Chavoltepec':'Chavoltepec','Canyon':'Cañón','Rocky':'Rocky Pass','Galaxy':'Órbita','Misty':'Polvito','Meteoro':'Meteoro'}
 NOTES={
+    'Meteoro':'La pista parte del modelo map_tkgcz. La altura del entorno y del recorrido usa un factor adicional de 0,145 para moderar las pendientes a 150 cc. La iluminación usa niebla, el cielo espacial y los faros de los vehículos. Se prescindió de farolas y se añadieron rocas en movimiento fuera de la calzada. Conviene comprobar los cambios de rasante y las curvas con ocho pilotos.',
     'Castle':'El recorrido usa las mallas Pista y Suelo Torre. Sustituye dos saltos de puente por enlaces continuos, sube por la espiral, baja por una escalinata suavizada y regresa por el vestíbulo. Se desplazó la salida a una rama recta junto a la meta antigua. En la espiral hay dos alturas distintas en la misma proyección. Conviene probar la cámara y el reinicio tras un golpe allí.',
-    'Chavoltepec':'''El atajo se abre a la derecha en la curva de salida del túnel. Sigue las seis monedas de los metros 970 a 1000 y recoge el turbo fijo en el 1012. La calzada recupera su anchura habitual hacia el metro 1081. La siguiente fila de cajas queda a unos 51 m del turbo.
+    'Chavoltepec':'''El atajo se abre a la derecha en la curva de salida del túnel. Sigue las seis monedas de los metros 970 a 1000 y recoge el turbo fijo en el 1012. La calzada recupera su anchura habitual hacia el metro 1081. La siguiente fila de barriles queda a unos 51 m del turbo.
 
 ![Trayectoria por el interior y por el eje](Circuitos-Atajo.png)
 
@@ -50,8 +51,8 @@ def simulator():
         laps,elapsed,rank=match.groups()
         if int(laps)!=(2 if key=='Rocky' else 3):raise ValueError(f'Vueltas inesperadas para {name}')
         stats[key]=(int(laps),Decimal(elapsed.replace(",",".")),int(rank))
-    if '612 carreras completadas y 612 aprobadas' not in raw or '202701' not in raw:
-        raise ValueError('Revisar la descripción de las pruebas V4')
+    if '714 carreras completadas y 714 aprobadas' not in raw or '202701' not in raw:
+        raise ValueError('Revisar la descripción de las pruebas V5')
     return stats
 
 def seconds(t):
@@ -97,7 +98,7 @@ def draw(name,p,info,rows,k,laps):
         txt(1142,y,label,22,muted)
         txt(1478,y,val,22,text,True,'ra')
     txt(1142,624,'LEYENDA',19,muted,True)
-    for j,(label,color) in enumerate([('Recta y curva suave',blue),('Curva cerrada',pink),('Fila de tres cajas',yellow),('Acelerador',green),('Salida y meta',text)]):
+    for j,(label,color) in enumerate([('Recta y curva suave',blue),('Curva cerrada',pink),('Fila de tres barriles',yellow),('Acelerador',green),('Salida y meta',text)]):
         y=687+j*48
         if j<2:line([(1148,y),(1180,y)],color,8)
         elif j==2:dot(1164,y,8,color)
@@ -161,8 +162,8 @@ def draw(name,p,info,rows,k,laps):
 def build_reports():
     stats=simulator()
     runs=[]
-    lines=['# Puchi Kart V4 · Seis circuitos a 150 cc','',
-        'Rocky Pass tiene dos vueltas y los otros cinco circuitos tienen tres. Las distancias siguen el eje tridimensional y se redondean después de calcular el recorrido completo. El ancho mide la banda jugable. Los tiempos proceden del simulador C++ sin Unreal.','',
+    lines=['# Puchi Kart V5 · Siete circuitos a 150 cc','',
+        'Rocky Pass tiene dos vueltas y los otros seis circuitos tienen tres. Las distancias siguen el eje tridimensional y se redondean después de calcular el recorrido completo. El ancho mide la banda jugable. Los tiempos proceden del simulador C++ sin Unreal.','',
         '| Circuito | Vuelta | Carrera | Ancho mín. / medio / máx. | Rectas | Curvas | Media por vuelta |',
         '| --- | ---: | ---: | ---: | ---: | ---: | ---: |']
     detail=[]
@@ -170,7 +171,7 @@ def build_reports():
     all_turns=[]
     with (REPORT/'Sectores.csv').open('w',encoding='utf-8-sig',newline='') as f:
         wr=csv.writer(f)
-        wr.writerow(['mapa','sector','inicio_m','fin_m','anchura_min_m','anchura_media_m','recta_pct','curvas_inicio','filas_cajas','pads','monedas','triangulos_entorno'])
+        wr.writerow(['mapa','sector','inicio_m','fin_m','anchura_min_m','anchura_media_m','recta_pct','curvas_inicio','filas_barriles','pads','monedas','triangulos_entorno'])
         for name in FILES:
             p=np.loadtxt(OUT/(name+'.csv'),delimiter=',')
             with (OUT/(name+'_items.csv')).open() as fi: rows=[(kind,float(fr),float(l)) for kind,fr,l in csv.reader(fi)]
@@ -218,21 +219,21 @@ def build_reports():
                 f'- **Adelantamiento.** {zone_text(passing,ds)}.',
                 f'- **Posible monotonía.** {zone_text(repeats,ds)}.',
                 f'- **Prioridad de pruebas de IA.** {zone_text(risk,ds)}.',
-                f'- **Cajas.** {counts["box"]//3} filas de tres, situadas en los metros {pickup("box")}.',
+                f'- **Barriles.** {counts["box"]//3} filas de tres, situadas en los metros {pickup("box")}.',
                 f'- **Impulsores.** {counts["pad"]} por vuelta, {pad_locations}. Hay {counts["coin"]} monedas.',
                 f'- **Mayor concentración de geometría.** Sector {1+tris.argmax()} con {tris.max()} triángulos del escenario.'])
-            draw(name,p,[('Longitud',f'{length:.0f} m'),('Media piloto 0',average),('Ancho medio',f'{w.mean():.1f} m'),('Rectas',f'{straight.mean()*100:.0f} %'),('Curvas',len(turns)),('Filas de cajas',counts['box']//3),('Impulsores',counts['pad']),('Monedas',counts['coin'])],rows,k,laps)
+            draw(name,p,[('Longitud',f'{length:.0f} m'),('Media piloto 0',average),('Ancho medio',f'{w.mean():.1f} m'),('Rectas',f'{straight.mean()*100:.0f} %'),('Curvas',len(turns)),('Filas de barriles',counts['box']//3),('Impulsores',counts['pad']),('Monedas',counts['coin'])],rows,k,laps)
     with (REPORT/'Curvas.csv').open('w',encoding='utf-8-sig',newline='') as f:
         wr=csv.writer(f)
         wr.writerow(['mapa','curva','inicio_m','fin_m','sentido','radio_min_m','giro_grados','dificultad'])
         wr.writerows(all_turns)
     lines.extend(['','El [desglose en ocho sectores](Sectores.csv) asigna cada triángulo del entorno PKM a la muestra 3D más cercana a su centroide. Es una medida de densidad geométrica. No mide tiempo de GPU, visibilidad ni triángulos de pilotos y accesorios. La [tabla de curvas](Curvas.csv) incluye la entrada, la salida, el radio mínimo y el sentido de cada giro.','',
         '## Prueba del simulador de carrera sin el editor','',
-        'Las [pruebas registradas](../Tests/Sim/Resultados.txt) completaron 612 carreras con ocho vehículos. El [simulador](../Tests/Sim/SimTests.cpp) integra la física a 120 Hz. En cada pista se comparó la semilla 202701 con entradas a 30 y 144 Hz y se probaron otras 100 semillas a 60 Hz. La tabla recoge la carrera de referencia del piloto 0 con la parrilla Fleet(). La media divide el tiempo de esa carrera por sus vueltas. El rendimiento gráfico en UE 5.6.1 queda pendiente de medición.','',
+        'Las [pruebas registradas](../Tests/Sim/Resultados.txt) completaron 714 carreras con ocho vehículos. El [simulador](../Tests/Sim/SimTests.cpp) integra la física a 120 Hz. En cada pista se comparó la semilla 202701 con entradas a 30 y 144 Hz y se probaron otras 100 semillas a 60 Hz. La tabla recoge la carrera de referencia del piloto 0 con la parrilla GridFor(202701). La media divide el tiempo de esa carrera por sus vueltas. El rendimiento gráfico en UE 5.6.1 queda pendiente de medición.','',
         '| Circuito | Vueltas | Tiempo de carrera | Media por vuelta | Posición |',
         '| --- | ---: | ---: | ---: | ---: |',*runs,'',
         '## Comprobación geométrica','',
-        '| Circuito | Escala uniforme | Muestras | Paso 3D en m | Triángulos de entorno | Intersecciones |','| --- | ---: | ---: | ---: | ---: | ---: |',*checks,'',
+        '| Circuito | Escala base | Muestras | Paso 3D en m | Triángulos de entorno | Intersecciones |','| --- | ---: | ---: | ---: | ---: | ---: |',*checks,'',
         'Se verificó la malla empaquetada frente a prismas sucesivos que cubren la banda desde 0,11 hasta 3 m sobre la línea central. La calzada visible se sitúa a 0,12 m. La prueba estática no incluye el arco de salida, la cámara, los efectos, los pilotos ni los objetos creados durante la partida.',
         '', '## Cómo leer los resultados','',
         'Los intervalos indican metros desde la salida, en sentido de carrera. Se listan hasta cuatro tramos largos por categoría. En las plantas, el rosa señala radios menores de 29 m. Los números del 2 al 8 marcan comienzos de sector. El primero empieza en la línea de salida.',
@@ -240,7 +241,7 @@ def build_reports():
         '- **Rectas y curvas.** La curvatura horizontal se calcula sobre una ventana de unos 16 m. Se considera recta una sección de radio superior a 160 m. Una curva debe durar al menos 13 m y acumular 22° de giro. Se agrupan interrupciones cortas. La dificultad sube a media con radio inferior a 48 m o giro de 75°, y a difícil con menos de 24 m o al menos 140°.',
         '- **Derrape y adelantamiento.** Se buscan curvas de 16 a 58 m de radio con 8,4 m de ancho y 24 m de desarrollo para derrapar. Si ninguna curva cumple estos criterios, se indican tramos para practicar en solitario de al menos 26 m con radio de 24 a 58 m. Para adelantar se buscan 38 m de recorrido con más de 7,25 m de ancho y radio superior a 85 m.',
         '- **Repetición y riesgo.** La monotonía identifica arcos de más de 95 m casi rectos. Los puntos para probar la IA incluyen pendientes superiores al 25,5 %, curvas de menos de 24 m de radio o curvas estrechas de menos de 40 m de radio. Estos intervalos orientan las pruebas manuales.',
-        '- **Recogidas.** Las marcas de cajas e impulsores se leen de los archivos de objetos de cada pista. La posición longitudinal se expresa en metros desde la salida. La posición lateral de algunos impulsores puede variar entre vueltas.',
+        '- **Recogidas.** Las marcas de barriles e impulsores se leen de los archivos de objetos de cada pista. La posición longitudinal se expresa en metros desde la salida. La posición lateral de algunos impulsores puede variar entre vueltas.',
         '',*detail])
-    (REPORT/'Circuitos.md').write_text('\n'.join(lines)+'\n',encoding='utf8')
+    (REPORT/'Circuitos.md').write_bytes(('\n'.join(lines)+'\n').encode('utf8'))
 if __name__=='__main__':build_reports()

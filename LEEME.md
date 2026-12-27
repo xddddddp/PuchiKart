@@ -1,20 +1,26 @@
 # Puchi Kart · Copa de medianoche
 
-Proyecto fuente para Windows x64. La versión de destino es **Unreal Engine 5.6.1**. La simulación y las pruebas geométricas se han ejecutado sin el motor. Quedan pendientes la compilación del editor, la comprobación del mando y el rendimiento en la PC de destino.
+Proyecto fuente para Windows x64 y **Unreal Engine 5.6.1**. Las [pruebas de simulación](Tests/Sim/Resultados.txt) cubrieron 714 carreras de ocho pilotos en siete pistas, con 119 combinaciones de piloto y vehículo por pista. Los [ensayos de red](Tests/Net/LEEME.md) se ejecutaron en una sola PC con dos y ocho participantes. Falta comprobar en la PC con Unreal la compilación, los materiales, el audio, la cámara, los mandos físicos, el rendimiento, el empaquetado y la conexión entre equipos.
 
-## Qué cambió en la V4
+## Comparación de las vueltas en Unreal
 
-La cámara de carrera mantiene 74 grados de campo visual y una distancia de 5,85 m al kart. Se acerca si un objeto tapa al piloto. La presentación, la mirada hacia atrás, la pantalla dividida y la meta tienen sus propios encuadres. El cronómetro queda reservado a los resultados. El disco de carga acompaña al recorrido de presentación. Los textos de circuito usan Serpentine Sans y la interfaz usa Carbon Mono Italic. Ambos se incluyen en atlas de letras.
+En una copia nueva, con el editor cerrado, abre `Probar_Meteoro.cmd` o `Probar_Polvito.cmd`. Compilan el proyecto y preparan las texturas antes de iniciar una vuelta con IA. Comparten la parrilla y las semillas de las simulaciones de referencia. Meteoro usa a Nermal con Vórtice y la semilla 36. Polvito usa a Jenny con Jon Speed y la semilla 42. En el taller se mantienen las vueltas de carrera libre. La radio es aleatoria.
 
-Hay quince pilotos, entre ellos Mauricio, Fasu Sanches, puchi y pinneaplito. Se conservó Burro. Cada piloto tiene poses de conducción, gesto de acierto, baile y caída en dos niveles de detalle. [Ver las poses](Tools/Models/Referencia-poses.jpg).
+Si la compilación falla, abre **Saved/Logs/PK-Build-*.log** y busca el primer error. Para problemas de importación, revisa **Saved/PKMaterials.json**. Cuando todo está listo debe indicar `complete` activo, versión 5, 200 texturas de color, ocho materiales y las siete sondas HDR. Comprueba el estado de luces, el cambio de mipmaps y la colocación de las manos en movimiento en el equipo de destino.
 
-La V3 se renderizó fuera del motor. El aspecto de la V4 se debe evaluar en el juego con la GPU de destino.
+## Novedades de la V5
+
+- **Taller.** Jenny y Nermal completan la plantilla de 17 pilotos. Busca a Barriga como Edgar Vivar. El kart Jon Speed y la moto Vórtice elevan a siete el total de vehículos. Cambiar de piloto modifica varias estadísticas, sin mover las colisiones del vehículo. Nermal con Vórtice obtiene 10 en aceleración, velocidad, agarre y miniturbo. Se redujo la moto anterior y se ajustaron los asientos del Speed Star.
+- **Carrera libre.** Elige [Meteoro](Informes/Meteoro.png) para recorrer una pista de 1,86 km con un cruce a dos alturas, niebla, rocas en movimiento y luz de los vehículos, sin farolas. Polvito es el nuevo nombre de Play Misty for Me. Conserva la clave interna Misty.
+- **Noche y lluvia.** Se atenuaron el cielo y los reflejos de los pilotos. El asfalto combina luz precalculada y faros móviles. En Polvito y Rocky Pass hay lluvia con sonido, niebla y rocío breve tras las ruedas. La intensidad de la lluvia disminuye bajo techo.
+- **Objetos.** Los barriles animados con «?» sustituyen a las cajas. Hay once premios y una alerta sonora de proyectil próximo. Se puede gastar cualquier objeto en primera posición. La pastilla encoge a los rivales y la Torta de Hígado apunta al líder.
+- **Meta.** El kart derrapa, se aparta y el piloto baja en 0,85 s. Otros vehículos pueden derribarlo mientras baila. La clasificación aparece sobre la escena, con las tipografías Carbon Mono Italic y Serpentine Sans.
 
 ## Arranque en la PC con Unreal
 
 1. Extrae la carpeta completa en una ruta local corta con permiso de escritura, por ejemplo `D:\Juegos\PuchiKart`. Conserva juntos `PuchiKart.uproject`, `Source`, `Content`, `MediaSource`, `Config` y `Tools`.
 2. Comprueba que la instalación de Unreal incluya el compilador de proyectos C++. En Windows se utiliza Visual Studio con la carga de desarrollo de juegos con C++, MSVC y Windows SDK compatibles con la versión instalada. Cierra el editor antes de preparar los archivos.
-3. Ejecuta **Preparar_y_jugar.cmd**. Detecta la instalación, compila el módulo de editor, importa los 34 sonidos y las sondas, genera los materiales y abre el taller en una ventana de 1280 × 720. La primera compilación de sombreadores puede tardar. Las siguientes ejecuciones reutilizan las importaciones sin cambios.
+3. Ejecuta **Preparar_y_jugar.cmd**. Detecta la instalación, compila el módulo de editor, importa los 36 sonidos, las texturas y las siete sondas, genera los materiales y abre el taller en una ventana de 1280 × 720. La primera compilación de sombreadores puede tardar. Las siguientes ejecuciones reutilizan las importaciones sin cambios.
 4. Elige con las flechas o la cruceta. Pulsa **Espacio** o **Start** para salir con los ajustes actuales. El cambio manual está seleccionado de inicio. Puedes escoger el cambio asistido en el taller y en la pausa.
 5. Ejecuta **Empaquetar.cmd** para generar una versión Windows Development. Una vez que termine, prueba el ejecutable y comparte la carpeta de salida completa de `EntregaWin64`, incluidas sus dependencias. El archivo ZIP fuente requiere el motor para generar esa versión.
 
@@ -32,7 +38,7 @@ El escenario se crea al pulsar Play en tiempo de ejecución, sobre el nivel de e
 
 ## Jugadores en red
 
-1. Usa la misma versión en cada PC. Para jugar por Internet, conecta los equipos a una red privada virtual de confianza en la que se alcance la IPv4 del anfitrión. En una LAN usa su IPv4 local.
+1. Usa la misma versión y los mismos datos en cada PC. El protocolo de V5 rechaza conexiones de V4. Para jugar por Internet, conecta los equipos a una red privada virtual de confianza en la que se alcance la IPv4 del anfitrión. En una LAN usa su IPv4 local.
 2. El anfitrión ejecuta **Crear_partida.cmd** o pulsa **H** o **X de Xbox** en el taller. Elige circuito, piloto, vehículo y cambio. El contador de sala debe indicar un participante.
 3. Los demás abren **Unirse.cmd**, escriben la IPv4, eligen piloto, vehículo y cambio. El anfitrión espera hasta que aparezcan todos y le confirmen su selección. Inicia con Start o Espacio.
 4. El juego espera a que las otras PC carguen antes de iniciar la presentación y la cuenta atrás. Mantén Esc o Start durante 1,5 s para abandonar. Si un invitado se va, la IA lo sustituye. Si el anfitrión sale, se cierra la sala. Crea una nueva para la revancha.
@@ -69,48 +75,64 @@ Abre **Local_2P.cmd** o pulsa L o Y en el taller. El jugador 1 selecciona como d
 | Menú de desarrollo en carrera | View + Y / Share + triángulo | F3 |
 | Abandonar el taller | B / círculo | Esc |
 
-Los mandos Xbox se leen directamente por XInput. El juego vuelve a buscar mandos desconectados sin reiniciar. Desde el editor, da el foco a la ventana de juego. En red y en pantalla dividida se desactiva el menú de desarrollo. En el menú de desarrollo, arriba y abajo recorren las opciones y A o Intro las aplican. El menú congela la simulación mientras está abierto. Activa el piloto automático, protección, entrega sucesiva de los nueve objetos, recolocación, luces reducidas, captura de estado o reinicio con la misma semilla. El menú se excluye en compilaciones Shipping.
+Los mandos Xbox se leen directamente por XInput. El juego vuelve a buscar mandos desconectados sin reiniciar. Desde el editor, da el foco a la ventana de juego. En red y en pantalla dividida se desactiva el menú de desarrollo. En el menú de desarrollo, arriba y abajo recorren las opciones y A o Intro las aplican. El menú congela la simulación mientras está abierto. Activa el piloto automático, protección, entrega sucesiva de los once objetos, recolocación, luces reducidas, captura de estado o reinicio con la misma semilla. El menú se excluye en compilaciones Shipping.
 
 ## Reglas y decisiones de diseño
 
 - Todas las carreras son de 150 cc. Las referencias de las marchas son 50, 90, 135 y 180 km/h. La punta depende del vehículo, las monedas y el impulso. Se puede reducir de cuarta a tercera a alta velocidad. El motor retiene y sube de tono. El abuso de pulsaciones consecutivas sigue penalizado.
 - Para el turbo de salida aprieta al menos la mitad de RT o pulsa W durante los últimos 0,40 s del 2 y mantén hasta la salida. El impulso dura 0,91 s. Acelerar antes deja el kart trabado 0,78 s sin sonido de golpe. A partir del 1 sales normalmente.
-- Gira y mantén A para iniciar el derrape por encima de 36 km/h. El kart salta 14 cm durante 0,30 s. Mantén la dirección o corrige con el stick. Las chispas cambian a azul, naranja y violeta con los tres niveles. Suelta para obtener el miniturbo. Los impactos de objetos activan parpadeo y protección durante 1,2 s.
-- El Gran Premio recorre Chavoltepec, Castillo, Rocky Pass y Cañón. Rocky Pass tiene dos vueltas, calzada jugable de 10,3 m y 41 hileras de cajas. Los demás circuitos tienen tres vueltas. En carrera libre también están Órbita y Play Misty for Me. Rocky y Misty tienen lluvia. En Misty hay más niebla.
+- Gira y mantén A para iniciar el derrape por encima de 36 km/h. El kart salta 14 cm durante 0,30 s. Mantén la dirección o corrige con el stick. Las chispas pasan de rojo a rosa y violeta según se acumula carga. El morado indica el nivel máximo. Suelta para obtener el miniturbo. Los impactos de objetos activan parpadeo y protección durante 1,2 s.
+- El Gran Premio recorre Chavoltepec, Castillo, Rocky Pass y Cañón. Rocky Pass tiene dos vueltas, calzada jugable de 10,3 m y 41 hileras de barriles. Los demás circuitos tienen tres vueltas. En carrera libre también están Órbita, Polvito y Meteoro. En Polvito hay más niebla que en Rocky Pass.
 - Los rivales anticipan la entrada y salida de las curvas, eligen por dónde adelantar, valoran si compensa desplazarse para recoger objetos y reservan los ataques según la distancia y orientación del objetivo.
-- La posición y el tiempo se fijan al cruzar la meta. El kart continúa siete segundos y el piloto baja para bailar. Quienes siguen en pista pueden derribarlo. En red y local se espera a los demás jugadores hasta 45 segundos desde la primera llegada humana. Se reparten 15, 12, 10, 8, 6, 4, 2 y 1 puntos. Los DNF se quedan sin puntos. En caso de empate en la copa se comparan victorias y después la última posición.
-- Las tres estaciones reúnen 5, 4 y 3 canciones. Consulta la [mezcla por canción y el filtro de impactos](Informes/Audio.md). Una cuarta opción silencia la radio. El límite solicitado se interpretó como pico de muestra de −18 dBFS en cada WAV de música, antes de la compresión del motor. Los efectos de motor, ralentí, frenada, cambio, subida de revoluciones y derrape provienen de la grabación suministrada. El resto se seleccionó de la biblioteca de efectos. El inventario con cortes y niveles está en [Audio.json](Informes/Audio.json).
+- La posición y el tiempo se fijan al cruzar la meta. El piloto baja tras el derrape final y comienza a bailar. Quienes siguen en pista pueden derribarlo. En red y local se espera a los demás jugadores hasta 45 segundos desde la primera llegada humana. Se reparten 15, 12, 10, 8, 6, 4, 2 y 1 puntos. Los DNF se quedan sin puntos. En caso de empate en la copa se comparan victorias y después la última posición.
+- SupremaFM, InvasoraFM y GordilcarFM reúnen 5, 4 y 3 canciones. Se sintonizan con fundido y mantienen una posición de emisión por estación. Consulta la [mezcla por canción y el filtro de impactos](Informes/Audio.md). Una cuarta opción silencia la radio. El límite solicitado se interpretó como pico de muestra de −18 dBFS en cada WAV de música, antes de la compresión del motor. Los efectos de motor, ralentí, frenada, cambio, subida de revoluciones y derrape provienen de la grabación suministrada. La lluvia y la alerta de cuatro tonos se sintetizaron para esta entrega. Los otros efectos proceden de la biblioteca del proyecto. El inventario con cortes y niveles está en [Audio.json](Informes/Audio.json).
 
 ## Objetos de carrera
 
-Hay dos casillas vacías al salir. La ruleta muestra los nueve objetos durante 0,85 s al recoger una caja. B o círculo usa la de mayor tamaño. La de reserva avanza al consumir la última carga de la primera. Con las dos ocupadas las nuevas cajas permanecen en pista. El minimapa representa a los pilotos con puntos y a los proyectiles con rombos.
+Hay dos casillas vacías al salir. La ruleta muestra los once objetos durante 0,85 s al recoger un barril. B o círculo usa la de mayor tamaño. La de reserva avanza al consumir la última carga de la primera. Con las dos ocupadas los nuevos barriles permanecen en pista. El minimapa representa a los pilotos con puntos y a los proyectiles con rombos.
 
 | Objeto | Efecto |
 |---|---|
 | Burrito | Impulso de 1,45 s |
-| Cat Burger | Impulso de 6 s |
-| Gorra de Ramón | Proyectil lanzable hacia delante o detrás con rebote lateral |
-| Pizza Sub | Impulso y protección de 4 s |
+| BK | Impulso de 6 s |
+| Gorra de Ramón | Sale en la dirección elegida, hacia delante o detrás. Rebota en los laterales sin perseguir al rival |
+| Pizza Sub | Impulso y protección de 4 s. Puede salir en las últimas plazas incluso con el grupo compacto |
 | Gorro de Quico | Busca al competidor inmediatamente anterior |
 | Piña | Se lanza recta y estalla al impactar con un rival o borde. Soltada detrás tiene una mecha de 1,3 s. Afecta a los rivales en 3,2 m |
 | Varita | Un acierto intercambia las posiciones con el piloto inmediatamente anterior. Cada uno conserva su velocidad |
-| Escoba | Cinco barridos a corta distancia con un intervalo de 0,80 s |
+| Escoba | Dos barridos a corta distancia sin espera entre usos |
 | 3 pesos | Suma tres monedas, con un máximo de diez. Un golpe enemigo quita hasta tres |
+| Viagra | Encoge a los demás hasta el 52 %, los ralentiza y fija primera durante 3,5 s. Hay un bloqueo global de 27 s desde el sorteo y se evita que coincidan dos pastillas |
+| Torta de Hígado | Vuela por encima del grupo y baja sobre el piloto que va primero. Si cambia el líder, cambia de objetivo |
 
-El líder recibe únicamente moneda, gorra de Ramón, piña o escoba. Se ponderan la posición sostenida, la diferencia de progreso convertida a segundos aproximados, la vuelta, la última recompensa y los indicios de detención deliberada. El algoritmo reduce la ayuda en la última vuelta y limita los objetos potentes tras perder puestos repentinamente. El azar de los objetos se separa del que utiliza cada IA. [Probabilidades.csv](Informes/Probabilidades.csv) recoge 96 situaciones modelo, sin penalización por el objeto anterior, en porcentajes. Es una política inicial para evaluar con el medidor de equidad del autor.
+**Ir primero.** En cabeza solo salen 3 pesos, gorra de Ramón, piña o escoba en los sorteos nuevos. Puedes usar lo que ya tenías. Si no hay nadie por delante, el gorro de Quico sigue recto, la varita se dispara sin intercambio y la torta sale sin buscarte.
+
+**Sorteo.** Se ponderan la posición sostenida, la diferencia de progreso convertida a segundos aproximados, la vuelta, la última recompensa y los indicios de detención deliberada. El algoritmo reduce la ayuda en la última vuelta y limita los objetos potentes tras perder puestos repentinamente. El azar de los objetos se separa del que utiliza cada IA. [Probabilidades.csv](Informes/Probabilidades.csv) recoge 96 situaciones modelo, sin penalización por el objeto anterior, en porcentajes. Es una política inicial para evaluar con el medidor de equidad del autor.
 
 ## Primera prueba y diagnóstico
 
-**Probar_en_UE.cmd** inicia una carrera con conducción automática. El menú de desarrollo permite recuperar el control. La primera prueba debe comprobar la carga de modelos y audio, los cambios de marcha, los obstáculos y la llegada tras una vuelta. Después conviene completar el Gran Premio y probar Órbita y Misty en carrera libre.
+**Probar_en_UE.cmd** inicia una carrera con conducción automática. El menú de desarrollo permite recuperar el control. La primera prueba debe comprobar la carga de modelos y audio, los cambios de marcha, los obstáculos y la llegada tras una vuelta. Después conviene completar el Gran Premio y probar Órbita, Polvito y Meteoro en carrera libre.
 
-- Ante un fallo de compilación, guardar la primera línea de error y el registro de compilación de `Saved/Logs`. Si falla la preparación, buscar `PK-Import-*.log` y el marcador `Saved/PKReady.txt`. Una preparación completa debería indicar 34 sonidos, 6 sondas y 8 materiales.
+### Comprobaciones de la V5 en Unreal
+
+1. En el taller, cambia de Jenny a Nermal con la misma moto y observa las barras. Prueba a Edgar Vivar en Speed Star y compara la postura con la moto clásica.
+2. En Polvito entra y sal del túnel con la radio apagada. Comprueba la transición de lluvia y sonido, la niebla, el rocío de las ruedas y la visibilidad de los barriles. Cambia de emisora, espera unos segundos y vuelve a la anterior.
+3. En solitario, abre F3 y elige **Dar objeto**. Deja un hueco libre antes de pedir el siguiente. Cierra F3 para volver a la carrera. Prueba los dos barridos consecutivos y la piña contra un rival y una barrera. Mantén Mayús izquierda al lanzar otra piña para probar la mecha. Comprueba el encogimiento provocado por Viagra y el vuelo de la Torta de Hígado al lanzarla desde atrás.
+4. En Rocky Pass, revisa el borde exterior de la carretera y las uniones de la montaña. En Castillo, comprueba los apoyos de las farolas. En Meteoro, comprueba la trayectoria de los proyectiles en el cruce a dos alturas.
+5. Cruza la meta antes que un rival cercano. El derrape debe dar paso al baile. Si el siguiente coche pasa por el bailarín, comprueba la caída y que se conserve la posición obtenida.
+
+### Si falla el arranque
+
+El error C4458 de la V4 se debía a una variable local de frecuencia del baile con el mismo nombre que el contador de rendimiento del jugador. En la V5 se distinguen como ClipFps y SmoothedFpsPK. Si el registro vuelve a mostrar la declaración antigua Fps, comprueba la ruta del proyecto en la primera línea del lanzador y extrae el proyecto completo en una carpeta nueva. El código 6 de Build.bat por sí solo no identifica la causa.
+
+- Ante un fallo de compilación, guardar la primera línea de error y el registro de compilación de `Saved/Logs`. Si falla la preparación, buscar `PK-Import-*.log` y el marcador `Saved/PKReady.txt`. Una preparación completa debería indicar 36 sonidos, 7 sondas y 8 materiales.
 - El juego registra inicios, configuración, sorteos, llegada y estado periódico en `Saved/Logs`. El último estado queda en `Saved/PuchiLastState.txt`. Si se produce un cierre inesperado, revisar también `Saved/Crashes` si Unreal ha podido crearlo. En versiones empaquetadas, revisar también `%LOCALAPPDATA%\PuchiKart\Saved`.
 - Medir en la PC mínima con el juego empaquetado a 720p. Usar `stat unit`, `stat fps` y `stat gpu` si está disponible. Comparar tres recorridos con el mismo vehículo y la misma semilla. Objetivo provisional de 33,3 ms por fotograma a 30 FPS y 16,7 ms a 60 FPS. No hay mediciones de GPU hechas en esta entrega.
 - Revisar en especial la espiral del Castillo, los enlaces del viaducto de Cañón, las horquillas de Rocky Pass y las compuertas de Órbita. Comprobar el ajuste de manos, pies y cámara en la moto y en las combinaciones de distinta altura.
 
 ## Rendimiento, arte y limitaciones
 
-Los faros dinámicos se concentran en los jugadores locales. El resto usa luces de proximidad y efectos de bajo coste. Se emplean geometría por sectores, consultas de oclusión, distancias de dibujado, versiones de bajo detalle de pilotos y vehículos, sombras de contacto simplificadas y conos de luz transparentes. El perfil usa DirectX 11, sin Lumen, trazado de rayos ni niebla volumétrica.
+Las pistas se construyen en tiempo de ejecución. Al preparar la calzada se calcula una vez la contribución de las farolas y la oclusión cerca de bordes y techos. Esos valores se guardan en canales UV de la malla. Los faros locales y los de los rivales más cercanos se actualizan en marcha, con atenuación por distancia. El proyecto usa oclusión ambiental en pantalla y sondas de reflexión precalculadas. No incluye mapas de luz de Lightmass. Se emplean geometría por sectores, consultas de oclusión, distancias de dibujado, versiones de bajo detalle de pilotos y vehículos, sombras de contacto simplificadas y conos de luz transparentes. El perfil usa DirectX 11, sin Lumen, trazado de rayos ni niebla volumétrica.
 
 Cada pista tiene una sonda HDR precalculada y un asfalto con brillo húmedo. La reflexión planar en tiempo real es opcional porque vuelve a renderizar la escena. Para evaluarla, activar `r.AllowGlobalClipPlane=True` bajo `[/Script/Engine.RendererSettings]` en `Config/DefaultEngine.ini` antes de preparar el proyecto. Iniciar con `-PKPlanar` en el ejecutable del juego. Se limita a la zona de meta a resolución reducida y se oculta con las luces reducidas. Comparar tiempos antes de dejarla activa.
 
@@ -118,13 +140,13 @@ Los pilotos parten de una pose de conducción. Los archivos PKR incluyen los pes
 
 ## Integridad del contenido
 
-Se verifican 219 archivos mediante SHA-256. Tras importar, se revisan Saved/PKMaterials.json, Saved/PKReady.txt y el registro de compilación de shaders. Busca PK_WORLD_V4 junto al nombre de cada pista. Si aparece PK_SHADER_CHECK_FAILED o PK_PROBE_MISSING, cierra el editor y repite la preparación desde una carpeta nueva. Los PKM incluyen las texturas de cada modelo. Las sondas HDR están en MediaSource/Probes. Los materiales de Unreal se reconstruyen con Tools/import_ue.py y se incluyen al cocinar el juego. No se necesita la caché de shaders de otra GPU.
+Se verifican mediante SHA-256 los recursos declarados en Tools/ContentManifest.json. Tras importar, se revisan Saved/PKMaterials.json, Saved/PKReady.txt y el registro de compilación de shaders. Busca PK_WORLD_V5 junto al nombre de cada pista. Si aparece PK_SHADER_CHECK_FAILED o PK_PROBE_MISSING, cierra el editor y repite la preparación desde una carpeta nueva. Los PKM incluyen las texturas de cada modelo. El importador genera versiones con niveles de detalle para reducir el parpadeo a distancia. Si ves PK_MIP_FALLBACK, revisa el proceso de importación. Las sondas HDR están en MediaSource/Probes. Los materiales de Unreal se reconstruyen con Tools/import_ue.py y se incluyen al cocinar el juego. No se necesita la caché de shaders de otra GPU.
 
 Para quienes editen los datos fuente, Tools/manifest.py regenera el manifiesto tras comprobar los cambios.
 
 ## Archivos útiles
 
-- [Análisis y planos de las seis pistas](Informes/Circuitos.md) y [desglose de 48 sectores](Informes/Sectores.csv).
+- [Análisis y planos de las siete pistas](Informes/Circuitos.md) y [desglose de 56 sectores](Informes/Sectores.csv).
 - [Pilotos y poses](Tools/Models/Referencia-poses.jpg) y [preparación de modelos](Tools/Models/README.md).
 - [Pruebas geométricas de las cámaras y los gestos](Tests/Visual/CameraAndRig.py), ejecutables con Python, NumPy y Pillow.
 - [Pruebas independientes del simulador](Tests/Sim/Resultados.txt) y [código de carrera](Source/PuchiKart/Sim/Race.cpp).

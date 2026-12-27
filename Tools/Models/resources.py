@@ -29,7 +29,10 @@ def main():
             title=f'[{title}]({src})'
         who=credit(extras.get('author',''))
         license_tag=credit(extras.get('license',''))
-        name=', '.join('Diego (pinneaplito)' if k=='Diego' else k for k in ids)
+        labels={'Diego':'pinneaplito','Barriga':'Edgar Vivar','Fasu':'Fasu Sanches','Misty':'Polvito',
+                'Box':'Barril','Burger':'BK','Pill':'Viagra','Torta':'Torta de Hígado',
+                'Jon':'Jon Speed','MotoNew':'Vórtice'}
+        name=', '.join(f'{k} ({labels[k]})' if k in labels else k for k in ids)
         if extras.get('source') or extras.get('author') or extras.get('license'):
             links.append(f'| {name} | {title} | {who} | {license_tag} |')
         else:
@@ -40,7 +43,7 @@ La tabla recoge los campos de autor, título, fuente y licencia que figuran en l
 
 Se convirtieron las mallas, se ajustaron las escalas y se agruparon las texturas. Los pilotos incorporan poses de conducción, un esqueleto compartido de 15 articulaciones y una adaptación del baile. El juego también utiliza una reacción de atropello creada para este proyecto. En los circuitos se depuró la geometría y se generaron recorridos de conducción.
 
-Antes de publicar o comercializar, conviene revisar los permisos de cada recurso y de los personajes representados. Entre los metadatos hay licencias no comerciales en Cat Burger y Pizza Sub. Este listado se limita a geometría y animación. Los archivos de sonido se enumeran en el [inventario de audio](Audio.json).
+Entre los metadatos hay licencias no comerciales en BK, Pizza Sub y Torta de Hígado. Los modelos derivados de Pizza Sub y Torta de Hígado conservan la licencia CC BY-NC-SA 4.0 indicada en sus filas. Este listado se limita a geometría y animación. Los archivos de sonido se enumeran en el [inventario de audio](Audio.json).
 
 ## Créditos incluidos en los GLB
 
@@ -59,6 +62,6 @@ Estos archivos carecen de esos campos en sus metadatos. El programa de exportaci
 """
     note+='\n'.join(missing)+'\n'
     dest=ROOT/'PuchiKart'/'Informes'/'Recursos.md'
-    dest.write_text(note,encoding='utf8')
+    dest.write_text(note,encoding='utf8',newline='\n')
     print(len(links),'attributed,',len(missing),'without GLB author/credit')
 if __name__=='__main__':main()

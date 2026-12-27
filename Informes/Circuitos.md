@@ -1,40 +1,43 @@
-# Puchi Kart V4 · Seis circuitos a 150 cc
+# Puchi Kart V5 · Siete circuitos a 150 cc
 
-Rocky Pass tiene dos vueltas y los otros cinco circuitos tienen tres. Las distancias siguen el eje tridimensional y se redondean después de calcular el recorrido completo. El ancho mide la banda jugable. Los tiempos proceden del simulador C++ sin Unreal.
+Rocky Pass tiene dos vueltas y los otros seis circuitos tienen tres. Las distancias siguen el eje tridimensional y se redondean después de calcular el recorrido completo. El ancho mide la banda jugable. Los tiempos proceden del simulador C++ sin Unreal.
 
 | Circuito | Vuelta | Carrera | Ancho mín. / medio / máx. | Rectas | Curvas | Media por vuelta |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Castillo](Castle.png) | 2402 m | 7206 m | 9.8 / 13.0 / 14.4 m | 39 % | 13 | 54,510 s |
-| [Chavoltepec](Chavoltepec.png) | 1167 m | 3501 m | 13.2 / 15.0 / 25.9 m | 21 % | 9 | 28,000 s |
-| [Cañón](Canyon.png) | 3217 m | 9651 m | 10.4 / 10.4 / 10.4 m | 40 % | 22 | 66,344 s |
-| [Rocky Pass](Rocky.png) | 5955 m | 11909 m | 10.3 / 10.3 / 10.3 m | 49 % | 43 | 129,525 s |
-| [Play Misty for Me](Misty.png) | 1514 m | 4542 m | 10.2 / 12.6 / 12.8 m | 35 % | 14 | 36,686 s |
-| [Órbita](Galaxy.png) | 1046 m | 3137 m | 9.2 / 12.7 / 13.2 m | 47 % | 8 | 26,276 s |
+| [Meteoro](Meteoro.png) | 1863 m | 5590 m | 10.3 / 11.4 / 12.6 m | 48 % | 9 | 42,332 s |
+| [Castillo](Castle.png) | 2402 m | 7206 m | 9.8 / 13.0 / 14.4 m | 39 % | 13 | 57,220 s |
+| [Chavoltepec](Chavoltepec.png) | 1167 m | 3501 m | 13.2 / 15.0 / 25.9 m | 21 % | 9 | 27,376 s |
+| [Cañón](Canyon.png) | 3217 m | 9651 m | 10.4 / 10.4 / 10.4 m | 40 % | 22 | 68,450 s |
+| [Rocky Pass](Rocky.png) | 5955 m | 11909 m | 10.3 / 10.3 / 10.3 m | 49 % | 43 | 134,340 s |
+| [Polvito](Misty.png) | 1514 m | 4542 m | 10.2 / 12.6 / 12.8 m | 35 % | 14 | 36,529 s |
+| [Órbita](Galaxy.png) | 1046 m | 3137 m | 9.2 / 12.7 / 13.2 m | 47 % | 8 | 25,460 s |
 
 El [desglose en ocho sectores](Sectores.csv) asigna cada triángulo del entorno PKM a la muestra 3D más cercana a su centroide. Es una medida de densidad geométrica. No mide tiempo de GPU, visibilidad ni triángulos de pilotos y accesorios. La [tabla de curvas](Curvas.csv) incluye la entrada, la salida, el radio mínimo y el sentido de cada giro.
 
 ## Prueba del simulador de carrera sin el editor
 
-Las [pruebas registradas](../Tests/Sim/Resultados.txt) completaron 612 carreras con ocho vehículos. El [simulador](../Tests/Sim/SimTests.cpp) integra la física a 120 Hz. En cada pista se comparó la semilla 202701 con entradas a 30 y 144 Hz y se probaron otras 100 semillas a 60 Hz. La tabla recoge la carrera de referencia del piloto 0 con la parrilla Fleet(). La media divide el tiempo de esa carrera por sus vueltas. El rendimiento gráfico en UE 5.6.1 queda pendiente de medición.
+Las [pruebas registradas](../Tests/Sim/Resultados.txt) completaron 714 carreras con ocho vehículos. El [simulador](../Tests/Sim/SimTests.cpp) integra la física a 120 Hz. En cada pista se comparó la semilla 202701 con entradas a 30 y 144 Hz y se probaron otras 100 semillas a 60 Hz. La tabla recoge la carrera de referencia del piloto 0 con la parrilla GridFor(202701). La media divide el tiempo de esa carrera por sus vueltas. El rendimiento gráfico en UE 5.6.1 queda pendiente de medición.
 
 | Circuito | Vueltas | Tiempo de carrera | Media por vuelta | Posición |
 | --- | ---: | ---: | ---: | ---: |
-| Castillo | 3 | 163,530 s | 54,510 s | 1 |
-| Chavoltepec | 3 | 84,000 s | 28,000 s | 4 |
-| Cañón | 3 | 199,033 s | 66,344 s | 3 |
-| Rocky Pass | 2 | 259,049 s | 129,525 s | 3 |
-| Play Misty for Me | 3 | 110,058 s | 36,686 s | 3 |
-| Órbita | 3 | 78,827 s | 26,276 s | 4 |
+| Meteoro | 3 | 126,995 s | 42,332 s | 8 |
+| Castillo | 3 | 171,660 s | 57,220 s | 7 |
+| Chavoltepec | 3 | 82,127 s | 27,376 s | 3 |
+| Cañón | 3 | 205,351 s | 68,450 s | 5 |
+| Rocky Pass | 2 | 268,680 s | 134,340 s | 8 |
+| Polvito | 3 | 109,588 s | 36,529 s | 6 |
+| Órbita | 3 | 76,381 s | 25,460 s | 7 |
 
 ## Comprobación geométrica
 
-| Circuito | Escala uniforme | Muestras | Paso 3D en m | Triángulos de entorno | Intersecciones |
+| Circuito | Escala base | Muestras | Paso 3D en m | Triángulos de entorno | Intersecciones |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| Meteoro | 158 | 932 | 1.998–1.999 | 111598 | 0 |
 | Castillo | 0.78 | 1201 | 1.992–2.000 | 54605 | 0 |
 | Chavoltepec | 0.58 | 584 | 1.997–1.998 | 46320 | 0 |
 | Cañón | 0.78 | 1609 | 1.997–1.999 | 13486 | 0 |
-| Rocky Pass | 0.67 | 2977 | 2.000–2.000 | 48495 | 0 |
-| Play Misty for Me | 1.28 | 757 | 1.997–2.001 | 30511 | 0 |
+| Rocky Pass | 0.67 | 2977 | 2.000–2.000 | 84631 | 0 |
+| Polvito | 1.28 | 757 | 1.997–2.001 | 30511 | 0 |
 | Órbita | 0.98 | 523 | 1.993–2.000 | 2468 | 0 |
 
 Se verificó la malla empaquetada frente a prismas sucesivos que cubren la banda desde 0,11 hasta 3 m sobre la línea central. La calzada visible se sitúa a 0,12 m. La prueba estática no incluye el arco de salida, la cámara, los efectos, los pilotos ni los objetos creados durante la partida.
@@ -46,8 +49,23 @@ Los intervalos indican metros desde la salida, en sentido de carrera. Se listan 
 - **Rectas y curvas.** La curvatura horizontal se calcula sobre una ventana de unos 16 m. Se considera recta una sección de radio superior a 160 m. Una curva debe durar al menos 13 m y acumular 22° de giro. Se agrupan interrupciones cortas. La dificultad sube a media con radio inferior a 48 m o giro de 75°, y a difícil con menos de 24 m o al menos 140°.
 - **Derrape y adelantamiento.** Se buscan curvas de 16 a 58 m de radio con 8,4 m de ancho y 24 m de desarrollo para derrapar. Si ninguna curva cumple estos criterios, se indican tramos para practicar en solitario de al menos 26 m con radio de 24 a 58 m. Para adelantar se buscan 38 m de recorrido con más de 7,25 m de ancho y radio superior a 85 m.
 - **Repetición y riesgo.** La monotonía identifica arcos de más de 95 m casi rectos. Los puntos para probar la IA incluyen pendientes superiores al 25,5 %, curvas de menos de 24 m de radio o curvas estrechas de menos de 40 m de radio. Estos intervalos orientan las pruebas manuales.
-- **Recogidas.** Las marcas de cajas e impulsores se leen de los archivos de objetos de cada pista. La posición longitudinal se expresa en metros desde la salida. La posición lateral de algunos impulsores puede variar entre vueltas.
+- **Recogidas.** Las marcas de barriles e impulsores se leen de los archivos de objetos de cada pista. La posición longitudinal se expresa en metros desde la salida. La posición lateral de algunos impulsores puede variar entre vueltas.
 
+
+## Meteoro
+
+La pista parte del modelo map_tkgcz. La altura del entorno y del recorrido usa un factor adicional de 0,145 para moderar las pendientes a 150 cc. La iluminación usa niebla, el cielo espacial y los faros de los vehículos. Se prescindió de farolas y se añadieron rocas en movimiento fuera de la calzada. Conviene comprobar los cambios de rasante y las curvas con ocho pilotos.
+
+![Vista en planta de Meteoro](Meteoro.png)
+
+- **Curvas.** Suaves 0 · Medias 5 · Difíciles 4. Desnivel entre extremos de 29.0 m.
+- **Derrape.** 88–150 m, 938–968 m, 1040–1078 m, 1615–1649 m.
+- **Adelantamiento.** 0–84 m, 386–740 m, 1347–1603 m, 1767–1863 m.
+- **Posible monotonía.** 452–736 m, 1359–1597 m.
+- **Prioridad de pruebas de IA.** 1241–1291 m.
+- **Barriles.** 8 filas de tres, situadas en los metros 134, 344, 586, 830, 1038, 1309, 1509, 1741.
+- **Impulsores.** 3 por vuelta, en los metros 490, 882, 1393. Hay 36 monedas.
+- **Mayor concentración de geometría.** Sector 8 con 18367 triángulos del escenario.
 
 ## Castillo
 
@@ -60,13 +78,13 @@ El recorrido usa las mallas Pista y Suelo Torre. Sustituye dos saltos de puente 
 - **Adelantamiento.** 576–760 m, 852–980 m, 1236–1408 m, 2226–2378 m.
 - **Posible monotonía.** 584–754 m, 856–966 m, 1240–1402 m, 2244–2372 m.
 - **Prioridad de pruebas de IA.** 314–336 m, 520–542 m, 1274–1328 m, 2052–2096 m.
-- **Cajas.** 11 filas de tres, situadas en los metros 84, 354, 560, 738, 960, 1190, 1386, 1634, 1856, 2058, 2280.
+- **Barriles.** 11 filas de tres, situadas en los metros 84, 354, 560, 738, 960, 1190, 1386, 1634, 1856, 2058, 2280.
 - **Impulsores.** 3 por vuelta, en los metros 216, 1256, 2134. Hay 48 monedas.
 - **Mayor concentración de geometría.** Sector 8 con 22237 triángulos del escenario.
 
 ## Chavoltepec
 
-El atajo se abre a la derecha en la curva de salida del túnel. Sigue las seis monedas de los metros 970 a 1000 y recoge el turbo fijo en el 1012. La calzada recupera su anchura habitual hacia el metro 1081. La siguiente fila de cajas queda a unos 51 m del turbo.
+El atajo se abre a la derecha en la curva de salida del túnel. Sigue las seis monedas de los metros 970 a 1000 y recoge el turbo fijo en el 1012. La calzada recupera su anchura habitual hacia el metro 1081. La siguiente fila de barriles queda a unos 51 m del turbo.
 
 ![Trayectoria por el interior y por el eje](Circuitos-Atajo.png)
 
@@ -81,7 +99,7 @@ La nueva banda enlaza P3 con P7. Cruza unos 20 m de la entrada de P6, nivelados 
 - **Adelantamiento.** 741–855 m, 1005–1099 m.
 - **Posible monotonía.** 747–845 m.
 - **Prioridad de pruebas de IA.** 384–400 m, 508–520 m, 783–827 m.
-- **Cajas.** 5 filas de tres, situadas en los metros 138, 342, 584, 812, 1063.
+- **Barriles.** 5 filas de tres, situadas en los metros 138, 342, 584, 812, 1063.
 - **Impulsores.** 2 por vuelta, en los metros 764, 1012. Hay 30 monedas.
 - **Mayor concentración de geometría.** Sector 6 con 6611 triángulos del escenario.
 
@@ -96,7 +114,7 @@ ROAD_3 es una bajada abierta. Se utilizó el tramo alto de la carretera para la 
 - **Adelantamiento.** 1649–1863 m, 1879–2013 m, 2023–2603 m, 2815–2943 m.
 - **Posible monotonía.** 2067–2193 m, 2409–2593 m.
 - **Prioridad de pruebas de IA.** 732–748 m, 768–802 m.
-- **Cajas.** 14 filas de tres, situadas en los metros 78, 316, 576, 820, 1022, 1260, 1497, 1717, 1947, 2165, 2427, 2643, 2867, 3095.
+- **Barriles.** 14 filas de tres, situadas en los metros 78, 316, 576, 820, 1022, 1260, 1497, 1717, 1947, 2165, 2427, 2643, 2867, 3095.
 - **Impulsores.** 4 por vuelta, en los metros 378, 1427, 2099, 2983. Hay 63 monedas.
 - **Mayor concentración de geometría.** Sector 4 con 7284 triángulos del escenario.
 
@@ -111,22 +129,22 @@ Rocky Pass se corre a dos vueltas. El trazado sigue el eje de los dos carriles y
 - **Adelantamiento.** 2488–2728 m, 2742–2964 m, 3740–3988 m, 5153–5419 m.
 - **Posible monotonía.** 2224–2404 m, 2504–2680 m, 3744–3982 m, 5221–5417 m.
 - **Prioridad de pruebas de IA.** 1272–1284 m, 4824–4866 m, 4968–5010 m, 5653–5669 m.
-- **Cajas.** 41 filas de tres, situadas en los metros 66, 236, 360, 506, 630, 816, 948, 1082, 1220, 1378, 1536, 1686, 1804, 1972, 2102, 2246, 2380, 2546, 2684, 2824, 2990, 3118, 3276, 3402, 3560, 3694, 3846, 3988, 4136, 4260, 4412, 4554, 4738, 4874, 5028, 5171, 5299, 5447, 5585, 5713, 5879.
+- **Barriles.** 41 filas de tres, situadas en los metros 66, 236, 360, 506, 630, 816, 948, 1082, 1220, 1378, 1536, 1686, 1804, 1972, 2102, 2246, 2380, 2546, 2684, 2824, 2990, 3118, 3276, 3402, 3560, 3694, 3846, 3988, 4136, 4260, 4412, 4554, 4738, 4874, 5028, 5171, 5299, 5447, 5585, 5713, 5879.
 - **Impulsores.** 8 por vuelta, en los metros 564, 1174, 1758, 2768, 3764, 4340, 5243, 5823. Hay 120 monedas.
-- **Mayor concentración de geometría.** Sector 2 con 6615 triángulos del escenario.
+- **Mayor concentración de geometría.** Sector 2 con 11123 triángulos del escenario.
 
-## Play Misty for Me
+## Polvito
 
 La vuelta enlaza la horquilla norte con el muelle exterior. El tramo final baja por el túnel bajo el agua y vuelve a la recta de meta. Conviene probar el cambio de iluminación al entrar y al salir del túnel, especialmente con dos cámaras.
 
-![Vista en planta de Play Misty for Me](Misty.png)
+![Vista en planta de Polvito](Misty.png)
 
 - **Curvas.** Suaves 0 · Medias 7 · Difíciles 7. Desnivel entre extremos de 15.6 m.
 - **Derrape.** 114–294 m, 454–512 m, 770–864 m, 1218–1318 m.
 - **Adelantamiento.** 0–72 m, 668–766 m, 1062–1178 m, 1324–1418 m.
 - **Posible monotonía.** 1066–1172 m.
 - **Prioridad de pruebas de IA.** 480–496 m, 562–588 m, 640–654 m, 1094–1122 m.
-- **Cajas.** 7 filas de tres, situadas en los metros 110, 300, 530, 738, 978, 1156, 1386.
+- **Barriles.** 7 filas de tres, situadas en los metros 110, 300, 530, 738, 978, 1156, 1386.
 - **Impulsores.** 2 por vuelta, en los metros 690, 1340. Hay 30 monedas.
 - **Mayor concentración de geometría.** Sector 6 con 9469 triángulos del escenario.
 
@@ -141,6 +159,6 @@ Se leyó el GLB interno del ZIP. El trazado sigue las texturas de roca y salida 
 - **Adelantamiento.** 272–462 m, 730–800 m, 808–886 m, 916–1046 m.
 - **Posible monotonía.** 920–1046 m.
 - **Prioridad de pruebas de IA.** 162–178 m, 216–234 m, 600–620 m, 968–988 m.
-- **Cajas.** 5 filas de tres, situadas en los metros 114, 320, 498, 756, 934.
+- **Barriles.** 5 filas de tres, situadas en los metros 114, 320, 498, 756, 934.
 - **Impulsores.** 1 por vuelta, en el metro 406. Hay 21 monedas.
 - **Mayor concentración de geometría.** Sector 7 con 474 triángulos del escenario.

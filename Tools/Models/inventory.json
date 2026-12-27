@@ -115,40 +115,40 @@
   },
   "Moto": {
     "source": "motorcycle-lowpoly.zip",
-    "sizeBytes": 562700,
-    "triangles": 18190,
-    "vertices": 9566,
+    "sizeBytes": 562616,
+    "triangles": 18186,
+    "vertices": 9565,
     "sections": 2,
     "textures": 0,
     "decodedTextureBytes": 0,
     "minimumMeters": [
-      -1.25,
-      -0.6192,
+      -1.0625,
+      -0.5263,
       0.0
     ],
     "maximumMeters": [
-      1.25,
-      0.6192,
-      1.3687
+      1.0625,
+      0.5263,
+      1.1634
     ]
   },
   "Moto_Low": {
     "source": "motorcycle-lowpoly.zip",
-    "sizeBytes": 49112,
-    "triangles": 1812,
-    "vertices": 759,
+    "sizeBytes": 32048,
+    "triangles": 1167,
+    "vertices": 500,
     "sections": 2,
     "textures": 0,
     "decodedTextureBytes": 0,
     "minimumMeters": [
-      -1.2251,
-      -0.6047,
-      0.0065
+      -1.04,
+      -0.5142,
+      0.0214
     ],
     "maximumMeters": [
-      1.229,
-      0.6056,
-      1.362
+      1.0472,
+      0.5143,
+      1.1439
     ]
   },
   "Junior": {
@@ -187,6 +187,82 @@
       1.3,
       0.6386,
       0.9339
+    ]
+  },
+  "Jon": {
+    "source": "jon_arbuckles_kart_speed",
+    "sizeBytes": 463946,
+    "triangles": 2349,
+    "vertices": 2743,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 4194304,
+    "minimumMeters": [
+      -1.325,
+      -0.9242,
+      0.0
+    ],
+    "maximumMeters": [
+      1.325,
+      0.9242,
+      1.2
+    ]
+  },
+  "Jon_Low": {
+    "source": "jon_arbuckles_kart_speed",
+    "sizeBytes": 112279,
+    "triangles": 1497,
+    "vertices": 1492,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 262144,
+    "minimumMeters": [
+      -1.325,
+      -0.9242,
+      0.0
+    ],
+    "maximumMeters": [
+      1.325,
+      0.9242,
+      1.2
+    ]
+  },
+  "MotoNew": {
+    "source": "motorcycle",
+    "sizeBytes": 587900,
+    "triangles": 19090,
+    "vertices": 9966,
+    "sections": 2,
+    "textures": 0,
+    "decodedTextureBytes": 0,
+    "minimumMeters": [
+      -1.1096,
+      -0.2918,
+      0.0
+    ],
+    "maximumMeters": [
+      1.11,
+      0.2918,
+      1.0278
+    ]
+  },
+  "MotoNew_Low": {
+    "source": "motorcycle",
+    "sizeBytes": 42116,
+    "triangles": 1529,
+    "vertices": 659,
+    "sections": 2,
+    "textures": 0,
+    "decodedTextureBytes": 0,
+    "minimumMeters": [
+      -1.1066,
+      -0.2878,
+      0.0048
+    ],
+    "maximumMeters": [
+      1.1048,
+      0.2839,
+      1.0171
     ]
   },
   "Night": {
@@ -816,6 +892,82 @@
       0.9349
     ]
   },
+  "Jenny": {
+    "source": "jenny_ps2_version",
+    "sizeBytes": 246129,
+    "triangles": 2088,
+    "vertices": 2303,
+    "sections": 3,
+    "textures": 3,
+    "decodedTextureBytes": 540672,
+    "minimumMeters": [
+      -0.1235,
+      -0.2295,
+      -0.0903
+    ],
+    "maximumMeters": [
+      0.7013,
+      0.2307,
+      0.9444
+    ]
+  },
+  "Jenny_Low": {
+    "source": "jenny_ps2_version",
+    "sizeBytes": 93377,
+    "triangles": 858,
+    "vertices": 920,
+    "sections": 3,
+    "textures": 3,
+    "decodedTextureBytes": 147456,
+    "minimumMeters": [
+      -0.1188,
+      -0.2236,
+      -0.0903
+    ],
+    "maximumMeters": [
+      0.6914,
+      0.2244,
+      0.9426
+    ]
+  },
+  "Nermal": {
+    "source": "nermal",
+    "sizeBytes": 862149,
+    "triangles": 4540,
+    "vertices": 13620,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.2576,
+      -0.3207,
+      -0.0549
+    ],
+    "maximumMeters": [
+      0.5603,
+      0.3207,
+      0.8637
+    ]
+  },
+  "Nermal_Low": {
+    "source": "nermal",
+    "sizeBytes": 86486,
+    "triangles": 1606,
+    "vertices": 1220,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.2576,
+      -0.3207,
+      -0.0518
+    ],
+    "maximumMeters": [
+      0.5603,
+      0.3207,
+      0.8606
+    ]
+  },
   "Garage": {
     "source": "nfs-no-limits-garage.zip",
     "sizeBytes": 5040826,
@@ -874,22 +1026,22 @@
     ]
   },
   "Box": {
-    "source": "puchi-kart-mystery-box-ps1",
-    "sizeBytes": 7152,
-    "triangles": 44,
-    "vertices": 96,
+    "source": "barril_-_ejercicio_6",
+    "sizeBytes": 140388,
+    "triangles": 1304,
+    "vertices": 3440,
     "sections": 2,
     "textures": 1,
-    "decodedTextureBytes": 65536,
+    "decodedTextureBytes": 4096,
     "minimumMeters": [
-      -0.325,
-      -0.325,
-      -0.325
+      -0.3616,
+      -0.3616,
+      -0.42
     ],
     "maximumMeters": [
-      0.325,
-      0.325,
-      0.325
+      0.3616,
+      0.3616,
+      0.42
     ]
   },
   "Coin": {
@@ -909,6 +1061,44 @@
       0.014,
       0.28,
       0.2757
+    ]
+  },
+  "Pill": {
+    "source": "pill_capsule",
+    "sizeBytes": 46132,
+    "triangles": 1436,
+    "vertices": 802,
+    "sections": 1,
+    "textures": 0,
+    "decodedTextureBytes": 0,
+    "minimumMeters": [
+      -0.1661,
+      -0.4,
+      -0.1665
+    ],
+    "maximumMeters": [
+      0.1661,
+      0.4,
+      0.1665
+    ]
+  },
+  "Torta": {
+    "source": "sandwich",
+    "sizeBytes": 626726,
+    "triangles": 4672,
+    "vertices": 3971,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.397,
+      -0.2162,
+      -0.1181
+    ],
+    "maximumMeters": [
+      0.3986,
+      0.2205,
+      0.1181
     ]
   },
   "Burrito": {
@@ -1144,23 +1334,23 @@
   },
   "Rocky": {
     "source": "nfs_iii_hot_pursuit_-_rocky_pass",
-    "sizeBytes": 4597537,
-    "triangles": 48495,
-    "vertices": 97379,
-    "sections": 28,
+    "sizeBytes": 5946849,
+    "triangles": 84631,
+    "vertices": 122803,
+    "sections": 54,
     "textures": 1,
     "decodedTextureBytes": 1048576,
     "minimumMeters": [
       -407.9698,
       -557.7541,
-      -24.9469
+      -31.8299
     ],
     "maximumMeters": [
       1160.3536,
       723.1786,
       185.5428
     ],
-    "maxTrianglesInSection": 3391
+    "maxTrianglesInSection": 3432
   },
   "Misty": {
     "source": "play_misty_for_me",
@@ -1201,5 +1391,25 @@
       233.5845
     ],
     "maxTrianglesInSection": 328
+  },
+  "Meteoro": {
+    "source": "map_tkgcz",
+    "sizeBytes": 9496431,
+    "triangles": 111598,
+    "vertices": 119007,
+    "sections": 78,
+    "textures": 14,
+    "decodedTextureBytes": 51382272,
+    "minimumMeters": [
+      -1524.0227,
+      -1705.8239,
+      -177.5583
+    ],
+    "maximumMeters": [
+      1510.3268,
+      1110.3927,
+      65.9726
+    ],
+    "maxTrianglesInSection": 9349
   }
 }

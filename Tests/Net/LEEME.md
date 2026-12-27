@@ -13,12 +13,14 @@ zig c++ -std=c++17 -O2 -fno-exceptions -fno-rtti -DPK_LOOPBACK_TEST Source/Puchi
 
 ## Resultados
 
-| Caso en Chavoltepec | Resultado |
+| Escenario | Resultado |
 |---|---|
-| Anfitrión y un invitado | Los dos completaron la misma carrera y recibieron 3.329 pasos de red. |
-| Anfitrión y siete invitados | Siete terminaron conectados tras la salida de un invitado. La IA completó su carrera. Las siete réplicas recibieron 3.504 pasos en el ensayo registrado. |
+| Chavoltepec, dos participantes | Ambos completaron la misma carrera y recibieron 2.864 pasos de red. |
+| Meteoro, ocho participantes | Siete terminaron conectados tras la salida de un invitado. La IA completó su carrera. Las siete réplicas recibieron 4.143 pasos en el ensayo registrado. |
 | Pantalla de espera | El inicio esperó a que cargara el último participante. Una conexión inactiva se retiró de la sala y pudo volver a entrar antes del inicio. |
 | Fallos | Pasaron los controles de dirección y puerto, el vencimiento del tiempo de carga, la sustitución por IA, el límite de pasos acumulados y la salida del anfitrión. |
+
+Se probaron los límites de selección de mapa, piloto y vehículo, con Nermal, Jenny y la moto nueva entre los participantes. El ensayo aplica los modificadores de cada piloto a una base de prueba común. El protocolo de red es V5 y rechaza clientes de V4.
 
 Cada cliente comparó la máscara y todas las entradas de todos los pasos con las del anfitrión. Al terminar coincidieron posición, tiempo, distancia, desplazamiento lateral, monedas, inventario y estado de los pilotos. El número total de pasos puede variar entre ensayos según el instante en que se reciben los comandos. La igualdad se exige entre todos los participantes de una misma partida.
 

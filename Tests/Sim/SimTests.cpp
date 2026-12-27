@@ -154,8 +154,10 @@ void FinishDance() {
     r.StepPlayers(dt,{},mask);
     Require(first.finished && !r.done && Has(r,Cue::Finish,6) && !first.dismounted,"first human crosses");
     const double stamp=first.finishTime, crossing=first.distance;
-    for(int k=1;k<840;++k) r.StepPlayers(dt,{},mask);
-    Require(!first.dismounted && first.distance>crossing+20 && first.finishTime==stamp && first.place==1,"coast for seven seconds");
+    for(int k=0;k<51;++k) r.StepPlayers(dt,{},mask);
+    Require(first.drifting && first.driftCharge>=1. && std::abs(first.yaw)>.6,"finish slide");
+    for(int k=51;k<101;++k) r.StepPlayers(dt,{},mask);
+    Require(!first.dismounted && first.distance>crossing+10 && first.finishTime==stamp && first.place==1,"stop in under one second");
     r.StepPlayers(dt,{},mask);
     Require(first.dismounted && Has(r,Cue::Dismount,6) && first.speed==0 && first.danceLateral!=first.lateral,
         "exit kart on driver side");
@@ -171,7 +173,7 @@ void FinishDance() {
     r.StepPlayers(dt,{},mask);
     Require(second.finished && Has(r,Cue::Finish,2) && second.place==2 && !r.done,"second human arrives");
     for(int k=0;k<1600;++k) r.StepPlayers(dt,{},mask);
-    Require(r.done && first.place==1 && second.place==2 && second.dismounted && second.finishAge>=9.49,
+    Require(r.done && first.place==1 && second.place==2 && second.dismounted && second.finishAge>=DismountDelay+2.49,
         "all humans complete post-race sequence");
     r=Fixture();
     first.distance=r.length*3-.02; first.speed=26;
@@ -481,13 +483,12 @@ void Objects() {
         race.Give(0,Item::Gorra);
         race.pickups={{PickupKind::Box,c.distance,c.lateral,0}};
         race.Step(dt,{});
-        Require(c.item==Item::Escoba && c.uses==5 && c.reserve==Item::Pesos && c.reserveUses==1
+        Require(c.item==Item::Escoba && c.uses==2 && c.reserve==Item::Pesos && c.reserveUses==1
             && !Has(race,Cue::Pickup) && !race.pickups[0].cooldown,"full inventory does not consume a box");
-        for(int n=1;n<=5;++n) {
+        for(int n=1;n<=2;++n) {
             race.Step(dt,use);
-            if(n<5) {
-                Require(c.item==Item::Escoba && c.uses==5-n && c.reserve==Item::Pesos,"charges keep reserve");
-                StepFor(race,BroomDelay-dt);
+            if(n<2) {
+                Require(c.item==Item::Escoba && c.uses==2-n && c.reserve==Item::Pesos,"charges keep reserve");
             }
         }
         Require(c.item==Item::Pesos && c.uses==1 && c.reserve!=Item::None &&
@@ -585,16 +586,11 @@ void Objects() {
         Race race = Fixture();
         race.cars[1].distance = 397;
         race.Give(0,Item::Escoba);
-        for (int i = 1; i <= 5; ++i) {
+        for (int i = 1; i <= 2; ++i) {
             race.Step(dt,use);
-            Require(race.cars[0].uses == 5-i, "five sweeps");
+            Require(race.cars[0].uses == 2-i && Has(race,Cue::Launch), "two sweeps without cooldown");
             if (i == 1) Require(Has(race,Cue::Hit,1), "close hit");
             if (i == 2) Require(!Has(race,Cue::Hit,1), "grace suppresses second hit");
-            Require(Near(race.cars[0].broomCooldown,BroomDelay), "sweep cooldown");
-            for(int k=1;k<96;++k) {
-                race.Step(dt,use);
-                Require(!Has(race,Cue::Launch),"sweep spam does not spend a charge");
-            }
         }
         Require(race.cars[0].item == Item::None, "slot emptied");
         race.cars[0].coins = 9;
@@ -603,17 +599,119 @@ void Objects() {
         Require(race.cars[0].coins == 10, "coin cap");
     }
 }
+void NewItems() {
+    // Discard, use or fire every item even when no valid rival is ahead.
+    std::array<Input,Drivers> in{};
+    in[0].use=true;
+    for (int k=1;k<ItemCount;++k) {
+        Race r=Fixture();
+        r.StepPlayers(dt,{},255);
+        r.Give(0,Item(k));
+        r.Give(0,Item::Pesos);
+        r.StepPlayers(dt,in,255);
+        Require(Has(r,Cue::Launch),"first can use all items");
+        if (k==int(Item::Escoba)) r.StepPlayers(dt,in,255);
+        Require(r.cars[0].item==Item::Pesos && r.cars[0].reserve==Item::None,"unclog inventory");
+        for (int frame=0;frame<150;++frame) {
+            r.StepPlayers(dt,{},255);
+            Require(!Has(r,Cue::Hit,0),"no self hit for leader");
+        }
+    }
+    // Cross two lanes while a leader-targeted projectile is flying.
+    Race r=Fixture();
+    r.cars[1].distance=450.;
+    r.cars[2].distance=528.;
+    r.cars[3].distance=518.;
+    r.Give(0,Item::Torta);
+    bool high=false,diving=false,hit=false;
+    int bells=0,alertTick=0;
+    for (int k=0;k<600 && !hit;++k) {
+        if (k==92) { r.cars[3].distance=544.; r.cars[3].lateral=3.; }
+        r.StepPlayers(dt,k==0?in:std::array<Input,Drivers>{},255);
+        if (!r.shots.empty()) {
+            const Shot& s=r.shots[0];
+            high|=TortaHeight(s)>3.;
+            diving|=high && TortaHeight(s)<1.;
+            if (k>92) Require(s.target==3,"torta switches to current leader");
+        }
+        for (const auto& e:r.events) {
+            if(e.cue==Cue::Warning) {
+                Require(e.car==3 && e.other==0 && e.item==Item::Torta,"alert only for recipient");
+                ++bells; alertTick=k;
+            }
+            if(e.cue==Cue::Hit) {
+                Require(e.car==3 && e.other==0 && k-alertTick>40,"only current leader struck after alert");
+                hit=true;
+            }
+        }
+    }
+    Require(hit && bells==1 && high && diving && r.shots.empty(),"flying sandwich arc");
+    r=Fixture();
+    r.cars[1].distance=425.;
+    r.cars[1].lateral=2.55;
+    r.Give(0,Item::Gorra);
+    for (int k=0;k<150;++k) {
+        r.StepPlayers(dt,k==0?in:std::array<Input,Drivers>{},255);
+        Require(!Has(r,Cue::Hit,1) && r.shots.size()==1 && !r.shots[0].lateralSpeed &&
+            r.shots[0].target<0,"Ramon never adjusts to enemy lane");
+    }
+    r=Fixture();
+    for(Car& c:r.cars) { c.gear=4; c.speed=44; c.boost=2; }
+    r.Give(0,Item::Pill);
+    r.StepPlayers(dt,in,255);
+    Require(r.cars[0].gear==4 && r.cars[0].mini==0. && r.cars[0].speed>43.,"pill exempts caster");
+    for(int i=1;i<Drivers;++i) {
+        in[i].assisted=i%2==0;
+        in[i].throttle=1.;
+        in[i].shiftUp=true;
+        Require(r.cars[i].mini==MiniDuration && r.DrawState(i).pillLocked,"global shrink and lock");
+    }
+    for(int k=1;k<int(MiniDuration*120);++k) {
+        r.StepPlayers(dt,in,255);
+        for(int i=1;i<Drivers;++i) {
+            const Car& c=r.cars[i];
+            Require(c.gear==1 && c.speed<=50./3.6+.001 && !c.penalty && c.mini>0,"manual and auto forced to first");
+            if(k==90) Require(Near(MiniScale(c),.52),"mini scale");
+        }
+    }
+    r.StepPlayers(dt,{},255);
+    Require(!r.cars[1].mini && MiniScale(r.cars[1])==1.,"size restored");
+    for (int k=int(MiniDuration*120)+2;k<int(PillCooldown*120);++k)
+        r.StepPlayers(dt,{},255);
+    Require(r.DrawState(3).pillLocked,"27s lock includes final tick");
+    r.StepPlayers(dt,{},255);
+    Require(!r.DrawState(3).pillLocked,"draw available exactly after 27s");
+    Require(!ItemWeights({8,2,8,8,0,Item::None,true})[int(Item::Pill)],"no second draw during lock");
+    // Real random draws from the tails, including cars in a tight pack.
+    r=Fixture();
+    int pizza=0,pill=0,torta=0;
+    for (unsigned seed=0;seed<400;++seed) {
+        Require(r.Start(Fleet(),seed),"draw grid");
+        r.countdown=0;
+        for (int i=0;i<Drivers;++i) r.cars[i].distance+=100.;
+        r.pickups={{PickupKind::Box,r.cars[4].distance,r.cars[4].lateral,0}};
+        r.StepPlayers(dt,{},255);
+        Require(r.cars[4].place==8 && Has(r,Cue::Pickup,4),"tail draw");
+        pizza+=r.cars[4].item==Item::Pizza;
+        pill+=r.cars[4].item==Item::Pill;
+        torta+=r.cars[4].item==Item::Torta;
+    }
+    Require(pizza>40 && pill>0 && torta>0,"all tail rewards appear in live draws");
+    std::printf("400 eighth-place draws in close pack: Pizza Sub %d, Viagra %d, Torta %d.\n",pizza,pill,torta);
+}
 void Fairness() {
     const Weights first = ItemWeights({1,2,8,8,0,Item::None});
-    for (int idx : {1,2,4,5,7}) Require(first[idx] == 0,"leader restricted");
+    for (int idx : {1,2,4,5,7,10,11}) Require(first[idx] == 0,"leader restricted");
     const Weights late = ItemWeights({8,3,8,7,0,Item::None});
     const Weights distant = ItemWeights({8,2,8,7,0,Item::None});
     const Weights pack = ItemWeights({8,2,8,0.3,0,Item::None});
     const Weights sandbag = ItemWeights({8,2,8,7,1,Item::None});
     const Weights recent = ItemWeights({8,2,2,7,0,Item::None});
-    for (int idx : {2,4,7}) {
+    for (int idx : {2,4,7,10,11}) {
         Require(distant[idx] > late[idx] && late[idx] > 0, "recovery tapers on final lap");
-        Require(!pack[idx] && !sandbag[idx] && !recent[idx], "anti-bagging and gap rules");
+        Require(!sandbag[idx] && !recent[idx], "anti-bagging and gap rules");
+        Require((pack[idx]>0)==(idx==4||idx>=10), "tail rewards in close races");
+
     }
     Race race = Fixture();
     race.pickups.push_back({PickupKind::Box,400,0,0});
@@ -674,27 +772,52 @@ bool Overlap(const Race& r, const Car& a,const Car& b) {
         const double gap=std::abs((pa.x-pb.x)*std::cos(angle)+(pa.y-pb.y)*std::sin(angle));
         const double ra=std::abs(std::cos(ha-angle))*a.build.length+std::abs(std::sin(ha-angle))*a.build.width;
         const double rb=std::abs(std::cos(hb-angle))*b.build.length+std::abs(std::sin(hb-angle))*b.build.width;
-        if (gap>=.5*(ra+rb)) return false;
+        if (gap>=.5*(ra*MiniScale(a)+rb*MiniScale(b))) return false;
     }
     return true;
 }
+constexpr Build Vehicles[VehicleCount] = {
+    {false,8,6,5,7,5,7,2.226,1.282}, {false,6,8,7,6,6,6,2.352,1.24},
+    {false,5,9,6,5,7,7,2.478,1.3}, {true,9,7,3,6,4,9,1.785,.885},
+    {false,7,5,8,8,8,4,2.184,1.091}, {false,8,8,7,6,6,7,2.226,1.553},
+    {true,9,9,4,8,6,9,1.865,.86}
+};
+Build Setup(int pilot, int vehicle) {
+    Build b=TuneBuild(Vehicles[vehicle],pilot,vehicle);
+    b.length*=scale;
+    b.width*=scale;
+    return b;
+}
+void Combinations() {
+    double best=0;
+    int bestPilot=-1,bestVehicle=-1;
+    for (int vehicle=0;vehicle<VehicleCount;++vehicle) {
+        for (int pilot=0;pilot<PilotCount;++pilot) {
+            const Build b=Setup(pilot,vehicle);
+            Require(b.width==Vehicles[vehicle].width*scale && b.length==Vehicles[vehicle].length*scale,
+                "stats do not change footprint");
+            const auto stats={b.acceleration,b.speed,b.weight,b.grip,b.invincibility,b.miniTurbo};
+            for (double value:stats) Require(value>=1 && value<=10, "valid pilot stats");
+            const double index=b.acceleration+b.speed+b.grip+b.invincibility+b.miniTurbo;
+            if (index>best) {best=index;bestPilot=pilot;bestVehicle=vehicle;}
+            for (int prior=0;prior<pilot;++prior) {
+                const Build other=Setup(prior,vehicle);
+                Require(other.acceleration!=b.acceleration || other.speed!=b.speed ||
+                    other.grip!=b.grip || other.weight!=b.weight || other.invincibility!=b.invincibility ||
+                    other.miniTurbo!=b.miniTurbo,"distinct stats for every driver");
+            }
+        }
+    }
+    Require(bestPilot==16 && bestVehicle==6,"Nermal and new bike strongest pair");
+}
+std::array<Build,Drivers> GridFor(unsigned seed) {
+    std::array<Build,Drivers> grid{};
+    for(int i=0;i<Drivers;++i) grid[i]=Setup((seed+7*i)%PilotCount,(seed+2*i)%VehicleCount);
+    return grid;
+}
 void ReferenceLap(const std::string& folder, const std::string& route, unsigned seed) {
     const std::string base=folder+"/"+route;
-    const Build list[] = {
-        {false,8,6,5,7,5,7,2.226,1.282}, {false,6,8,7,6,6,6,2.352,1.24},
-        {false,5,9,6,5,7,7,2.478,1.3}, {true,9,7,3,6,4,9,2.1,1.041},
-        {false,7,5,8,8,8,4,2.184,1.091}
-    };
-    const int bias[] = {0,5,3,1,4,2,4,2,1,5,3,0,0,4,3};
-    std::array<Build,Drivers> grid{};
-    for(int i=0;i<Drivers;++i) {
-        Build& b=grid[i];
-        b=list[(2*i)%5];
-        b.length*=scale;
-        b.width*=scale;
-        double* stats[]={&b.acceleration,&b.speed,&b.weight,&b.grip,&b.invincibility,&b.miniTurbo};
-        ++*stats[bias[(7*i)%15]];
-    }
+    const auto grid=GridFor(0);
     Race r;
     r.autopilot=true;
     r.lapsToRun=1;
@@ -733,14 +856,14 @@ void ReferenceLap(const std::string& folder, const std::string& route, unsigned 
     const double marked=c.finishTime;
     const int position=c.place;
     for (int k=0;k<1600 && !r.done;++k) r.Step(dt,{});
-    Require(r.done && c.dismounted && c.finishAge>=9.49 && c.finishTime==marked && c.place==position,
+    Require(r.done && c.dismounted && c.finishAge>=DismountDelay+2.49 && c.finishTime==marked && c.place==position,
         "stable finish time and points after the run-out");
 }
 Summary Run(const std::string& routes, const std::string& pickups, int fps, unsigned seed,int laps) {
     Race race;
     race.autopilot = true;
     race.lapsToRun=laps;
-    Require(race.LoadCsv(routes.c_str(),pickups.c_str()) && race.Start(Fleet(),seed), "load test data");
+    Require(race.LoadCsv(routes.c_str(),pickups.c_str()) && race.Start(GridFor(seed),seed), "load test data");
     Summary out{};
     std::array<double,Drivers> lastDistance{};
     const int n = fps * static_cast<int>(30 + race.length * 3.0 / 9.0);
@@ -755,7 +878,7 @@ Summary Run(const std::string& routes, const std::string& pickups, int fps, unsi
             }
             const Pose p = race.Sample(c.distance,c.lateral);
             Require(std::isfinite(p.x+p.y+p.z+c.speed+c.slip+c.distance+c.lateral), "finite simulation");
-            Require(std::abs(c.lateral) + (c.build.bike?0.53:0.82)*scale <= p.halfWidth + 1e-5, "inside corridor");
+            Require(std::abs(c.lateral) + (c.build.bike?0.53:0.82)*scale*MiniScale(c) <= p.halfWidth + 1e-5, "inside corridor");
             Require(c.speed >= 0 && c.speed < 70 && c.gear>=1 && c.gear<=4, "speed range");
             Require(c.place>=1 && c.place<=8 && c.lap>=1 && c.lap<=3, "rank/lap range");
             Require(c.coins>=0 && c.coins<=10, "coin range");
@@ -764,7 +887,7 @@ Summary Run(const std::string& routes, const std::string& pickups, int fps, unsi
             Require((c.item==Item::None)==(c.uses==0) && (c.reserve==Item::None)==(c.reserveUses==0)
                 && (c.reserve==Item::None || c.item!=Item::None),"inventory consistency");
             positions |= 1u << c.place;
-            if (std::abs(c.lateral) + (c.build.bike?0.53:0.82)*scale > p.halfWidth - 0.05) ++out.sides;
+            if (std::abs(c.lateral) + (c.build.bike?0.53:0.82)*scale*MiniScale(c) > p.halfWidth - 0.05) ++out.sides;
         }
         Require(positions == 510, "unique order");
         for (int i=0;i<Drivers;++i) for (int j=i+1;j<Drivers;++j)
@@ -777,7 +900,7 @@ Summary Run(const std::string& routes, const std::string& pickups, int fps, unsi
         }
     }
     Require(race.done && race.cars[0].finished && race.cars[0].lap == laps &&
-        race.cars[0].dismounted && race.cars[0].finishAge>=9.49, "finish and dismount");
+        race.cars[0].dismounted && race.cars[0].finishAge>=DismountDelay+2.49, "finish and dismount");
     for (const Car& c : race.cars) Require(c.distance > (laps-1)*race.length, "no stranded opponents");
     out.duration = race.cars[0].finishTime;
     out.place = race.cars[0].place;
@@ -798,13 +921,16 @@ int main(int argc, char** argv) {
     Reverse();
     Objects();
     Fairness();
-    std::puts("PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, 9 items, protection and fairness.");
+    Combinations();
+    NewItems();
+    std::puts("PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, 119 builds, 11 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection and fairness.");
     if (argc > 1) {
         ReferenceLap(argv[1],"Chavoltepec",29);
         ReferenceLap(argv[1],"Canyon",29);
         ReferenceLap(argv[1],"Canyon",195);
         if(argc>3) ReferenceLap(argv[1],"Canyon",static_cast<unsigned>(std::strtoul(argv[3],nullptr,10)));
-        for (const char* map : {"Castle","Chavoltepec","Canyon","Rocky","Galaxy","Misty"}) {
+        for (const char* map : {"Castle","Chavoltepec","Canyon","Rocky","Galaxy","Misty","Meteoro"}) {
+            if (argc>4 && std::string(argv[4])!=map) continue;
             const std::string base = std::string(argv[1]) + "/" + map;
             const std::string route = ReadFile(base + ".csv");
             const std::string objects = ReadFile(base + "_items.csv");

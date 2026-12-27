@@ -52,7 +52,7 @@ def overlap(t,he,hw,z_low,z_high):
 
 def clear(s,p,verbose=False):
     # Ignorar los materiales omitidos también en el empaquetado visual.
-    excluded={'Castle':[0,*range(41,53),57],'Chavoltepec':[0,8,11,27],
+    excluded={'Meteoro':[0,5,17],'Castle':[0,*range(41,53),57],'Chavoltepec':[0,8,11,27],
               'Canyon':[0,5,*range(8,14),16,17],'Misty':[],'Rocky':[],'Galaxy':[]}[s.name]
     keep=~np.isin(s.id,excluded)
     blockers=np.zeros(len(s.t),bool)
@@ -77,7 +77,17 @@ def clear(s,p,verbose=False):
             m=(s.p==part)&blockers
             print(part,s.prim[part][0],s.id[m][0],m.sum(),len(s.prim[part][2]),s.ctr[m].mean(0).round())
     print('Retirados',blockers.sum(),'de',len(s.t),'techo estrecho',round(100*low.mean(),1),'%')
+    if s.name in ('Rocky','Misty'):
+        # Cubrir sólo cuando hay superficies reales sobre al menos 3 de 5 rayos.
+        # Las paredes y adornos lateralmente cercanos no cortan la lluvia.
+        rays=np.repeat(p[:,None,:3],5,axis=1)
+        rays[:,:,:2]+=normal(p)[:,None,:]*p[:,None,3:]*np.linspace(-.72,.72,5)[None,:,None]
+        surface=Surface(s.t[keep&~blockers]*SCALES[s.name])
+        above=surface.query(rays,'upper',2.75).reshape(len(p),5)-p[:,2:3]
+        low=np.sum(above<42,axis=1)>=3
+        low=gauss(low.astype(float),.85)>.47
+        print('Lluvia al aire libre',round(100*(1-low.mean()),2),'%')
     flag=np.zeros_like(low)
-    for i in range(-7,8):flag|=np.roll(low,i)
+    for i in ([0] if s.name in ('Rocky','Misty') else range(-7,8)):flag|=np.roll(low,i)
     zones=np.flatnonzero(np.diff(np.r_[False,flag,False])).reshape(-1,2)/len(p)
     return np.flatnonzero(blockers).tolist(),zones

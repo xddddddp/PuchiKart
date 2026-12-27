@@ -5,6 +5,8 @@ param(
     [string] $Mode = 'Play',
     [string] $EngineRoot = '',
     [string] $SessionFlags = '',
+    [ValidateSet('Canyon','Meteoro','Polvito')]
+    [string] $DemoTrack = 'Canyon',
     [switch] $DetectOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -111,9 +113,18 @@ try {
     Test-PKContent -GameRoot $root
     Write-Host "[1/3] Compilar PuchiKartEditor en UE 5.$($ue.Minor)"
     $buildArgs = @('PuchiKartEditor','Win64','Development',"-Project=$project",'-WaitMutex','-NoHotReloadFromIDE')
-    & $ue.Build @buildArgs
-    if ($LASTEXITCODE -ne 0) {
-        throw "Build.bat devolvio $LASTEXITCODE. Comprueba Visual Studio 2022, Desarrollo de juegos con C++, MSVC y Windows SDK."
+    $buildLogPK = Join-Path $logs "PK-Build-$stamp.log"
+    & $ue.Build @buildArgs | Tee-Object -FilePath $buildLogPK
+    $exitPK = $LASTEXITCODE
+    if ($exitPK -ne 0) {
+        $causePK = Select-String -LiteralPath $buildLogPK -Pattern 'error (C|LNK|MSB|CS)[0-9]+|fatal error|[Ee]rror:' | Select-Object -First 1
+        if ($causePK) {
+            Write-Host $causePK.Line -ForegroundColor Red
+            if ($causePK.Line -match 'C4458') {
+                Write-Host 'C4458: una declaracion local oculta un miembro. Conserva tambien la linea note del compilador. Si menciona Fps, comprueba que no hayas mezclado fuentes de V4 y V5.'
+            }
+        }
+        throw "Build.bat devolvio $exitPK. Detalles en $buildLogPK. Revisa el primer error antes de cambiar herramientas."
     }
 
     Write-Host '[2/3] Preparar materiales, texturas y sonidos'
@@ -158,7 +169,7 @@ try {
         $gameArgs = '"{0}" -game -log -windowed -ResX=1280 -ResY=720 -ABSLOG="{1}"' -f $project,$gameLog
         if ($SessionFlags) { $gameArgs += " $SessionFlags" }
         if ($Mode -eq 'Test') {
-            $gameArgs += ' -PKTest'
+            $gameArgs += " -PKTest -PKDemo=$DemoTrack"
             Write-Host "[3/3] Piloto automatico. Cierra el juego al terminar. Registro en $gameLog"
         } else { Write-Host '[3/3] Abrir Puchi Kart' }
         $proc = Start-Process -FilePath $ue.Editor -ArgumentList $gameArgs -WorkingDirectory $root -PassThru

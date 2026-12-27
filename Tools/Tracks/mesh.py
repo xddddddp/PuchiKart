@@ -9,7 +9,7 @@ GAME = HERE.parents[1]
 SRC = GAME.parent / 'Modelos(Mapas)'
 OUT = GAME / 'Content/Puchi/Tracks'
 REPORT = GAME / 'Informes'
-FILES = dict(Castle='*castle.glb',Chavoltepec='*chavoltepec*.glb',Canyon='*canyon*.glb',Rocky='*rocky*.glb',Misty='*misty*.glb',Galaxy='super-star*.zip')
+FILES = dict(Meteoro='*tkgcz*.glb',Castle='*castle.glb',Chavoltepec='*chavoltepec*.glb',Canyon='*canyon*.glb',Rocky='*rocky*.glb',Misty='*misty*.glb',Galaxy='super-star*.zip')
 
 def local(n):
     if 'matrix' in n:
@@ -62,6 +62,11 @@ class Scene:
             for c in n.get('children',[]): visit(c,m)
         for i in g['scenes'][g.get('scene',0)]['nodes']: visit(i,np.eye(4))
         self.t=np.concatenate(tris)
+        if name=='Meteoro':
+            # Convert the near-vertical loop to a banked crossover for the kart chassis.
+            self.t[:,:,2]*=.145
+            # La nave que cubre la parrilla necesita conservar su altura interior.
+            self.t[np.concatenate(ids)==9,:,2]/=.145
         self.uv=np.concatenate(uvs)
         self.id=np.concatenate(ids)
         self.p=np.concatenate(parts)

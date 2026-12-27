@@ -4,11 +4,12 @@ Los datos listos para el juego se encuentran en `Content/Puchi/Models`. El juego
 
 ## Comprobaciones sin el motor
 
-El entorno de preparación utiliza Python 3.13, NumPy 2.2.3 y Pillow 11.0.0. Desde la raíz de `PuchiKart`, la primera orden comprueba los índices, las normales, las texturas, los límites de lectura, las 20 variantes de distancia y los iconos. Regenera `inventory.json` con los recuentos de geometría y tamaños por modelo. La segunda revisa la longitud de cada clip, los pesos y el apoyo en el suelo de los 273 fotogramas de cada malla.
+El entorno de preparación utiliza Python 3.13, NumPy 2.2.3 y Pillow 11.0.0. Desde la raíz de `PuchiKart`, la primera orden comprueba los índices, las normales, las texturas, los límites de lectura, las 24 variantes de distancia y los iconos. Regenera `inventory.json` con los recuentos de geometría y tamaños por modelo. La segunda revisa la longitud de cada clip, los pesos y el apoyo en el suelo de los 273 fotogramas de cada malla. La tercera contrasta los asientos con `PKGame.cpp` y comprueba los 119 montajes en ambas resoluciones. Mide la distancia vertical del piloto al suelo y la proximidad de la cadera al asiento en la pose de conducción.
 
 ```powershell
 python -B Tools/Models/icons.py --verify
 python -B Tools/Models/dance.py --verify
+python -B Tools/Models/reference.py --check-seats
 ```
 
 Para generar otra lámina de geometría a partir de las mallas procesadas y las rutas de carrera, ejecuta la siguiente orden.
@@ -18,7 +19,7 @@ python -B Tools/Models/reference.py --width 512
 python -B Tools/Models/roster.py
 ```
 
-La lámina `Referencia-modelos.jpg` combina cinco montajes de piloto y vehículo con el taller y con una muestra del circuito correspondiente. El renderizador de software aplica una iluminación sencilla y una cámara de referencia. La pista adicional de conducción, el HUD, los efectos, la iluminación nocturna y las colisiones se comprueban en el motor. [Referencia de iconos](Referencia-iconos.png) muestra los 30 iconos de 192 × 192, los dos lados de la pancarta y la explosión. [Referencia de poses](Referencia-poses.jpg) muestra los 15 pilotos en tres momentos, con el brazo levantado al acertar, bailando y reaccionando al atropello.
+La lámina `Referencia-modelos.jpg` combina siete montajes de piloto y vehículo con el taller y con una muestra del circuito correspondiente. El renderizador de software aplica una iluminación sencilla y una cámara de referencia. La pista adicional de conducción, el HUD, los efectos, la iluminación nocturna y las colisiones se comprueban en el motor. [Referencia de iconos](Referencia-iconos.png) muestra los 36 iconos de 192 × 192, los dos lados de la pancarta y la explosión. [Referencia de poses](Referencia-poses.jpg) muestra los 17 pilotos en tres momentos, con el brazo levantado al acertar, bailando y reaccionando al atropello.
 
 ## Reconversión desde originales
 
@@ -38,7 +39,9 @@ Los identificadores y nombres base de los ficheros están en `scene.py`. La exte
 ## Decisiones de integración
 
 - Las posiciones están en metros, con X hacia delante, Y a la derecha y Z hacia arriba. Los mapas utilizan las coordenadas mundiales glTF X, Z, Y en ese orden. La conversión de metros a centímetros corresponde al lector del juego.
-- El asiento es el origen del piloto. Se aplicó una postura de conducción a los esqueletos originales y se fijó el resultado en una malla estática. Chavo, Don Ramón, Mauricio, Fasu y Puchi usan articulaciones virtuales porque sus archivos carecían de esqueleto. Los pilotos tienen una pose común a los vehículos. El contacto exacto de manos y pies y las posibles intersecciones necesitan revisión en el juego.
+- El asiento es el origen del piloto. Se aplicó una postura de conducción a los esqueletos originales y se fijó el resultado en una malla estática. Chavo, Don Ramón, Mauricio, Fasu, Puchi, Jenny y Nermal usan articulaciones virtuales porque sus archivos carecían de esqueleto. Los pilotos tienen una pose común a los vehículos. El contacto exacto de manos y pies y las posibles intersecciones necesitan revisión en el juego.
+- La moto clásica se redujo un 15 % y Vórtice mantiene las luces turquesa del original. En Speed Star la cadera bajó 9,5 cm y se desplazó 5,5 cm hacia atrás en el espacio local de la carrocería. El ajuste del asiento es independiente del volumen de colisión.
+- El barril conserva la textura de madera y lleva cuatro signos de interrogación en relieve. El icono y el modelo de pista se generan a partir del mismo archivo.
 - Se separaron el vehículo Junior y el piloto Nono del ejemplo combinado. WildWing conservó una sola de las tres carrocerías superpuestas y recibió cuatro ruedas generadas para sus huecos vacíos.
 - Cada vehículo y piloto cuenta con una variante `_Low.pkm` mediante agrupación espacial de vértices y reducción de texturas. Los atlas reúnen materiales compatibles. Las texturas de albedo, los tintes y los recortes de opacidad se conservan en el formato final. Los mapas de normales y las animaciones de origen quedan fuera del PKM.
 - Las mallas grandes de los mapas se separaron en secciones espaciales. Se retiraron la geometría auxiliar de colisión, las metas y monedas ya reemplazadas por el juego y los vehículos estáticos de salida de Canyon. El informe mide las mallas estáticas exportadas. El coste de la carrera depende además de los objetos activos, los materiales, la cámara y el hardware.

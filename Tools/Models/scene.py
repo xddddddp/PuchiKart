@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[3]
 OUTPUT = ROOT / 'PuchiKart' / 'Content' / 'Puchi' / 'Models'
 MAPS = {'Castle':'el_chavo_kart_mobile_castle', 'Chavoltepec':'el_chavo_kart_mobile_-_chavoltepecchapultepec',
         'Canyon':'nfs_carbon_canyon_racer','Rocky':'nfs_iii_hot_pursuit_-_rocky_pass',
-        'Misty':'play_misty_for_me','Galaxy':'super-star-kartz-ds-gallaxhars-spaceship.zip'}
+        'Misty':'play_misty_for_me','Galaxy':'super-star-kartz-ds-gallaxhars-spaceship.zip',
+        'Meteoro':'map_tkgcz'}
 DRIVERS = {'DonRamon':'-_el_chavo_kart_2015__don_ramon', 'Barriga':'barriga_rig_el_chavo',
            'Chaves':'chaves', 'Chilindrina':'chilindrina_rig_mixamo_el_chavo', 'Diego':'Diego_vega_rig',
            'Florinda':'florinda_rig_el_chavo',
@@ -19,13 +20,15 @@ DRIVERS = {'DonRamon':'-_el_chavo_kart_2015__don_ramon', 'Barriga':'barriga_rig_
            'Asuka':'neon_genesis_evangelion-asuka_langley_sohryurig',
            'Alex':'super-star-kartz-alex.zip', 'Burro':'super-star-kartz-donkey.zip',
            'Nono':'el_chavo_kart_nono_junior', 'Mauricio':'super_mario_64_toad',
-           'Fasu':'hermione_granger','Puchi':'Puchi12'}
+           'Fasu':'hermione_granger','Puchi':'Puchi12','Jenny':'jenny_ps2_version','Nermal':'nermal'}
 VEHICLES = {'HotRod':'boom_karts_hot_rod','WildWing':'mkt_wild_wing',
             'SpeedStar':'sonic_and_sega__all-stars_racing_-_speed_star','Moto':'motorcycle-lowpoly.zip',
-            'Junior':'el_chavo_kart_nono_junior'}
+            'Junior':'el_chavo_kart_nono_junior','Jon':'jon_arbuckles_kart_speed',
+            'MotoNew':'motorcycle'}
 SKIES = {'Night':'sky-night.zip','Stars':'skybox_of_constellations','Space':'sonic_colors_space'}
 PROPS = {'Garage':'nfs-no-limits-garage.zip','Farola':'puchi-kart-farola-nocturna-ps1',
-         'Start':'puchi-kart-manta','Box':'puchi-kart-mystery-box-ps1','Coin':'3_pesos',
+         'Start':'puchi-kart-manta','Box':'barril_-_ejercicio_6','Coin':'3_pesos',
+         'Pill':'pill_capsule','Torta':'sandwich',
          'Burrito':'burrito','Burger':'cat_burger','Gorra':'don_ramon_gorra_el_chavo',
          'Pizza':'pizza_sub','Quico':'quico_gorro','Pina':'pina','Varita':'varita_magicamagical_wad-',
          'Escoba':'escoba','Explosion':'explosion_action_effect_part'}
@@ -105,6 +108,10 @@ class Scene:
     def pieces(self):
         for idx,m in self.world.items():
             node = self.nodes[idx]
+            # The supplied Nermal export includes separate closed-eye lids
+            # sitting over the open eyes. Keep one expression in every pass.
+            if self.name=='Nermal' and node.get('name','').startswith('o Eyelids_'):
+                continue
             if 'mesh' not in node:
                 continue
             for p in self.doc['meshes'][node['mesh']]['primitives']:

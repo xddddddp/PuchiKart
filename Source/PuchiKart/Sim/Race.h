@@ -14,14 +14,19 @@ constexpr double GearKmh[] = {0., 50., 90., 135., 180.};
 constexpr double LaunchWindow = 1.40; // Seconds remaining. The lower bound is exclusive at 1.
 constexpr double PineappleRadius = 3.2;
 constexpr double RouletteDuration = .85;
-constexpr double BroomDelay = .80;
-constexpr double DismountDelay = 7.;
+constexpr double DismountDelay = .85;
+constexpr double MiniDuration = 3.5;
+constexpr double PillCooldown = 27.;
+constexpr int PilotCount = 17;
+constexpr int VehicleCount = 7;
+constexpr int TrackCount = 7;
 constexpr double RunOverDuration = 1.15;
 enum class PickupKind { Box, Pad, Coin };
-enum class Item { None, Burrito, CatBurger, Gorra, Pizza, Gorro, Pina, Varita, Escoba, Pesos };
+enum class Item { None, Burrito, CatBurger, Gorra, Pizza, Gorro, Pina, Varita, Escoba, Pesos, Pill, Torta };
+constexpr int ItemCount = static_cast<int>(Item::Torta) + 1;
 enum class Cue { Go, Shift, Error, Drift, Boost, Pickup, Coin, Launch, Hit, Explosion, Swap, Lap, Finish,
                  Contact = 13, Penalty = 14, StartBoost = 15, StartStall = 16,
-                 EngineBrake = 17, Dismount = 18, RunOver = 19 };
+                 EngineBrake = 17, Dismount = 18, RunOver = 19, Warning = 20 };
 const char* ItemName(Item item);
 
 struct Build {
@@ -29,6 +34,8 @@ struct Build {
     double acceleration = 5, speed = 5, weight = 5, grip = 5, invincibility = 5, miniTurbo = 5;
     double length = 0, width = 0; // Scaled bumper-to-bumper dimensions, metres.
 };
+// Apply driver-specific stat changes without changing seats or body dimensions.
+Build TuneBuild(Build base, int pilot, int vehicle);
 struct Input {
     double throttle = 0, brake = 0, steer = 0;
     bool drift = false, shiftUp = false, shiftDown = false, use = false, back = false;
@@ -46,7 +53,7 @@ struct Car {
     Item item = Item::None;
     Item reserve = Item::None, boostItem = Item::None;
     int reserveUses = 0;
-    double roulette = 0, broomCooldown = 0, stall = 0, engineBrake = 0, startBoost = 0;
+    double roulette = 0, mini = 0, stall = 0, engineBrake = 0, startBoost = 0;
     int rouletteSlot = -1; // 0 = active slot, 1 = reserve. -1 when not spinning.
     double finishAge = 0, danceDistance = 0, danceLateral = 0, runOver = 0;
     bool dismounted = false, dnf = false;
@@ -59,6 +66,7 @@ struct Car {
     int partner = -1;
     Item thrown = Item::None;
 };
+double MiniScale(const Car& c);
 struct Pickup {
     PickupKind kind = PickupKind::Box;
     double distance = 0, lateral = 0, cooldown = 0;
@@ -71,7 +79,10 @@ struct Shot {
     double speed = 0, lateralSpeed = 0;
     int target = -1;
     double age = 0;
+    unsigned warned = 0;
+    double remaining = 0; // Metres until the flying sandwich reaches the leader.
 };
+double TortaHeight(const Shot& shot);
 struct Event {
     Cue cue;
     int car;
@@ -86,8 +97,9 @@ struct DrawContext {
     int place = 1, lap = 1;
     double sustainedPlace = 1, gapSeconds = 0, stalling = 0;
     Item previous = Item::None;
+    bool pillLocked = false;
 };
-using Weights = std::array<double, 10>;
+using Weights = std::array<double, ItemCount>;
 Weights ItemWeights(const DrawContext& context);
 
 class Race {
@@ -126,7 +138,7 @@ private:
         double reverseHold = 0, reclaimAfter = -1000;
         double gearHold = 0, shiftTrend = 0, spam = 0, driftDelay = 0;
         double hopTime = 0, neutralTime = 0, reverseSteerTime = 0, driftAge = 0;
-        double spinTime = 0, spinSign = 1;
+        double spinTime = 0, spinSign = 1, alertDelay = 0;
         double gridPress = 0, aiGridPress = 0, parkDistance = 0, parkLateral = 0;
         double crossDistance = 0, crossLateral = 0, crossSpeed = 0;
         double previousDistance = 0;
@@ -143,7 +155,7 @@ private:
     std::vector<Point> points_;
     std::vector<Pickup> layout_;
     std::array<Driver, Drivers> drivers_{};
-    double remainder_ = 0;
+    double remainder_ = 0, pillTimer_ = 0;
     std::array<Input, Drivers> pending_{};
     unsigned humanMask_ = 0, controlMask_ = 0;
     bool ready_ = false;
@@ -169,8 +181,10 @@ private:
     Item Draw(int i);
     void Use(int i, bool back);
     int Ahead(int i) const;
+    int Leader() const;
     void Boost(int i, double duration, double power, Item item);
     bool Hit(int i, int source, Item item, double strength);
+    void Warn(Shot& shot, int victim);
     void UpdateShots();
     void Emit(Cue cue, int i, Item item = Item::None, int other = -1);
 };
