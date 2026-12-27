@@ -1,0 +1,9 @@
+# Conservar los bytes de los recursos y los finales de línea originales.
+* -text
+*.pkm binary
+*.wav binary
+*.png binary
+*.jpg binary
+*.hdr binary
+*.uasset binary
+*.umap binary

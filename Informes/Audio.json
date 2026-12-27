@@ -1,0 +1,258 @@
+{
+  "Motor": {
+    "file": "NFS Carbon Car sounds (Stock Tuned)Tier 3 Part 1.mp3",
+    "offset": 35.64,
+    "peak_dBFS": -4.0,
+    "seconds": 1.799,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Idle": {
+    "file": "NFS Carbon Car sounds (Stock Tuned)Tier 3 Part 1.mp3",
+    "offset": 0.145,
+    "peak_dBFS": -4.0,
+    "seconds": 0.382,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Shift": {
+    "file": "NFS Carbon Car sounds (Stock Tuned)Tier 3 Part 1.mp3",
+    "offset": 12.45,
+    "peak_dBFS": -4.0,
+    "seconds": 0.367,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Brake": {
+    "file": "NFS Carbon Car sounds (Stock Tuned)Tier 3 Part 1.mp3",
+    "offset": 41.52,
+    "peak_dBFS": -4.0,
+    "seconds": 0.622,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Drift": {
+    "file": "NFS Carbon Car sounds (Stock Tuned)Tier 3 Part 1.mp3",
+    "offset": 42.96,
+    "peak_dBFS": -4.0,
+    "seconds": 1.405,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Rev": {
+    "file": "NFS Carbon Car sounds (Stock Tuned)Tier 3 Part 1.mp3",
+    "offset": 5.25,
+    "peak_dBFS": -4.0,
+    "seconds": 0.936,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Error": {
+    "file": "10SYS_CMN#9 (1000_error).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.229,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Click": {
+    "file": "se_system_select#2 (sys_slct_cursor).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.135,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Accept": {
+    "file": "se_system_select#1 (sys_slct_decide).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.55,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Tick": {
+    "file": "se_wars_sys_common#8 (sys_2pr_countdown_3).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.46,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Go": {
+    "file": "se_wars_sys_common#9 (sys_2pr_countdown_0).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.8,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Boost": {
+    "file": "60DMO_EVT#4 (6000_sn_boost01).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 1.3,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Pickup": {
+    "file": "10SYS_MNU#9 (1030_itemget).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 1.0,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Coin": {
+    "file": "10SYS_MNU#4 (1030_coin).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.65,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Launch": {
+    "file": "21PLY_SNC#12 (2001_item_use).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.65,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Hit": {
+    "file": "60DMO_EVT#19 (6000_wallhit).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.55,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Explosion": {
+    "file": "short_explosion.wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.675,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Swap": {
+    "file": "40OBJ_SPS#8 (4080_elec_shock).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.82,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Lap": {
+    "file": "se_system_select#6 (sys_slct_unlock).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.9,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Finish": {
+    "file": "se_wars_sys_common#10 (sys_boost_ring_max).wav",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 1.013,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Air": {
+    "file": "Swoosh_transição_1.mp3",
+    "offset": null,
+    "peak_dBFS": -4.0,
+    "seconds": 0.247,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Radio0_0": {
+    "file": "fakemink + feng type beat see ya.mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 103.306,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Radio0_1": {
+    "file": "SoFaygo x Off The Map type beat (prod. juuzi) [ZTHqAOcSwzM].mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 150.001,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Radio0_2": {
+    "file": "White144BPM-G#minor.mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 132.434,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Radio0_3": {
+    "file": "wiv - i love u..mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 122.81,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Radio1_0": {
+    "file": "BabyGirl - Yeyo - Unreleased.mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 163.561,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Radio1_1": {
+    "file": "Procedencia.com.mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 178.515,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Radio1_2": {
+    "file": "XIPETA - El Jordan 23 x @JOSSIEAIR x @gabitoberettalpf Prod By BigCvyu x LewisSomes (OfficialVideo).mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 232.966,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Radio1_3": {
+    "file": "Yeyo - Ella no se enamora (reconstruida).mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 173.825,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Radio2_0": {
+    "file": "Blue_Line (1).wav",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 217.835,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Radio2_1": {
+    "file": "FREAKY-DOGS.mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 225.835,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Radio2_2": {
+    "file": "muñeco de acción el tata de mesi se vergueo (1) (1).mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 213.0,
+    "rate": 44100,
+    "channels": 2
+  }
+}

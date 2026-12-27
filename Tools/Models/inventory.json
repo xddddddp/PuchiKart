@@ -1,0 +1,1090 @@
+{
+  "HotRod": {
+    "source": "boom_karts_hot_rod",
+    "sizeBytes": 482894,
+    "triangles": 3050,
+    "vertices": 2429,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 2097152,
+    "minimumMeters": [
+      -1.325,
+      -0.7628,
+      0.0
+    ],
+    "maximumMeters": [
+      1.325,
+      0.7628,
+      1.1275
+    ]
+  },
+  "HotRod_Low": {
+    "source": "boom_karts_hot_rod",
+    "sizeBytes": 101548,
+    "triangles": 1317,
+    "vertices": 1254,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 131072,
+    "minimumMeters": [
+      -1.325,
+      -0.7628,
+      0.0127
+    ],
+    "maximumMeters": [
+      1.3165,
+      0.7628,
+      1.1118
+    ]
+  },
+  "WildWing": {
+    "source": "mkt_wild_wing",
+    "sizeBytes": 206839,
+    "triangles": 4451,
+    "vertices": 3131,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -1.4,
+      -0.738,
+      0.0
+    ],
+    "maximumMeters": [
+      1.4,
+      0.738,
+      1.1693
+    ]
+  },
+  "WildWing_Low": {
+    "source": "mkt_wild_wing",
+    "sizeBytes": 87868,
+    "triangles": 1768,
+    "vertices": 1432,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -1.384,
+      -0.7311,
+      0.0
+    ],
+    "maximumMeters": [
+      1.4,
+      0.7311,
+      1.143
+    ]
+  },
+  "SpeedStar": {
+    "source": "sonic_and_sega__all-stars_racing_-_speed_star",
+    "sizeBytes": 1054198,
+    "triangles": 10059,
+    "vertices": 7113,
+    "sections": 3,
+    "textures": 2,
+    "decodedTextureBytes": 4456448,
+    "minimumMeters": [
+      -1.475,
+      -0.7735,
+      0.0
+    ],
+    "maximumMeters": [
+      1.475,
+      0.7735,
+      1.0716
+    ]
+  },
+  "SpeedStar_Low": {
+    "source": "sonic_and_sega__all-stars_racing_-_speed_star",
+    "sizeBytes": 195323,
+    "triangles": 2485,
+    "vertices": 2233,
+    "sections": 3,
+    "textures": 2,
+    "decodedTextureBytes": 524288,
+    "minimumMeters": [
+      -1.4587,
+      -0.7735,
+      0.0188
+    ],
+    "maximumMeters": [
+      1.458,
+      0.7735,
+      1.0408
+    ]
+  },
+  "Moto": {
+    "source": "motorcycle-lowpoly.zip",
+    "sizeBytes": 562700,
+    "triangles": 18190,
+    "vertices": 9566,
+    "sections": 2,
+    "textures": 0,
+    "decodedTextureBytes": 0,
+    "minimumMeters": [
+      -1.25,
+      -0.6192,
+      0.0
+    ],
+    "maximumMeters": [
+      1.25,
+      0.6192,
+      1.3687
+    ]
+  },
+  "Moto_Low": {
+    "source": "motorcycle-lowpoly.zip",
+    "sizeBytes": 49112,
+    "triangles": 1812,
+    "vertices": 759,
+    "sections": 2,
+    "textures": 0,
+    "decodedTextureBytes": 0,
+    "minimumMeters": [
+      -1.2251,
+      -0.6047,
+      0.0065
+    ],
+    "maximumMeters": [
+      1.229,
+      0.6056,
+      1.362
+    ]
+  },
+  "Junior": {
+    "source": "el_chavo_kart_nono_junior",
+    "sizeBytes": 486360,
+    "triangles": 4748,
+    "vertices": 3419,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -1.3,
+      -0.6493,
+      0.0
+    ],
+    "maximumMeters": [
+      1.3,
+      0.6493,
+      0.9627
+    ]
+  },
+  "Junior_Low": {
+    "source": "el_chavo_kart_nono_junior",
+    "sizeBytes": 111291,
+    "triangles": 1725,
+    "vertices": 1683,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -1.3,
+      -0.6386,
+      0.0
+    ],
+    "maximumMeters": [
+      1.3,
+      0.6386,
+      0.9339
+    ]
+  },
+  "Night": {
+    "source": "sky-night.zip",
+    "sizeBytes": 41656,
+    "triangles": 500,
+    "vertices": 293,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -1.0,
+      -1.0,
+      -0.1764
+    ],
+    "maximumMeters": [
+      1.0,
+      1.0,
+      0.9227
+    ]
+  },
+  "Stars": {
+    "source": "skybox_of_constellations",
+    "sizeBytes": 3557483,
+    "triangles": 2400,
+    "vertices": 1324,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 8388608,
+    "minimumMeters": [
+      -1.002,
+      -1.0,
+      -1.004
+    ],
+    "maximumMeters": [
+      1.002,
+      1.0,
+      1.004
+    ]
+  },
+  "Space": {
+    "source": "sonic_colors_space",
+    "sizeBytes": 167142,
+    "triangles": 1568,
+    "vertices": 1673,
+    "sections": 3,
+    "textures": 3,
+    "decodedTextureBytes": 802816,
+    "minimumMeters": [
+      -1.0007,
+      -1.0,
+      -0.997
+    ],
+    "maximumMeters": [
+      1.0007,
+      1.0,
+      0.997
+    ]
+  },
+  "DonRamon": {
+    "source": "-_el_chavo_kart_2015__don_ramon",
+    "sizeBytes": 206157,
+    "triangles": 2437,
+    "vertices": 1793,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.1352,
+      -0.4039,
+      -0.238
+    ],
+    "maximumMeters": [
+      0.7324,
+      0.4039,
+      1.0568
+    ]
+  },
+  "DonRamon_Low": {
+    "source": "-_el_chavo_kart_2015__don_ramon",
+    "sizeBytes": 53221,
+    "triangles": 720,
+    "vertices": 705,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.1352,
+      -0.3969,
+      -0.2298
+    ],
+    "maximumMeters": [
+      0.7179,
+      0.3969,
+      1.0568
+    ]
+  },
+  "Barriga": {
+    "source": "barriga_rig_el_chavo",
+    "sizeBytes": 224349,
+    "triangles": 2272,
+    "vertices": 1981,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.2226,
+      -0.3236,
+      -0.0526
+    ],
+    "maximumMeters": [
+      0.433,
+      0.3169,
+      1.0559
+    ]
+  },
+  "Barriga_Low": {
+    "source": "barriga_rig_el_chavo",
+    "sizeBytes": 68976,
+    "triangles": 1151,
+    "vertices": 1004,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.2226,
+      -0.3183,
+      -0.0526
+    ],
+    "maximumMeters": [
+      0.4239,
+      0.3169,
+      1.0551
+    ]
+  },
+  "Chaves": {
+    "source": "chaves",
+    "sizeBytes": 373757,
+    "triangles": 3292,
+    "vertices": 3370,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.1943,
+      -0.2437,
+      -0.1451
+    ],
+    "maximumMeters": [
+      0.4931,
+      0.2437,
+      1.0682
+    ]
+  },
+  "Chaves_Low": {
+    "source": "chaves",
+    "sizeBytes": 75047,
+    "triangles": 1198,
+    "vertices": 1067,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.1943,
+      -0.2256,
+      -0.1377
+    ],
+    "maximumMeters": [
+      0.4786,
+      0.2256,
+      1.0645
+    ]
+  },
+  "Chilindrina": {
+    "source": "chilindrina_rig_mixamo_el_chavo",
+    "sizeBytes": 423321,
+    "triangles": 2870,
+    "vertices": 2679,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 4194304,
+    "minimumMeters": [
+      -0.1708,
+      -0.3885,
+      -0.1135
+    ],
+    "maximumMeters": [
+      0.6823,
+      0.3593,
+      0.8931
+    ]
+  },
+  "Chilindrina_Low": {
+    "source": "chilindrina_rig_mixamo_el_chavo",
+    "sizeBytes": 125953,
+    "triangles": 1140,
+    "vertices": 910,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 262144,
+    "minimumMeters": [
+      -0.1708,
+      -0.3854,
+      -0.1135
+    ],
+    "maximumMeters": [
+      0.6823,
+      0.3468,
+      0.8867
+    ]
+  },
+  "Diego": {
+    "source": "Diego_vega_rig",
+    "sizeBytes": 735580,
+    "triangles": 24882,
+    "vertices": 12138,
+    "sections": 1,
+    "textures": 0,
+    "decodedTextureBytes": 0,
+    "minimumMeters": [
+      -0.1379,
+      -0.3439,
+      -0.1316
+    ],
+    "maximumMeters": [
+      0.7204,
+      0.3439,
+      1.0774
+    ]
+  },
+  "Diego_Low": {
+    "source": "Diego_vega_rig",
+    "sizeBytes": 48280,
+    "triangles": 1657,
+    "vertices": 788,
+    "sections": 1,
+    "textures": 0,
+    "decodedTextureBytes": 0,
+    "minimumMeters": [
+      -0.1345,
+      -0.3376,
+      -0.13
+    ],
+    "maximumMeters": [
+      0.7049,
+      0.3381,
+      1.0732
+    ]
+  },
+  "Donkey": {
+    "source": "donkey_shrek_dreamworks_all-star_kart_racing",
+    "sizeBytes": 1007755,
+    "triangles": 19292,
+    "vertices": 11528,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.5115,
+      -0.1764,
+      -0.283
+    ],
+    "maximumMeters": [
+      0.5334,
+      0.1764,
+      1.0788
+    ]
+  },
+  "Donkey_Low": {
+    "source": "donkey_shrek_dreamworks_all-star_kart_racing",
+    "sizeBytes": 108082,
+    "triangles": 1648,
+    "vertices": 1670,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.4944,
+      -0.1764,
+      -0.2803
+    ],
+    "maximumMeters": [
+      0.5305,
+      0.1764,
+      1.0773
+    ]
+  },
+  "Florinda": {
+    "source": "florinda_rig_el_chavo",
+    "sizeBytes": 206693,
+    "triangles": 2486,
+    "vertices": 2276,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.1055,
+      -0.1962,
+      -0.1596
+    ],
+    "maximumMeters": [
+      0.7429,
+      0.1962,
+      0.9488
+    ]
+  },
+  "Florinda_Low": {
+    "source": "florinda_rig_el_chavo",
+    "sizeBytes": 55882,
+    "triangles": 797,
+    "vertices": 833,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.1036,
+      -0.1962,
+      -0.1596
+    ],
+    "maximumMeters": [
+      0.7424,
+      0.1962,
+      0.9383
+    ]
+  },
+  "Jaimito": {
+    "source": "jaimito_rig_mixamo_el_chavo",
+    "sizeBytes": 571983,
+    "triangles": 2355,
+    "vertices": 2345,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 4194304,
+    "minimumMeters": [
+      -0.2377,
+      -0.3559,
+      -0.1214
+    ],
+    "maximumMeters": [
+      0.4904,
+      0.3565,
+      1.0251
+    ]
+  },
+  "Jaimito_Low": {
+    "source": "jaimito_rig_mixamo_el_chavo",
+    "sizeBytes": 96012,
+    "triangles": 1173,
+    "vertices": 850,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 262144,
+    "minimumMeters": [
+      -0.2377,
+      -0.3559,
+      -0.1214
+    ],
+    "maximumMeters": [
+      0.4904,
+      0.3565,
+      1.0251
+    ]
+  },
+  "Jirafales": {
+    "source": "jirafales_rig_el_chavo",
+    "sizeBytes": 210648,
+    "triangles": 2739,
+    "vertices": 2308,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.1507,
+      -0.2278,
+      -0.2055
+    ],
+    "maximumMeters": [
+      0.8306,
+      0.2278,
+      0.9355
+    ]
+  },
+  "Jirafales_Low": {
+    "source": "jirafales_rig_el_chavo",
+    "sizeBytes": 44079,
+    "triangles": 610,
+    "vertices": 597,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.1503,
+      -0.2257,
+      -0.1971
+    ],
+    "maximumMeters": [
+      0.8295,
+      0.2257,
+      0.93
+    ]
+  },
+  "Asuka": {
+    "source": "neon_genesis_evangelion-asuka_langley_sohryurig",
+    "sizeBytes": 296390,
+    "triangles": 6752,
+    "vertices": 5240,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 131072,
+    "minimumMeters": [
+      -0.1961,
+      -0.246,
+      -0.1956
+    ],
+    "maximumMeters": [
+      0.8322,
+      0.2467,
+      0.8595
+    ]
+  },
+  "Asuka_Low": {
+    "source": "neon_genesis_evangelion-asuka_langley_sohryurig",
+    "sizeBytes": 86930,
+    "triangles": 1123,
+    "vertices": 1298,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 131072,
+    "minimumMeters": [
+      -0.1928,
+      -0.2325,
+      -0.188
+    ],
+    "maximumMeters": [
+      0.8219,
+      0.2315,
+      0.8584
+    ]
+  },
+  "Alex": {
+    "source": "super-star-kartz-alex.zip",
+    "sizeBytes": 407188,
+    "triangles": 4480,
+    "vertices": 3073,
+    "sections": 2,
+    "textures": 2,
+    "decodedTextureBytes": 786432,
+    "minimumMeters": [
+      -0.8613,
+      -0.3171,
+      -0.0925
+    ],
+    "maximumMeters": [
+      0.5002,
+      0.319,
+      1.0647
+    ]
+  },
+  "Alex_Low": {
+    "source": "super-star-kartz-alex.zip",
+    "sizeBytes": 99504,
+    "triangles": 1315,
+    "vertices": 1252,
+    "sections": 2,
+    "textures": 2,
+    "decodedTextureBytes": 98304,
+    "minimumMeters": [
+      -0.8613,
+      -0.3171,
+      -0.0925
+    ],
+    "maximumMeters": [
+      0.4832,
+      0.319,
+      1.0646
+    ]
+  },
+  "Burro": {
+    "source": "super-star-kartz-donkey.zip",
+    "sizeBytes": 747901,
+    "triangles": 5970,
+    "vertices": 4639,
+    "sections": 2,
+    "textures": 2,
+    "decodedTextureBytes": 2162688,
+    "minimumMeters": [
+      -0.6695,
+      -0.1926,
+      -0.1468
+    ],
+    "maximumMeters": [
+      0.4451,
+      0.1925,
+      1.1106
+    ]
+  },
+  "Burro_Low": {
+    "source": "super-star-kartz-donkey.zip",
+    "sizeBytes": 168958,
+    "triangles": 1677,
+    "vertices": 1490,
+    "sections": 2,
+    "textures": 2,
+    "decodedTextureBytes": 196608,
+    "minimumMeters": [
+      -0.6499,
+      -0.1926,
+      -0.1447
+    ],
+    "maximumMeters": [
+      0.442,
+      0.1925,
+      1.1028
+    ]
+  },
+  "Nono": {
+    "source": "el_chavo_kart_nono_junior",
+    "sizeBytes": 198732,
+    "triangles": 3426,
+    "vertices": 2283,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.2553,
+      -0.3834,
+      -0.0233
+    ],
+    "maximumMeters": [
+      0.4405,
+      0.3842,
+      1.0517
+    ]
+  },
+  "Nono_Low": {
+    "source": "el_chavo_kart_nono_junior",
+    "sizeBytes": 78070,
+    "triangles": 1373,
+    "vertices": 1141,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.2553,
+      -0.3819,
+      -0.0127
+    ],
+    "maximumMeters": [
+      0.4176,
+      0.3842,
+      1.0517
+    ]
+  },
+  "Garage": {
+    "source": "nfs-no-limits-garage.zip",
+    "sizeBytes": 5040826,
+    "triangles": 14838,
+    "vertices": 21972,
+    "sections": 5,
+    "textures": 5,
+    "decodedTextureBytes": 14680064,
+    "minimumMeters": [
+      -7.8549,
+      -9.9017,
+      -1.5918
+    ],
+    "maximumMeters": [
+      15.8383,
+      9.7229,
+      7.7214
+    ]
+  },
+  "Farola": {
+    "source": "puchi-kart-farola-nocturna-ps1",
+    "sizeBytes": 47084,
+    "triangles": 392,
+    "vertices": 1176,
+    "sections": 2,
+    "textures": 0,
+    "decodedTextureBytes": 0,
+    "minimumMeters": [
+      -0.3141,
+      -0.3141,
+      0.0
+    ],
+    "maximumMeters": [
+      1.4167,
+      0.3141,
+      3.388
+    ]
+  },
+  "Start": {
+    "source": "puchi-kart-manta",
+    "sizeBytes": 487285,
+    "triangles": 9443,
+    "vertices": 4310,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.0976,
+      -3.3074,
+      0.0
+    ],
+    "maximumMeters": [
+      0.097,
+      3.3076,
+      3.716
+    ]
+  },
+  "Box": {
+    "source": "puchi-kart-mystery-box-ps1",
+    "sizeBytes": 7152,
+    "triangles": 44,
+    "vertices": 96,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.325,
+      -0.325,
+      -0.325
+    ],
+    "maximumMeters": [
+      0.325,
+      0.325,
+      0.325
+    ]
+  },
+  "Coin": {
+    "source": "3_pesos",
+    "sizeBytes": 272310,
+    "triangles": 68,
+    "vertices": 74,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.014,
+      -0.28,
+      -0.2757
+    ],
+    "maximumMeters": [
+      0.014,
+      0.28,
+      0.2757
+    ]
+  },
+  "Burrito": {
+    "source": "burrito",
+    "sizeBytes": 562153,
+    "triangles": 5069,
+    "vertices": 3918,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.2804,
+      -0.3996,
+      -0.2015
+    ],
+    "maximumMeters": [
+      0.2802,
+      0.3994,
+      0.201
+    ]
+  },
+  "Burger": {
+    "source": "cat_burger",
+    "sizeBytes": 185038,
+    "triangles": 1468,
+    "vertices": 1011,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.3894,
+      -0.4,
+      -0.3385
+    ],
+    "maximumMeters": [
+      0.3894,
+      0.4,
+      0.3385
+    ]
+  },
+  "Gorra": {
+    "source": "don_ramon_gorra_el_chavo",
+    "sizeBytes": 119061,
+    "triangles": 96,
+    "vertices": 154,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.4,
+      -0.3689,
+      -0.2618
+    ],
+    "maximumMeters": [
+      0.4,
+      0.3689,
+      0.2618
+    ]
+  },
+  "Pizza": {
+    "source": "pizza_sub",
+    "sizeBytes": 410587,
+    "triangles": 4907,
+    "vertices": 3523,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.3978,
+      -0.3474,
+      -0.1259
+    ],
+    "maximumMeters": [
+      0.3975,
+      0.3421,
+      0.1255
+    ]
+  },
+  "Quico": {
+    "source": "quico_gorro",
+    "sizeBytes": 186895,
+    "triangles": 3176,
+    "vertices": 1915,
+    "sections": 3,
+    "textures": 2,
+    "decodedTextureBytes": 2097152,
+    "minimumMeters": [
+      -0.4,
+      -0.348,
+      -0.2102
+    ],
+    "maximumMeters": [
+      0.4,
+      0.348,
+      0.2102
+    ]
+  },
+  "Pina": {
+    "source": "pina",
+    "sizeBytes": 613955,
+    "triangles": 6011,
+    "vertices": 5532,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.3312,
+      -0.2441,
+      -0.3985
+    ],
+    "maximumMeters": [
+      0.3255,
+      0.2458,
+      0.3958
+    ]
+  },
+  "Varita": {
+    "source": "varita_magicamagical_wad-",
+    "sizeBytes": 84230,
+    "triangles": 296,
+    "vertices": 518,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 524288,
+    "minimumMeters": [
+      -0.0567,
+      -0.0815,
+      -0.75
+    ],
+    "maximumMeters": [
+      0.0567,
+      0.0815,
+      0.75
+    ]
+  },
+  "Escoba": {
+    "source": "escoba",
+    "sizeBytes": 224993,
+    "triangles": 482,
+    "vertices": 470,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.0475,
+      -0.1342,
+      -0.75
+    ],
+    "maximumMeters": [
+      0.0475,
+      0.1342,
+      0.75
+    ]
+  },
+  "Castle": {
+    "source": "el_chavo_kart_mobile_castle",
+    "sizeBytes": 6149111,
+    "triangles": 54605,
+    "vertices": 88619,
+    "sections": 82,
+    "textures": 34,
+    "decodedTextureBytes": 29491200,
+    "minimumMeters": [
+      -505.7226,
+      -333.3701,
+      -4190.2412
+    ],
+    "maximumMeters": [
+      505.7226,
+      352.8372,
+      -3910.0291
+    ],
+    "maxTrianglesInSection": 5555
+  },
+  "Chavoltepec": {
+    "source": "el_chavo_kart_mobile_-_chavoltepecchapultepec",
+    "sizeBytes": 8881438,
+    "triangles": 46320,
+    "vertices": 72422,
+    "sections": 73,
+    "textures": 23,
+    "decodedTextureBytes": 33656832,
+    "minimumMeters": [
+      -298.2786,
+      -333.0663,
+      -20.6184
+    ],
+    "maximumMeters": [
+      298.2785,
+      333.0663,
+      45.5316
+    ],
+    "maxTrianglesInSection": 4688
+  },
+  "Canyon": {
+    "source": "nfs_carbon_canyon_racer",
+    "sizeBytes": 2623429,
+    "triangles": 13486,
+    "vertices": 15054,
+    "sections": 41,
+    "textures": 5,
+    "decodedTextureBytes": 5767168,
+    "minimumMeters": [
+      -994.439,
+      -2514.6499,
+      379.2025
+    ],
+    "maximumMeters": [
+      -641.3723,
+      418.0061,
+      919.6055
+    ],
+    "maxTrianglesInSection": 1369
+  },
+  "Rocky": {
+    "source": "nfs_iii_hot_pursuit_-_rocky_pass",
+    "sizeBytes": 4670089,
+    "triangles": 49381,
+    "vertices": 99099,
+    "sections": 28,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -407.9698,
+      -557.7541,
+      -24.9469
+    ],
+    "maximumMeters": [
+      1160.3536,
+      723.1786,
+      185.5428
+    ],
+    "maxTrianglesInSection": 3440
+  },
+  "Galaxy": {
+    "source": "super-star-kartz-ds-gallaxhars-spaceship.zip",
+    "sizeBytes": 242482,
+    "triangles": 2468,
+    "vertices": 3142,
+    "sections": 32,
+    "textures": 31,
+    "decodedTextureBytes": 671744,
+    "minimumMeters": [
+      -333.8431,
+      -209.3219,
+      -133.3795
+    ],
+    "maximumMeters": [
+      234.3884,
+      260.5269,
+      233.5845
+    ],
+    "maxTrianglesInSection": 328
+  }
+}

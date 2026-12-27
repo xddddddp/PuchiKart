@@ -1,0 +1,38 @@
+Puchi Kart V2 | Pruebas de simulación C++17 en Windows, sin Unreal
+
+Compilador: Zig C++ 0.13.0, -std=c++17 -fno-exceptions -fno-rtti -O2
+Desde PuchiKart con un compilador C++17 compatible:
+  zig c++ -std=c++17 -fno-exceptions -fno-rtti -O2 Source/PuchiKart/Sim/Race.cpp Tests/Sim/SimTests.cpp -o SimTests.exe
+  .\SimTests.exe Content/Puchi/Tracks 10
+
+60 carreras simuladas, 60 aprobadas. Ocho vehículos y tres vueltas hasta la llegada
+del piloto 0. En cada circuito, dos ejecuciones con semilla 202701, una con entradas
+a 30 Hz y otra a 144 Hz, y diez semillas adicionales (0 a 9) a 60 Hz.
+Sin salidas del corredor de conducción ni IA inmovilizada según los controles
+de posición y progreso de SimTests.cpp. En los fotogramas evaluados de las
+60 carreras tampoco se detectaron solapamientos de carrocerías activas.
+
+Semilla 202701         Tiempo simulado     Posición del piloto 0
+Castle                     199,333 s                5
+Chavoltepec                101,792 s                6
+Canyon                     241,500 s                2
+Rocky                      444,142 s                1
+Galaxy                      88,367 s                1
+
+Mismo tiempo, posición y recuentos de cajas, impactos y cambios a 30 y 144 Hz.
+Pruebas unitarias aprobadas: lectura de rutas, marchas y errores, penalización
+por pulsaciones rápidas de LB/RB incluso en primera y cuarta, marcha atrás
+con bloqueo de recogidas y de vueltas repetidas al cruzar la meta, derrape,
+miniturbo, empuje por peso, rearme tras separación, barreras, nueve objetos,
+protección de 1,2 s, emisor y víctima identificados, reparto, penalización por
+esperar, secuencias de premios independientes y cambios de carril de los pads.
+
+Vuelta adicional en Chavoltepec con la parrilla del vídeo y semilla 29
+Tiempo simulado 33,533 s, segundo puesto, 9 derrapes, 19 contactos del piloto.
+7 cambios (V1 tenía 19), 5 entre tercera y cuarta (V1 tenía 17).
+La primera vuelta se verificó a 120 Hz sin solapamientos de los rectángulos
+orientados de los ocho vehículos. La comprobación usa las dimensiones de la
+carrocería, sin incluir accesorios, brazos ni efectos gráficos del conductor.
+
+Estas cifras son tiempos de carrera simulados. Queda pendiente compilar el
+proyecto UE5, comprobar la geometría y medir rendimiento gráfico en la PC real.
