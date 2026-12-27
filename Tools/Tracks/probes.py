@@ -10,7 +10,7 @@ from mesh import FILES, OUT, GAME
 from pkm import loadpkm
 from sample import normal,distances
 
-SKIES=dict(Castle='Stars',Chavoltepec='Night',Canyon='Stars',Rocky='Night',Galaxy='Space')
+SKIES=dict(Castle='Stars',Chavoltepec='Night',Canyon='Stars',Misty='Night',Rocky='Night',Galaxy='Space')
 DEST=GAME/'MediaSource/Probes'
 W,H=512,256
 BLOCK=8
@@ -168,4 +168,3 @@ if __name__=='__main__':
         check=cv2.imread(str(file),cv2.IMREAD_UNCHANGED)
         assert check.shape==(H,W,3) and check.dtype==np.float32 and np.isfinite(check).all()
         print(name,'sRGB medio',np.round((np.clip(check,0,1)**(1/2.2)).mean((0,1))*255).tolist(),'pico lineal',check.max(),flush=True)
-

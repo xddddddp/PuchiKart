@@ -1,22 +1,24 @@
 # Preparación de los modelos de Puchi Kart
 
-Los datos listos para el juego se encuentran en `Content/Puchi/Models`. El juego lee directamente los PKM y los iconos. El proceso de conversión es opcional para quien abra el proyecto en Unreal.
+Los datos listos para el juego se encuentran en `Content/Puchi/Models`. El juego lee directamente las mallas PKM, los pesos PKR, los clips PKD y los iconos. El proceso de conversión es opcional para quien abra el proyecto en Unreal.
 
 ## Comprobaciones sin el motor
 
-El entorno de preparación utiliza Python 3.13, NumPy 2.2.3 y Pillow 11.0.0. Desde la raíz de `PuchiKart`, la siguiente orden comprueba los índices, las normales, las texturas, los límites de lectura, las 18 variantes de distancia y los iconos. Regenera `inventory.json` con los recuentos de geometría y tamaños por modelo.
+El entorno de preparación utiliza Python 3.13, NumPy 2.2.3 y Pillow 11.0.0. Desde la raíz de `PuchiKart`, la primera orden comprueba los índices, las normales, las texturas, los límites de lectura, las 20 variantes de distancia y los iconos. Regenera `inventory.json` con los recuentos de geometría y tamaños por modelo. La segunda revisa la longitud de cada clip, los pesos y el apoyo en el suelo de los 273 fotogramas de cada malla.
 
 ```powershell
 python -B Tools/Models/icons.py --verify
+python -B Tools/Models/dance.py --verify
 ```
 
 Para generar otra lámina de geometría a partir de las mallas procesadas y las rutas de carrera, ejecuta la siguiente orden.
 
 ```powershell
 python -B Tools/Models/reference.py --width 512
+python -B Tools/Models/roster.py
 ```
 
-La lámina `Referencia-modelos.jpg` combina cinco montajes de piloto y vehículo con el taller y con una muestra del circuito correspondiente. El renderizador de software aplica una iluminación sencilla y una cámara de referencia. La pista adicional de conducción, el HUD, los efectos, la iluminación nocturna y las colisiones se comprueban en el motor. `Referencia-iconos.png` muestra los 28 iconos de 192 × 192 y los dos lados de la pancarta.
+La lámina `Referencia-modelos.jpg` combina cinco montajes de piloto y vehículo con el taller y con una muestra del circuito correspondiente. El renderizador de software aplica una iluminación sencilla y una cámara de referencia. La pista adicional de conducción, el HUD, los efectos, la iluminación nocturna y las colisiones se comprueban en el motor. [Referencia de iconos](Referencia-iconos.png) muestra los 30 iconos de 192 × 192, los dos lados de la pancarta y la explosión. [Referencia de poses](Referencia-poses.jpg) muestra los 15 pilotos en tres momentos, con el brazo levantado al acertar, bailando y reaccionando al atropello.
 
 ## Reconversión desde originales
 
@@ -24,15 +26,19 @@ Solo para el equipo que conserve las carpetas originales junto a `PuchiKart`. La
 
 ```powershell
 python -B Tools/Models/convert.py
+python -B Tools/Models/gesture.py
+python -B Tools/Models/dance.py
 python -B Tools/Models/icons.py
+python -B Tools/Models/roster.py
+python -B Tools/Models/resources.py
 ```
 
-Los identificadores y nombres base de los ficheros están en `scene.py`. La extensión implícita es `.glb`. Los proyectos externos con otros esqueletos o distinta numeración de articulaciones necesitan configurar `pose.py` y volver a revisar el montaje.
+Los identificadores y nombres base de los ficheros están en `scene.py`. La extensión implícita es `.glb`. Los proyectos externos con otros esqueletos o distinta numeración de articulaciones necesitan configurar `pose.py` y volver a revisar el montaje. La última orden extrae los [créditos](../../Informes/Recursos.md) de los GLB locales.
 
 ## Decisiones de integración
 
 - Las posiciones están en metros, con X hacia delante, Y a la derecha y Z hacia arriba. Los mapas utilizan las coordenadas mundiales glTF X, Z, Y en ese orden. La conversión de metros a centímetros corresponde al lector del juego.
-- El asiento es el origen del piloto. Se aplicó una postura de conducción a los esqueletos originales y se fijó el resultado en una malla estática. Chaves y DonRamon se ajustaron mediante deformación por zonas porque sus archivos carecían de articulaciones. Los pilotos tienen una pose común a los vehículos. El contacto exacto de manos y pies y las posibles intersecciones necesitan revisión en el juego.
+- El asiento es el origen del piloto. Se aplicó una postura de conducción a los esqueletos originales y se fijó el resultado en una malla estática. Chavo, Don Ramón, Mauricio, Fasu y Puchi usan articulaciones virtuales porque sus archivos carecían de esqueleto. Los pilotos tienen una pose común a los vehículos. El contacto exacto de manos y pies y las posibles intersecciones necesitan revisión en el juego.
 - Se separaron el vehículo Junior y el piloto Nono del ejemplo combinado. WildWing conservó una sola de las tres carrocerías superpuestas y recibió cuatro ruedas generadas para sus huecos vacíos.
 - Cada vehículo y piloto cuenta con una variante `_Low.pkm` mediante agrupación espacial de vértices y reducción de texturas. Los atlas reúnen materiales compatibles. Las texturas de albedo, los tintes y los recortes de opacidad se conservan en el formato final. Los mapas de normales y las animaciones de origen quedan fuera del PKM.
 - Las mallas grandes de los mapas se separaron en secciones espaciales. Se retiraron la geometría auxiliar de colisión, las metas y monedas ya reemplazadas por el juego y los vehículos estáticos de salida de Canyon. El informe mide las mallas estáticas exportadas. El coste de la carrera depende además de los objetos activos, los materiales, la cámara y el hardware.
@@ -42,3 +48,13 @@ Los identificadores y nombres base de los ficheros están en `scene.py`. La exte
 Todos los campos están en little endian. Tras la firma `PKM1` se guarda el número de texturas en uint32. Cada textura contiene su longitud en uint32 y sus bytes PNG. A continuación se guarda el número de secciones en uint32.
 
 Por cada sección se escriben el índice de textura en int32 (−1 para color de vértice), las banderas en uint32 (bit 0 de recorte y bit 1 de emisión), y los recuentos de vértices e índices, ambos en uint32. Cada vértice ocupa 36 bytes y contiene posición XYZ, normal XYZ, UV en ocho float32 y cuatro bytes de color RGBA con RGB en sRGB. Los índices en uint32 forman triángulos.
+
+## Gestos en carrera y animación de meta
+
+Los datos `PKR1` contienen los pivotes de hombro y cuello y dos pesos por vértice para la malla sentada. La animación de pie utiliza `PKD1`, con el mismo orden de vértices, triángulos y texturas que el PKM correspondiente. Cada piloto tiene su archivo de alta resolución y su variante de distancia.
+
+El clip adapta la animación de `dance.glb` de 10,6 segundos a las proporciones y al esqueleto de cada piloto. Se interpolan las rotaciones de la fuente, se ajustan las cadenas de brazos y piernas y se calcula el apoyo real de la malla en cada fotograma. Las manos, los dedos y los accesorios se agrupan en 15 articulaciones. El pelo y la ropa acompañan la pose. Las figuras con sombreros muy grandes y extremidades cortas necesitan revisión visual en los giros más extremos.
+
+En `PKD1` la cabecera contiene la firma de cuatro bytes y cuatro uint32 con el número de vértices, articulaciones, fotogramas y muestras por segundo. Cada vértice ocupa 32 bytes, con posición de pie y normal en seis float32, cuatro índices uint8 y cuatro pesos uint8 cuya suma es 255. Las matrices por fotograma y articulación son de 3 × 4 float32 por filas y ya incluyen la pose de referencia inversa. Las posiciones están en metros. Las normales excluyen la traslación.
+
+El fotograma 0 conserva la pose de pie. Los fotogramas 1 a 254 forman el baile en bucle a 24 muestras por segundo. Los 18 finales contienen una reacción de atropello independiente. En el juego, el vehículo que golpea determina la dirección del vuelco y el desplazamiento del piloto.

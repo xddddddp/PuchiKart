@@ -103,7 +103,7 @@ def profile(s):
             p=gauss(p,1.9)
     # Minimizar estrechamientos, dejar distancia de seguridad a paredes y
     # evitar que se invierta el borde interior de la cinta en horquillas.
-    lo,hi={'Castle':(4.9,7.2),'Chavoltepec':(5.4,7.6),'Galaxy':(4.5,6.6),'Rocky':(3.65,5.2),'Canyon':(5.2,6.2)}[s.name]
+    lo,hi={'Castle':(4.9,7.2),'Chavoltepec':(5.4,7.6),'Galaxy':(4.5,6.6),'Rocky':(5.15,6.25),'Misty':(5.1,6.4),'Canyon':(5.2,6.2)}[s.name]
     width=gauss(np.clip(width*.78,lo,hi),5)
     width=np.minimum(width,0.67/np.maximum(.01,abs(curvature(p))))
     width=gauss(width,2)
@@ -136,4 +136,3 @@ def profile(s):
           'max slope',round(abs(np.diff(result[:,2])).max()*.5,2),
           'minimum radius',round(1/abs(curvature(result)).max(),1))
     return result
-

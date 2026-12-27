@@ -9,7 +9,7 @@ from PIL import Image
 from scene import ASSETS, DRIVERS, OUTPUT, PROPS, VEHICLES, MAPS, unit
 from convert import VERTEX
 
-ICONS = [*VEHICLES,*DRIVERS,*[p for p in PROPS if p not in ('Farola','Start','Garage')]]
+ICONS = [*VEHICLES,*DRIVERS,*[p for p in PROPS if p not in ('Farola','Start','Garage','Explosion','Cone')]]
 
 def decode(name):
     data = BytesIO((OUTPUT/(name+'.pkm')).read_bytes())
@@ -161,7 +161,13 @@ def portrait(name,pieces):
         mask = v[:,2]>high-.43
         f = np.mean(v[mask,:3],axis=0)
         f[2] = high-.34
-        if name in ('Donkey','Burro'):
+        if name=='Mauricio':
+            return render(pieces,16,2,focus=[0.,0.,high-.51],width=1.07)
+        if name in ('Fasu','Puchi'):
+            f=np.mean(v[v[:,2]>high-.21,:3],axis=0)
+            f[2]=high-.256
+            return render(pieces,-16 if name=='Fasu' else 16,3,focus=f,width=.555)
+        if name=='Burro':
             f[2] = high-.42
             return render(pieces,22,1,focus=f,width=.91)
         if name=='Alex':

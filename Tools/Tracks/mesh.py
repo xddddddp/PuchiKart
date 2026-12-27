@@ -9,7 +9,7 @@ GAME = HERE.parents[1]
 SRC = GAME.parent / 'Modelos(Mapas)'
 OUT = GAME / 'Content/Puchi/Tracks'
 REPORT = GAME / 'Informes'
-FILES = dict(Castle='*castle.glb',Chavoltepec='*chavoltepec*.glb',Canyon='*canyon*.glb',Rocky='*rocky*.glb',Galaxy='super-star*.zip')
+FILES = dict(Castle='*castle.glb',Chavoltepec='*chavoltepec*.glb',Canyon='*canyon*.glb',Rocky='*rocky*.glb',Misty='*misty*.glb',Galaxy='super-star*.zip')
 
 def local(n):
     if 'matrix' in n:

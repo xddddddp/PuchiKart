@@ -4,7 +4,8 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
-#include "Sim/Race.h"
+#include "Sim/Network.h"
+#include "PKPad.h"
 #include "PKGame.generated.h"
 
 class UProceduralMeshComponent;
@@ -17,6 +18,7 @@ class ACameraActor;
 class UPointLightComponent;
 class UMaterialInstanceDynamic;
 struct FPKModel;
+struct FPKStreetFX;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogPuchi, Log, All);
 
@@ -26,8 +28,8 @@ namespace PK {
     struct Pilot { const TCHAR* Id; const TCHAR* Name; int Bias; };
     struct Circuit { const TCHAR* Id; const TCHAR* Name; const TCHAR* Sky; };
     extern const Vehicle Vehicles[5];
-    extern const Pilot Pilots[13];
-    extern const Circuit Maps[5];
+    extern const Pilot Pilots[15];
+    extern const Circuit Maps[6];
     extern const TCHAR* const Items[10];
     extern const TCHAR* const Rewards[10];
     extern const TCHAR* const Stations[4];
@@ -56,12 +58,23 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
     pk::Race Race;
+    pk::Network SessionPK;
+    int LocalSlot=0;
+    UPROPERTY() TObjectPtr<APKDriver> PrimaryPK;
+    UPROPERTY() TObjectPtr<APKDriver> Partner;
+    void RaceViewPK(float Dt,APKDriver& World);
+    bool SplitPK=false;
+    int PilotTwo=1,VehicleTwo=1,PortPK=7777;
+    int OldStation=3,HistoryPK[3]={-1,-1,-1};
+    float RadioCard=0;
+    UTexture2D* GraphicPK(const FString& Key);
     EPKPage Page=EPKPage::Garage;
     int Pilot=0,Vehicle=0,Map=0,Row=0,Round=0,Station=0,Song=0;
     int Grid[8]={},Cars[8]={},Points[8]={},Wins[8]={},Last[8]={};
     int PauseRow=0,DevRow=0,DevItem=1;
     bool Cup=true,Auto=false,Dev=false,Low=false,UsePad=false,CameraCut=true;
     float Clock=0,NoticeLeft=0,ShiftWarn=0,Fps=60,MenuStick=0,RadioWait=0;
+    float IntroLeft=0,FinishAge=0;
     FString Notice,Failure;
     uint32 Seed=0;
     TArray<FVector2D> Outline;
@@ -80,6 +93,20 @@ private:
     UPROPERTY() TObjectPtr<AActor> Stage;
     UPROPERTY() TObjectPtr<UAudioComponent> Motor;
     UPROPERTY() TObjectPtr<UAudioComponent> Music;
+    UPROPERTY() TObjectPtr<UAudioComponent> FadingPK;
+    FPKPad PadsPK[2];
+    TSharedPtr<FPKStreetFX> StreetFX;
+    void WorldEventsPK();
+    void DancePK(int Id,double T);
+    void WeatherPK(const FVector& Eye,const FRotator& Aim,double Cover,APKDriver& Viewer);
+    void DisconnectPK();
+    void OpenPK(const FString& HostAddress,int Port);
+    void StartPK();
+    void RemoveSplitPK();
+    void StepPK(double Dt,const std::array<pk::Input,8>& Inputs,unsigned Mask);
+    bool OnlinePK=false;
+    float CancelPK=0;
+    int IntroTicksPK=0;
     TMap<FString,TSharedPtr<FPKModel>> Models;
     TMap<FString,UMaterialInstanceDynamic*> Mats;
     TArray<UProceduralMeshComponent*> Bodies,Heads,Tokens,Missiles,Posts,Halos;
@@ -96,6 +123,10 @@ private:
     TArray<FVector2D> Ceilings;
     TArray<double> LampS;
     UProceduralMeshComponent* Sky=nullptr;
+    double ArmPK[8]={}, NodPK[8]={};
+    TArray<UProceduralMeshComponent*> LampsPK,SpeedLinesPK,ShotRibbonsPK;
+    void PosePK(int Id,double Arm,double Nod);
+    float ItemHitTimer=0;
     float BrakeTimer=0,WindTimer=0,ContactTimer=0,CameraJolt=0;
     UTexture* Probe=nullptr;
     bool Lod[8]={};
@@ -137,10 +168,14 @@ public:
     virtual void DrawHUD() override;
 private:
     float K=1,OX=0,OY=0;
+    int ViewerPK=0;
+    UTexture2D* FacesPK[2]={};
+    void StationPK(APKDriver& D,float X,float Y);
+    void LoadingPK(APKDriver& D);
     void Rect(float X,float Y,float W,float H,FLinearColor Color);
     void Bar(float X,float Y,float X2,float Y2,float W,FLinearColor Color);
     void Disk(float X,float Y,float R,FLinearColor Color);
-    void Label(const FString& S,float X,float Y,float H,FLinearColor Color,float Align=0,bool Shadow=true);
+    void Label(const FString& S,float X,float Y,float H,FLinearColor Color,float Align=0,bool Shadow=true,float Width=0,bool Title=false);
     void Photo(UTexture2D* T,float X,float Y,float W);
     void Route(APKDriver& D,float X,float Y,float W,float H,bool Live);
     void Workshop(APKDriver& D);

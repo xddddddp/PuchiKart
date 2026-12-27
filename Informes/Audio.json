@@ -254,5 +254,21 @@
     "seconds": 213.0,
     "rate": 44100,
     "channels": 2
+  },
+  "ItemHit": {
+    "file": "sonido de golpe del chavo del 8 xd.mp3",
+    "offset": 0.454469,
+    "peak_dBFS": -4.0,
+    "seconds": 1.7,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Radio0_4": {
+    "file": "Luca Maxim - Lie to me.mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 128.801,
+    "rate": 44100,
+    "channels": 2
   }
 }

@@ -1,28 +1,30 @@
-# Análisis de los circuitos de Puchi Kart
+# Puchi Kart V4 · Seis circuitos a 150 cc
 
-Las distancias se miden sobre la línea central generada. Cada carrera tiene tres vueltas. La anchura corresponde a la banda jugable superpuesta, ajustada a las superficies del modelo. Los tiempos son estimaciones cinemáticas. No se ha ejecutado Unreal.
+Rocky Pass tiene dos vueltas y los otros cinco circuitos tienen tres. Las distancias siguen el eje tridimensional y se redondean después de calcular el recorrido completo. El ancho mide la banda jugable. Los tiempos proceden del simulador C++ sin Unreal.
 
-| Circuito | Vuelta | Carrera | Ancho mín. / medio / máx. | Rectas | Curvas | Vuelta estimada |
+| Circuito | Vuelta | Carrera | Ancho mín. / medio / máx. | Rectas | Curvas | Media por vuelta |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Castillo](Castle.png) | 2402 m | 7206 m | 9.8 / 13.0 / 14.4 m | 39 % | 13 | 1 min 12 s |
-| [Chavoltepec](Chavoltepec.png) | 1167 m | 3501 m | 13.2 / 15.0 / 25.9 m | 21 % | 9 | 37 s |
-| [Cañón](Canyon.png) | 3217 m | 9651 m | 10.4 / 10.4 / 10.4 m | 40 % | 22 | 1 min 25 s |
-| [Rocky Pass](Rocky.png) | 5955 m | 17864 m | 7.3 / 7.3 / 8.0 m | 49 % | 43 | 2 min 45 s |
-| [Órbita](Galaxy.png) | 1046 m | 3137 m | 9.2 / 12.7 / 13.2 m | 47 % | 8 | 32 s |
+| [Castillo](Castle.png) | 2402 m | 7206 m | 9.8 / 13.0 / 14.4 m | 39 % | 13 | 54,510 s |
+| [Chavoltepec](Chavoltepec.png) | 1167 m | 3501 m | 13.2 / 15.0 / 25.9 m | 21 % | 9 | 28,000 s |
+| [Cañón](Canyon.png) | 3217 m | 9651 m | 10.4 / 10.4 / 10.4 m | 40 % | 22 | 66,344 s |
+| [Rocky Pass](Rocky.png) | 5955 m | 11909 m | 10.3 / 10.3 / 10.3 m | 49 % | 43 | 129,525 s |
+| [Play Misty for Me](Misty.png) | 1514 m | 4542 m | 10.2 / 12.6 / 12.8 m | 35 % | 14 | 36,686 s |
+| [Órbita](Galaxy.png) | 1046 m | 3137 m | 9.2 / 12.7 / 13.2 m | 47 % | 8 | 26,276 s |
 
 El [desglose en ocho sectores](Sectores.csv) asigna cada triángulo del entorno PKM a la muestra 3D más cercana a su centroide. Es una medida de densidad geométrica. No mide tiempo de GPU, visibilidad ni triángulos de pilotos y accesorios. La [tabla de curvas](Curvas.csv) incluye la entrada, la salida, el radio mínimo y el sentido de cada giro.
 
 ## Prueba del simulador de carrera sin el editor
 
-El [ensayo de C++](../Tests/Sim/SimTests.cpp) con semilla 202701 se ejecutó a ritmos de entrada de 30 y 144 fotogramas por segundo. El piloto automático del puesto de control 0, con atributos de valor 5, terminó las tres vueltas en las dos ejecuciones. El tiempo no incluye la cuenta atrás. Las comprobaciones de progreso de los demás pilotos y de coherencia de resultados entre frecuencias se superaron. Estos ritmos de entrada no miden el rendimiento gráfico de una PC.
+Las [pruebas registradas](../Tests/Sim/Resultados.txt) completaron 612 carreras con ocho vehículos. El [simulador](../Tests/Sim/SimTests.cpp) integra la física a 120 Hz. En cada pista se comparó la semilla 202701 con entradas a 30 y 144 Hz y se probaron otras 100 semillas a 60 Hz. La tabla recoge la carrera de referencia del piloto 0 con la parrilla Fleet(). La media divide el tiempo de esa carrera por sus vueltas. El rendimiento gráfico en UE 5.6.1 queda pendiente de medición.
 
-| Circuito | Tres vueltas | Media por vuelta | Posición |
-| --- | ---: | ---: | ---: |
-| Castillo | 199,333 s | 66,44 s | 5 |
-| Chavoltepec | 101,792 s | 33,93 s | 6 |
-| Cañón | 241,500 s | 80,50 s | 2 |
-| Rocky Pass | 444,142 s | 148,05 s | 1 |
-| Órbita | 88,367 s | 29,46 s | 1 |
+| Circuito | Vueltas | Tiempo de carrera | Media por vuelta | Posición |
+| --- | ---: | ---: | ---: | ---: |
+| Castillo | 3 | 163,530 s | 54,510 s | 1 |
+| Chavoltepec | 3 | 84,000 s | 28,000 s | 4 |
+| Cañón | 3 | 199,033 s | 66,344 s | 3 |
+| Rocky Pass | 2 | 259,049 s | 129,525 s | 3 |
+| Play Misty for Me | 3 | 110,058 s | 36,686 s | 3 |
+| Órbita | 3 | 78,827 s | 26,276 s | 4 |
 
 ## Comprobación geométrica
 
@@ -31,20 +33,20 @@ El [ensayo de C++](../Tests/Sim/SimTests.cpp) con semilla 202701 se ejecutó a r
 | Castillo | 0.78 | 1201 | 1.992–2.000 | 54605 | 0 |
 | Chavoltepec | 0.58 | 584 | 1.997–1.998 | 46320 | 0 |
 | Cañón | 0.78 | 1609 | 1.997–1.999 | 13486 | 0 |
-| Rocky Pass | 0.67 | 2977 | 2.000–2.000 | 49381 | 0 |
+| Rocky Pass | 0.67 | 2977 | 2.000–2.000 | 48495 | 0 |
+| Play Misty for Me | 1.28 | 757 | 1.997–2.001 | 30511 | 0 |
 | Órbita | 0.98 | 523 | 1.993–2.000 | 2468 | 0 |
 
-Se verificó la malla empaquetada frente a prismas sucesivos que cubren la banda desde 0,11 hasta 3 m sobre la línea central. La calzada visible se sitúa a 0,12 m. La máscara de descarte retira elementos que invadían ese espacio, incluidos barriles y señales. La prueba estática no incluye el arco de salida, la cámara, los efectos, los pilotos ni los objetos creados durante la partida.
+Se verificó la malla empaquetada frente a prismas sucesivos que cubren la banda desde 0,11 hasta 3 m sobre la línea central. La calzada visible se sitúa a 0,12 m. La prueba estática no incluye el arco de salida, la cámara, los efectos, los pilotos ni los objetos creados durante la partida.
 
 ## Cómo leer los resultados
 
 Los intervalos indican metros desde la salida, en sentido de carrera. Se listan hasta cuatro tramos largos por categoría. En las plantas, el rosa señala radios menores de 29 m. Los números del 2 al 8 marcan comienzos de sector. El primero empieza en la línea de salida.
 
 - **Rectas y curvas.** La curvatura horizontal se calcula sobre una ventana de unos 16 m. Se considera recta una sección de radio superior a 160 m. Una curva debe durar al menos 13 m y acumular 22° de giro. Se agrupan interrupciones cortas. La dificultad sube a media con radio inferior a 48 m o giro de 75°, y a difícil con menos de 24 m o al menos 140°.
-- **Vuelta estimada.** Una vuelta lanzada usa la referencia de agarre 5 de la IA, aptitud 0,93, aceleración efectiva supuesta de 6,5 m/s² y frenado de 15,5 m/s². El límite previo al factor de aptitud es 160 km/h. No se predice el efecto de cambios de marcha, tráfico, derrapes o ítems.
-- **Derrape y adelantamiento.** Se buscan curvas de 16 a 58 m de radio con 8,4 m de ancho y 24 m de desarrollo para derrapar. En Rocky Pass se recomiendan únicamente derrapes en solitario con radio de 24 a 58 m. Para adelantar se buscan 38 m de recorrido con más de 7,25 m de ancho y radio superior a 85 m.
-- **Repetición y riesgo.** La monotonía identifica arcos de más de 95 m casi rectos. Los puntos para probar la IA incluyen pendientes superiores al 25,5 %, curvas de menos de 24 m de radio o curvas estrechas de menos de 40 m de radio. Son candidatos para pruebas, no bloqueos observados.
-- **Recogidas.** Las filas de cajas favorecen zonas de visibilidad despejada. El algoritmo mantiene los impulsores a 46 m o más de las filas y evita curvas cerradas en los 50 m siguientes. Sus ubicaciones se calculan a partir de la pista y son independientes del sorteo del ítem.
+- **Derrape y adelantamiento.** Se buscan curvas de 16 a 58 m de radio con 8,4 m de ancho y 24 m de desarrollo para derrapar. Si ninguna curva cumple estos criterios, se indican tramos para practicar en solitario de al menos 26 m con radio de 24 a 58 m. Para adelantar se buscan 38 m de recorrido con más de 7,25 m de ancho y radio superior a 85 m.
+- **Repetición y riesgo.** La monotonía identifica arcos de más de 95 m casi rectos. Los puntos para probar la IA incluyen pendientes superiores al 25,5 %, curvas de menos de 24 m de radio o curvas estrechas de menos de 40 m de radio. Estos intervalos orientan las pruebas manuales.
+- **Recogidas.** Las marcas de cajas e impulsores se leen de los archivos de objetos de cada pista. La posición longitudinal se expresa en metros desde la salida. La posición lateral de algunos impulsores puede variar entre vueltas.
 
 
 ## Castillo
@@ -68,7 +70,7 @@ El atajo se abre a la derecha en la curva de salida del túnel. Sigue las seis m
 
 ![Trayectoria por el interior y por el eje](Circuitos-Atajo.png)
 
-La [comparación geométrica](../Tools/Tracks/compare.py) mide **164,95 m por el interior frente a 171,85 m por el eje** entre los mismos puntos. El ahorro de 6,90 m depende de la trazada. El tiempo ganado también depende del tráfico, el agarre y el uso del turbo. Ambas líneas comparten una calzada continua y permiten cambiar de carril.
+La [comparación geométrica](../Tools/Tracks/compare.py) mide **164,95 m por el interior frente a 171,85 m por el eje** entre los mismos puntos. La diferencia de 6,90 m depende de la trazada. El tiempo ganado también depende del tráfico, el agarre y el uso del turbo. Ambas líneas comparten una calzada continua y permiten cambiar de carril.
 
 La nueva banda enlaza P3 con P7. Cruza unos 20 m de la entrada de P6, nivelados entre 1,6 y 2,7 m sobre el pavimento antiguo, para evitar el desnivel del puente cortado. La parte exterior del puente queda fuera del recorrido. Conviene comprobar la salida del túnel con ocho pilotos y revisar el techo desde la cámara de carrera.
 
@@ -85,7 +87,7 @@ La nueva banda enlaza P3 con P7. Cruza unos 20 m de la entrada de P6, nivelados 
 
 ## Cañón
 
-ROAD_3 es una bajada abierta. Se utilizó el tramo alto de la carretera para la primera mitad y se trazó un viaducto nuevo de regreso sobre el precipicio. Cerca del 49 % de las secciones de muestreo interceptan el asfalto original. El resto requiere la calzada procedimental. Conviene revisar los dos enlaces y la orientación al reincorporarse.
+ROAD_3 es una bajada abierta. Se utilizó el tramo alto de la carretera para la primera mitad y se trazó un viaducto nuevo de regreso sobre el precipicio. Conviene revisar los dos enlaces y la orientación al reincorporarse.
 
 ![Vista en planta de Cañón](Canyon.png)
 
@@ -100,18 +102,33 @@ ROAD_3 es una bajada abierta. Se utilizó el tramo alto de la carretera para la 
 
 ## Rocky Pass
 
-El GLB trae un atlas único. Se siguieron las aristas interiores de los dos carriles de carretera y se unieron las discontinuidades de otra textura en la recta de meta y en el puente. Se omitió la vía de escape. Es la carrera más larga y estrecha. Conviene probar los adelantamientos en las horquillas de montaña.
+Rocky Pass se corre a dos vueltas. El trazado sigue el eje de los dos carriles y omite la vía de escape. Conviene probar los adelantamientos en las horquillas de montaña y comprobar la visibilidad con lluvia.
 
 ![Vista en planta de Rocky Pass](Rocky.png)
 
 - **Curvas.** Suaves 13 · Medias 23 · Difíciles 7. Desnivel entre extremos de 153.2 m.
-- **Derrape en solitario por falta de espacio.** 454–526 m, 1004–1064 m, 1860–1944 m, 4660–4746 m.
+- **Derrape.** 1490–1566 m, 1860–1944 m, 4660–4746 m, 4946–5020 m.
 - **Adelantamiento.** 2488–2728 m, 2742–2964 m, 3740–3988 m, 5153–5419 m.
 - **Posible monotonía.** 2224–2404 m, 2504–2680 m, 3744–3982 m, 5221–5417 m.
-- **Prioridad de pruebas de IA.** 464–518 m, 1496–1560 m, 4812–4878 m, 4952–5017 m.
-- **Cajas.** 26 filas de tres, situadas en los metros 110, 354, 574, 828, 1010, 1258, 1472, 1706, 1966, 2152, 2380, 2628, 2844, 3086, 3328, 3552, 3774, 3996, 4238, 4446, 4680, 4910, 5171, 5381, 5607, 5837.
-- **Impulsores.** 8 por vuelta, en los metros 712, 1194, 1770, 2552, 3666, 4340, 5041, 5561. Hay 120 monedas.
-- **Mayor concentración de geometría.** Sector 2 con 6671 triángulos del escenario.
+- **Prioridad de pruebas de IA.** 1272–1284 m, 4824–4866 m, 4968–5010 m, 5653–5669 m.
+- **Cajas.** 41 filas de tres, situadas en los metros 66, 236, 360, 506, 630, 816, 948, 1082, 1220, 1378, 1536, 1686, 1804, 1972, 2102, 2246, 2380, 2546, 2684, 2824, 2990, 3118, 3276, 3402, 3560, 3694, 3846, 3988, 4136, 4260, 4412, 4554, 4738, 4874, 5028, 5171, 5299, 5447, 5585, 5713, 5879.
+- **Impulsores.** 8 por vuelta, en los metros 564, 1174, 1758, 2768, 3764, 4340, 5243, 5823. Hay 120 monedas.
+- **Mayor concentración de geometría.** Sector 2 con 6615 triángulos del escenario.
+
+## Play Misty for Me
+
+La vuelta enlaza la horquilla norte con el muelle exterior. El tramo final baja por el túnel bajo el agua y vuelve a la recta de meta. Conviene probar el cambio de iluminación al entrar y al salir del túnel, especialmente con dos cámaras.
+
+![Vista en planta de Play Misty for Me](Misty.png)
+
+- **Curvas.** Suaves 0 · Medias 7 · Difíciles 7. Desnivel entre extremos de 15.6 m.
+- **Derrape.** 114–294 m, 454–512 m, 770–864 m, 1218–1318 m.
+- **Adelantamiento.** 0–72 m, 668–766 m, 1062–1178 m, 1324–1418 m.
+- **Posible monotonía.** 1066–1172 m.
+- **Prioridad de pruebas de IA.** 480–496 m, 562–588 m, 640–654 m, 1094–1122 m.
+- **Cajas.** 7 filas de tres, situadas en los metros 110, 300, 530, 738, 978, 1156, 1386.
+- **Impulsores.** 2 por vuelta, en los metros 690, 1340. Hay 30 monedas.
+- **Mayor concentración de geometría.** Sector 6 con 9469 triángulos del escenario.
 
 ## Órbita
 

@@ -1,0 +1,138 @@
+"""Virtual skin for source meshes without joints. Work in glTF Y-up axes."""
+import numpy as np
+from pose import align
+from scene import unit
+
+CUSTOM=('Mauricio','Fasu','Puchi')
+VIRTUAL=('Chaves','DonRamon',*CUSTOM)
+HEIGHT={'Chaves':1.45,'DonRamon':1.87,'Mauricio':1.16,'Fasu':1.65,'Puchi':1.74}
+# Hip, spine, head, 3 joints per arm, 3 joints per leg, left first.
+PARENTS=(-1,0,1,1,3,4,1,6,7,0,9,10,0,12,13)
+def blend(x):return np.clip(x,0.,1.)
+
+def propagate(pivot,rotation,center):
+    q=np.zeros_like(pivot)
+    q[0]=center
+    for j,p in enumerate(PARENTS[1:],1):
+        q[j]=q[p]+rotation[p]@(pivot[j]-pivot[p])
+    return q
+
+def bind(s,v,n):
+    """Use individual arm, glove, head and garment groups before texture packing."""
+    name=s.name
+    height=HEIGHT[name]
+    low,high=v.min(0),v.max(0)
+    center=(low+high)*.5
+    center[1]=low[1]
+    xyz=(v-center)/(high[1]-low[1])
+    if name in ('Chaves','DonRamon'): xyz[:,2]=v[:,2]/(high[1]-low[1])
+    x,y,z=xyz.T
+    w=np.zeros((len(v),15))
+    if name in CUSTOM:
+        node=s.virtual_nodes
+    if name=='Mauricio':
+        hip,neck=.105,.31
+        offset=.10
+        arm=[(.131,.306,.083),(.202,.352,.09),(.258,.39,.096)]
+        leg=[(.077,hip,.105),(.092,.082,.105),(.113,.055,.117)]
+        head=np.isin(node,[2,3])|((node==5)&(y>.35))
+    elif name=='Fasu':
+        hip,neck=.456,.802
+        offset=-.068
+        arm=[(.088,.775,-.071),(.132,.607,-.065),(.170,.485,-.06)]
+        leg=[(.055,hip,-.068),(.065,.273,-.067),(.082,.054,-.097)]
+        head=np.isin(node,[3,4,5,6,10])
+    elif name=='Puchi':
+        hip,neck=.503,.826
+        offset=-.054
+        xyz[:,0]-=.014
+        arm=[(.098,.79,-.05),(.124,.624,-.018),(.041,.576,.043)]
+        leg=[(.047,hip,-.054),(.063,.286,-.054),(.071,.048,-.059)]
+        head=node<=6
+    else:
+        hip,neck,offset=(.315,.663,.007) if name=='Chaves' else (.475,.744,-.037)
+        arm=[(.095,neck-.044,0.),(.222,neck-.119,.011),(.298,neck-.161,.035)]
+        leg=[(.062,hip,offset),(.07,.16 if name=='Chaves' else .31,.025),(.074,.05,.01)]
+        head=blend((y-neck+.019)/.055)
+    pivots=[[0.,hip,offset],[0.,hip+(neck-hip)*.36,offset],[0.,neck,offset]]
+    for limb in (arm,leg):
+        for sign in (1,-1):
+            pivots.extend([[a*sign,b,c] for a,b,c in limb])
+    if name=='Puchi':
+        pivots[6:9]=[[-.12,.797,-.052],[-.158,.744,.054],[-.105,.822,.111]]
+    pivots=np.asarray(pivots)
+    w[:,2]=head
+    for j,side in enumerate([1,-1]):
+        a=3+3*j
+        l=9+3*j
+        if name=='Mauricio':
+            strength=(node==6)*blend((side*x-.132)/.046)
+            elbow=blend((side*x-.175)/.05)
+            wrist=blend((side*x-.237)/.044)
+            foot=(node==7)*1.
+        elif name=='Fasu':
+            cloth=(np.isin(node,[8,9]))*blend((side*x-.092)/.053)*blend((y-.453)/.044)
+            strength=np.maximum(cloth,(node==7)*(x*side>0)|(node==11)*(side<0))
+            elbow=blend((.650-y)/.081)
+            wrist=blend((.51-y)/.046)
+            wrist[node==11]=1.
+            foot=blend((hip+.030-y)/.087)
+        elif name=='Puchi':
+            sleeve=np.isin(node,[15,16,17])*(side*x>0)
+            strength=sleeve*blend((side*x-.074)/.043)+np.isin(node,[9,10] if side>0 else [7,8])
+            if side>0:
+                elbow=blend((.658-y)/.079)
+                wrist=blend((.587-y)/.040)
+            else:
+                elbow=blend((z-.02)/.067)
+                wrist=blend((y-.801)/.05)
+            foot=blend((hip+.006-y)/.063)
+        else:
+            strength=blend(np.minimum.reduce([(side*x-.085)/.055,(y-.375)/.04,(neck+.026-y)/.04]))
+            elbow=blend((side*x-.176)/.079);wrist=blend((side*x-.280)/.045)
+            foot=blend((hip+.045-y)/.062)
+        strength=np.minimum(strength,1.-w[:,2])
+        w[:,a]=strength*(1.-elbow);w[:,a+1]=strength*elbow*(1.-wrist);w[:,a+2]=strength*elbow*wrist
+        knee=blend((pivots[l+1,1]+.035-y)/.07)
+        ankle=blend((pivots[l+2,1]+.023-y)/.045)
+        if name=='Mauricio':ankle=np.ones_like(y);knee=ankle
+        amount=foot*blend((side*x+.022)/.044)*(1.-strength)
+        w[:,l]=amount*(1.-knee)
+        w[:,l+1]=amount*knee*(1.-ankle)
+        w[:,l+2]=amount*knee*ankle
+    rem=blend(1.-w.sum(1))
+    w[:,1]=rem*blend((y-hip-.017)/(.55*(neck-hip)))
+    w[:,0]=rem-w[:,1]
+    w/=w.sum(1)[:,None]
+    return xyz*height,n.copy(),pivots*height,w
+
+def seated(s,v,n):
+    xyz,nor,p,w=bind(s,v,n)
+    mat=np.tile(np.eye(3),(15,1,1))
+    for j,side in enumerate([1,-1]):
+        a=3+3*j
+        l=9+3*j
+        for k,target in [(a,[side*.28,-.76,.73]),(a+1,[-side*.16,.11,1]),
+                         (l,[side*.12,.20,1.]),(l+1,[0,-.73,.63])]:
+            mat[k]=align(p[k+1]-p[k],target)
+        mat[a+2]=mat[a+1]
+        if s.name=='Mauricio':
+            mat[a+1]=align(p[a+2]-p[a+1],[0.,-.12,1.])
+            mat[a+2]=mat[a+1]
+        if s.name=='Puchi' and j==1:
+            mat[a+2]=align([.036,.099,.018],[-side*.06,.0,1])
+    q=propagate(p,mat,np.zeros(3))
+    out=np.zeros_like(xyz)
+    normals=np.zeros_like(nor)
+    for j in range(15):
+        sel=w[:,j]>0
+        out[sel]+=w[sel,j,None]*((xyz[sel]-p[j])@mat[j].T+q[j])
+        normals[sel]+=w[sel,j,None]*(nor[sel]@mat[j].T)
+    if s.name=='Mauricio':
+        out[:,2]+=.055
+        q[:,2]+=.055
+    if s.name!='Mauricio':
+        out[:,1]=np.maximum(out[:,1],-.035)+np.minimum(out[:,1]+.035,0)*.62
+    s.virtual_seat=q
+    s.virtual_weights=w
+    return out,unit(normals)

@@ -8,15 +8,16 @@ Desde la raíz de PuchiKart, con Python 3.13, NumPy, OpenCV y Pillow, y la carpe
 
 ```powershell
 python -B Tools/Tracks/generate.py
-python -B Tools/Models/convert.py Castle Chavoltepec Canyon Rocky Galaxy Night Space Stars Farola
+python -B Tools/Models/convert.py Castle Chavoltepec Canyon Rocky Misty Galaxy Night Space Stars Farola
 python -B Tools/Tracks/probes.py
 python -B Tools/Tracks/report.py
 python -B Tools/Tracks/compare.py
+python -B Tools/manifest.py
 ```
 
 La conversión usa también los archivos originales de cielos y farola. Se respeta la jerarquía de nodos y se transforman los ejes de glTF a X, Z, Y. Los factores de escala están en `Content/Puchi/Tracks/scales.json`. Las vistas en planta emplean Segoe UI de Windows.
 
-Los puntos de control de `layout.py` corresponden a las versiones originales del circuito. Los nombres de los materiales, las primitivas, las transformaciones y las coordenadas de textura pueden cambiar en una nueva exportación. Hay que verificarlos antes de recalcular. Los archivos PNG en esta carpeta son proyecciones auxiliares de diagnóstico de las mallas. Las cinco plantas definitivas se guardan en `Informes`.
+Los puntos de control de `layout.py` corresponden a las versiones originales del circuito. Los nombres de los materiales, las primitivas, las transformaciones y las coordenadas de textura pueden cambiar en una nueva exportación. Hay que verificarlos antes de recalcular. Los archivos PNG en esta carpeta son proyecciones auxiliares de diagnóstico de las mallas. Las seis plantas definitivas se guardan en `Informes`.
 
 ## Atajo de Chavoltepec
 

@@ -1,6 +1,7 @@
 """Executed by Unreal's Python commandlet. Keep WAV/HDR sources outside Content."""
 from pathlib import Path
 import hashlib
+import json
 import math
 import random
 import struct
@@ -15,10 +16,18 @@ graph = ue.MaterialEditingLibrary
 ready = base / 'Saved' / 'PKReady.txt'
 ready.parent.mkdir(parents=True,exist_ok=True)
 cache = ready.with_name('PKImportCache.txt')
+diagnostics = ready.with_name('PKMaterials.json')
 log = ue.log
 cache_in = set(cache.read_text('utf-8').splitlines()) if cache.exists() else set()
 cache_out = []
 signature = hashlib.sha256((base/'Tools'/'import_ue.py').read_bytes()).hexdigest()
+signature += ':'+str(ue.SystemLibrary.get_engine_version()).split('-')[0]
+report = dict(version=4, signature=signature, complete=False, materials={}, probes={})
+
+def record():
+    diagnostics.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8')
+
+record()
 for folder in [generated,generated+'/Audio',generated+'/Probes',generated+'/Surface']:
     if not editor.does_directory_exist(folder):
         editor.make_directory(folder)
@@ -27,38 +36,46 @@ def save(obj):
     if not editor.save_loaded_asset(obj, only_if_is_dirty=False):
         raise RuntimeError('Could not save '+obj.get_path_name())
 
-def import_one(path, folder, required=True):
+def import_one(path, folder):
     dest=generated+'/'+folder
     name=dest+'/'+path.stem
     key=signature+' '+name+' '+hashlib.sha256(path.read_bytes()).hexdigest()
     cache_out.append(key)
+    expected={'Audio':ue.SoundWave,'Probes':ue.TextureCube,'Surface':ue.Texture2D}[folder]
     if key in cache_in and editor.does_asset_exist(name):
-        return editor.load_asset(name)
+        existing=editor.load_asset(name)
+        if isinstance(existing,expected):
+            return existing
     task=ue.AssetImportTask()
     for k,v in dict(filename=str(path),destination_path=dest,destination_name=path.stem,
                     automated=True,replace_existing=True,save=True).items():
         task.set_editor_property(k,v)
     tools.import_asset_tasks([task])
     obj=editor.load_asset(name) if editor.does_asset_exist(name) else None
-    if not obj:
-        if required: raise RuntimeError('Import failed for '+str(path))
-        ue.log_warning('No reflection texture for '+name)
-        return None
+    if not isinstance(obj,expected):
+        raise RuntimeError('Expected %s at %s, got %s. Check %s and the import log.' %
+                           (expected.__name__,name,type(obj).__name__,path))
     if folder=='Audio':
         obj.set_editor_property('looping',path.stem in ('Idle','Motor'))
         save(obj)
     return obj
 
 songs=sorted((base/'MediaSource').glob('*.wav'))
-if len(songs)!=32: raise RuntimeError('Missing WAV sources. Extract the entire ZIP first.')
+if len(songs)!=34 or not {'Radio0_4','Radio1_0','ItemHit'} <= {s.stem for s in songs}:
+    raise RuntimeError('Expected 34 WAV files from Puchi Kart V4. Extract the entire ZIP first.')
 for sound in songs:
     import_one(sound,'Audio')
 probes=[]
-for hdr in sorted((base/'MediaSource'/'Probes').glob('*.hdr')):
-    asset=import_one(hdr,'Probes',False)
-    if isinstance(asset,ue.TextureCube): probes.append(asset)
-if len(probes)!=5:
-    ue.log_warning('Expected 5 TextureCube assets. Found %d. Missing maps will use a fallback.' % len(probes))
+for circuit in ('Chavoltepec','Castle','Rocky','Canyon','Galaxy','Misty'):
+    hdr=base/'MediaSource'/'Probes'/(circuit+'.hdr')
+    if not hdr.is_file():
+        raise RuntimeError('Missing required HDR probe '+str(hdr))
+    asset=import_one(hdr,'Probes')
+    if asset.get_editor_property('srgb'):
+        raise RuntimeError('Expected linear TextureCube for '+circuit)
+    report['probes'][circuit]=asset.get_path_name()
+    probes.append(asset)
+    record()
 white=editor.load_asset('/Engine/EngineResources/WhiteSquareTexture')
 if not white: raise RuntimeError('WhiteSquareTexture not available in engine.')
 
@@ -100,7 +117,12 @@ def make(kind):
     path=generated+'/'+name
     key=signature+' '+name+' '+str(len(probes))
     cache_out.append(key)
-    if key in cache_in and editor.does_asset_exist(path): return
+    if key in cache_in and editor.does_asset_exist(path):
+        try:
+            validate(kind,editor.load_asset(path))
+            return
+        except RuntimeError as error:
+            ue.log_warning('PK_REBUILD '+name+' '+str(error))
     if editor.does_asset_exist(path):
         mat=editor.load_asset(path)
         graph.delete_all_material_expressions(mat)
@@ -108,6 +130,8 @@ def make(kind):
         mat=tools.create_asset(name,generated,ue.Material,ue.MaterialFactoryNew())
     if not mat: raise RuntimeError(path)
     mat.set_editor_property('two_sided',True)
+    mat.set_editor_property('blend_mode',ue.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property('shading_model',ue.MaterialShadingModel.MSM_DEFAULT_LIT)
     if kind=='Cutout':
         mat.set_editor_property('blend_mode',ue.BlendMode.BLEND_MASKED)
         mat.set_editor_property('opacity_mask_clip_value',0.28)
@@ -119,6 +143,7 @@ def make(kind):
         mat.set_editor_property('shading_model',ue.MaterialShadingModel.MSM_UNLIT)
     def node(what,x,y,**attrs):
         nd=graph.create_material_expression(mat,getattr(ue,'MaterialExpression'+what),x,y)
+        if not nd: raise RuntimeError(name+' cannot create '+what)
         for k,v in attrs.items(): nd.set_editor_property(k,v)
         return nd
     def wire(a,b,pin,out=''):
@@ -133,11 +158,23 @@ def make(kind):
         c=node('Multiply',x,y)
         wire(a,c,'A');wire(b,c,'B')
         return c
+    def add(a,b,x,y):
+        c=node('Add',x,y)
+        wire(a,c,'A');wire(b,c,'B')
+        return c
+    def color(r,g,b,x,y):
+        return node('Constant3Vector',x,y,constant=ue.LinearColor(r,g,b,1.))
+    def single(what,a,x,y):
+        c=node(what,x,y)
+        wire(a,c,'')
+        return c
     vertex=node('VertexColor',-1550,-180)
     st=ue.MaterialSamplerType.SAMPLERTYPE_COLOR if white.get_editor_property('srgb') else ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR
     tex=node('TextureSampleParameter2D',-1550,90,texture=white,parameter_name='Albedo',sampler_type=st)
     base_color=mul(vertex,tex,-1210,-100)
-    energy=scalar('Energy',1.,-1250,470)
+    # A live versioned parameter survives cooking and can be checked by the
+    # game even if it was opened directly, without the preparation script.
+    energy=scalar('PKV4Energy',1.,-1250,470)
     if kind=='Track':
         # Retain the original map textures and mute their color only in the shader.
         weights=node('Constant3Vector',-1250,-490,constant=ue.LinearColor(.28,.58,.14,1.))
@@ -145,8 +182,20 @@ def make(kind):
         wire(base_color,luma,'A');wire(weights,luma,'B')
         tint=node('LinearInterpolate',-740,-285)
         wire(luma,tint,'A');wire(base_color,tint,'B')
-        wire(node('Constant',-1000,-570,r=.63),tint,'Alpha')
+        wire(node('Constant',-1000,-570,r=.78),tint,'Alpha')
         base_color=tint
+    if kind=='Sky':
+        # The supplied star fields have a near-zero black point. A directional
+        # gradient leaves the stars legible while separating dark silhouettes.
+        direction=node('CameraVectorWS',-1950,-900)
+        height=node('DotProduct',-1690,-920)
+        wire(direction,height,'A');wire(color(0.,0.,1.,-1940,-770),height,'B')
+        horizon=single('Abs',height,-1430,-950)
+        horizon=mul(horizon,node('Constant',-1390,-755,r=2.7),-1190,-920)
+        horizon=single('OneMinus',single('Saturate',horizon,-990,-920),-800,-920)
+        mist=mul(horizon,color(.025,.047,.084,-830,-740),-600,-810)
+        sky=add(mist,color(.006,.013,.032,-680,-560),-440,-660)
+        base_color=add(base_color,sky,-305,-410)
     if kind=='Haze':
         hue=node('VectorParameter',-1250,-400,parameter_name='Tint',default_value=ue.LinearColor(1.,1.,1.,1.))
         base_color=mul(base_color,hue,-830,-260)
@@ -156,8 +205,9 @@ def make(kind):
         grit=node('TextureSample',-1580,-700,texture=grain,sampler_type=st_grain)
         base_color=mul(base_color,grit,-820,-130)
         wet=node('Multiply',-960,-590)
-        wire(grit,wet,'A','R');wire(node('Constant',-1220,-510,r=.51),wet,'B')
-        plug(wet,'ROUGHNESS')
+        wire(grit,wet,'A','R');wire(scalar('RoughSpread',.31,-1220,-510),wet,'B')
+        plug(add(wet,scalar('RoughFloor',.125,-1070,-375),-740,-500),'ROUGHNESS')
+        plug(node('Constant',-440,-320,r=.72),'SPECULAR')
     if kind=='Cutout':
         mask=node('Multiply',-600,760)
         wire(tex,mask,'A','A');wire(vertex,mask,'B','A')
@@ -169,7 +219,7 @@ def make(kind):
         plug(base_color,'BASE_COLOR')
         if kind!='Road':
             plug(node('Constant',-390,-270,r=.33 if kind=='Shell' else .76),'ROUGHNESS')
-        ambient=node('Constant',-950,300,r={'Shell':.37,'Track':.164,'Cutout':.24,'Road':.095}[kind])
+        ambient=node('Constant',-950,300,r={'Shell':.325,'Track':.225,'Cutout':.31,'Road':.18}[kind])
         em=mul(base_color,mul(ambient,energy,-690,310),-430,190)
         if kind in ('Shell','Cutout'):
             flash=scalar('Flash',0.,-1280,690)
@@ -178,25 +228,55 @@ def make(kind):
             bright=node('Add',-280,570)
             wire(em,bright,'A');wire(pulse,bright,'B')
             em=bright
-        if probes and kind in ('Road','Shell'):
-            try:
-                direction=node('ReflectionVectorWS',-1550,1050)
-                cube=node('TextureSampleParameterCube',-1210,1050,parameter_name='NightProbe',texture=probes[0],
-                          sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
-                wire(direction,cube,'')
-                amount=scalar('ProbeScale',.104 if kind=='Road' else .071,-950,1280)
-                sheen=mul(cube,amount,-680,1060)
-                total=node('Add',-190,340)
-                wire(em,total,'A');wire(sheen,total,'B')
-                em=total
-            except Exception as exc:
-                ue.log_warning('Using ambient lighting without cube for '+kind+' '+str(exc))
+        if kind in ('Road','Shell'):
+            direction=node('ReflectionVectorWS',-1550,1050)
+            cube=node('TextureSampleParameterCube',-1210,1050,parameter_name='NightProbe',texture=probes[0],
+                      sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+            wire(direction,cube,'')
+            amount=scalar('ProbeScale',.29 if kind=='Road' else .145,-950,1280)
+            sheen=mul(cube,amount,-680,1060)
+            em=add(em,sheen,-190,340)
         plug(em,'EMISSIVE_COLOR')
     graph.recompile_material(mat)
     save(mat)
+    validate(kind,mat)
+
+
+def validate(kind,mat):
+    """Check the saved graph in a commandlet, without relying on an open material editor."""
+    if not isinstance(mat,ue.Material):
+        raise RuntimeError('Missing material M_'+kind)
+    actual=dict(path=mat.get_path_name(),nodes=graph.get_num_material_expressions(mat),
+                scalars=sorted(map(str,graph.get_scalar_parameter_names(mat))),
+                textures=sorted(map(str,graph.get_texture_parameter_names(mat))),
+                vectors=sorted(map(str,graph.get_vector_parameter_names(mat))),
+                blend=str(mat.get_editor_property('blend_mode')))
+    report['materials'][kind]=actual
+    record()
+    expected=dict(scalars={'PKV4Energy'},textures={'Albedo'},vectors=set())
+    if kind in ('Shell','Road'):
+        expected['textures'].add('NightProbe')
+        expected['scalars'].add('ProbeScale')
+    if kind=='Road':expected['scalars'].update(('RoughFloor','RoughSpread'))
+    if kind in ('Shell','Cutout'):expected['scalars'].add('Flash')
+    if kind=='Haze':expected['vectors'].add('Tint')
+    blend={'Shadow':ue.BlendMode.BLEND_TRANSLUCENT,'Haze':ue.BlendMode.BLEND_ADDITIVE,
+           'Cutout':ue.BlendMode.BLEND_MASKED}.get(kind,ue.BlendMode.BLEND_OPAQUE)
+    if actual['nodes']<5 or mat.get_editor_property('blend_mode')!=blend:
+        raise RuntimeError('Incomplete graph or invalid blend for M_'+kind)
+    for key,names in expected.items():
+        # FName comparisons are case-insensitive. An editor session can reuse
+        # the display capitalization from an earlier asset with the same name.
+        seen={parameter.casefold() for parameter in actual[key]}
+        missing={parameter for parameter in names if parameter.casefold() not in seen}
+        if missing:
+            raise RuntimeError('Missing '+key+' in M_'+kind+': '+', '.join(sorted(missing)))
+    log('PK_MATERIAL_OK '+json.dumps(actual))
 
 for style in ('Shell','Track','Road','Glow','Sky','Cutout','Haze','Shadow'):
     make(style)
+report['complete']=True
+record()
 cache.write_text('\n'.join(cache_out),encoding='utf-8')
 ready.write_text('Puchi Kart | %d sounds | %d probes | 8 materials\n'%(len(songs),len(probes)),encoding='utf-8')
 log('PK_IMPORT_OK '+ready.read_text('utf-8'))

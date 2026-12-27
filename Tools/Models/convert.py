@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image
 from pose import pose, bend_unrigged, CHAINS
 from scene import ASSETS, DRIVERS, MAPS, OUTPUT, SKIES, VEHICLES, Scene, unit
+from virtual import CUSTOM, seated
 
 VERTEX = np.dtype([('v','<f4',8),('color','u1',4)])
 LENGTH = {'HotRod':2.65,'WildWing':2.80,'SpeedStar':2.95,'Moto':2.50,'Junior':2.60}
@@ -26,11 +27,13 @@ def axis(name):
 def regularize(s,v,n,base):
     name = s.name
     if name in DRIVERS:
-        if name in ('DonRamon','Chaves'):
+        if name in CUSTOM:
+            v,n = seated(s,v,n)
+        elif name in ('DonRamon','Chaves'):
             v,n = bend_unrigged(name,v,n)
         else:
             v = v-s.hip
-            if name in ('Donkey','Burro'):
+            if name=='Burro':
                 v[:,2] -= .24
                 v *= [.78,.656,.64]
             else:
@@ -58,7 +61,7 @@ def regularize(s,v,n,base):
         v /= np.ptp(v[:,0])/2
     elif name not in DRIVERS and name not in ('Garage','Farola','Start','Box'):
         v -= (v.max(0)+v.min(0))/2
-        v *= {'Coin':.56,'Varita':1.50,'Escoba':1.50}.get(name,.8)/max(np.ptp(v,axis=0))
+        v *= {'Coin':.56,'Varita':1.50,'Escoba':1.50,'Explosion':1.0}.get(name,.8)/max(np.ptp(v,axis=0))
     rot = axis(name)
     return v@rot.T,n@rot.T
 
@@ -126,6 +129,7 @@ def texture(scene,tex,masked,low):
             data = z.read('textures/Map__8.png' if tex==1 else 'textures/Map__11.png')
         img = Image.open(BytesIO(data)).convert('RGBA').resize(img.size,Image.Resampling.LANCZOS)
     limit = 2048 if scene.name=='Stars' else 1024 if scene.name in MAPS or scene.name in ('Garage','Start','Space') else 512
+    if scene.name=='Puchi': limit=384
     if low:
         limit = 128
     if img.mode in ('RGBA','LA','P') or 'transparency' in img.info:
@@ -230,10 +234,16 @@ def finish(name,key,pieces,low):
         f = np.vstack([np.column_stack([a,b,c]),np.column_stack([a,c,d])])
     elif name=='Start' and key[0]<0:
         v,f = cluster(v,f,.017,False)
+    elif name=='Puchi':
+        cell = np.where(v[:,2:3]>.59,.038,.061) if low else np.where(v[:,2:3]>.59,.0165,.026)
+        v,f = cluster(v,f,cell,key[0]>=0)
+    elif name=='Explosion':
+        v,f = cluster(v,f,.022,False)
     elif low and len(f)>120:
         cell = .104 if name in VEHICLES else .059
-        if name in ('Donkey','Burro'):
+        if name=='Burro':
             cell = .050
+        if name=='Mauricio':cell=.069
         v,f = cluster(v,f,cell,key[0]>=0)
     elif name in ('Diego','Pina','Pizza','Burrito') and len(f)>5000:
         cell = {'Diego':.018,'Pina':.019,'Pizza':.019,'Burrito':.024}[name]
@@ -278,6 +288,7 @@ def build(name,low=False):
     groups = defaultdict(list)
     images,lookup = [],{}
     parts = []
+    node_ids=[]
     offset = 0
     for i,m,p,attr,mat in s.pieces():
         node = s.nodes[i].get('name','')
@@ -298,6 +309,9 @@ def build(name,low=False):
         pbr = mat.get('pbrMetallicRoughness',{})
         base = pbr.get('baseColorTexture',mat.get('emissiveTexture',{}))
         factor = pbr.get('baseColorFactor',[1.,1.,1.,1.])
+        if name=='Puchi' and p.get('material')==6:
+            # Transparent lenses cannot use the opaque kart shader.
+            continue
         if name=='Night':
             factor = [1.,1.,1.,1.]
         if factor[3] < .05:
@@ -305,12 +319,17 @@ def build(name,low=False):
         key = 'TEXCOORD_'+str(base.get('texCoord',0))
         uv = s.acc(attr[key]) if key in attr else np.zeros((len(xyz),2))
         color = np.broadcast_to(np.array(factor,dtype=float),(len(xyz),4)).copy()
+        if name=='Explosion':
+            radius=np.linalg.norm((xyz-[0.,4.,24.])/[54.,43.,45.],axis=1)
+            color[:,:3]=np.column_stack([np.ones(len(xyz)),
+                                        np.clip(1.07-radius*.87,.08,.92),
+                                        np.clip(.50-radius*.55,.005,.34)])
         if 'COLOR_0' in attr:
             rgba = s.acc(attr['COLOR_0'])
             color[:,:rgba.shape[1]] *= rgba
         masked = (mat.get('alphaMode','OPAQUE') in ('BLEND','MASK') or
                   (name=='Canyon' and p.get('material') in (1,2)))
-        flags = 2 if name in SKIES or name=='Box' or max(mat.get('emissiveFactor',[0]))>.12 or mat.get('name')=='ventanas_glow' else 0
+        flags = 2 if name in SKIES or name in ('Box','Explosion') or max(mat.get('emissiveFactor',[0]))>.12 or mat.get('name')=='ventanas_glow' else 0
         texid = -1
         if 'index' in base:
             tex = base['index']
@@ -323,7 +342,9 @@ def build(name,low=False):
             if alpha and (masked or name in ('Space','Galaxy')):
                 flags |= 1
         parts.append(((texid,flags),np.column_stack([xyz,nor,uv,color]),f))
+        if name in CUSTOM:node_ids.append(np.full(len(xyz),i))
     vv = np.vstack([v for _,v,_ in parts])
+    if node_ids:s.virtual_nodes=np.concatenate(node_ids)
     vv[:,:3],vv[:,3:6] = regularize(s,vv[:,:3],vv[:,3:6],pilot_height)
     begin = 0
     for key,v,f in parts:

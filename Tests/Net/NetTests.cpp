@@ -1,0 +1,209 @@
+#include "../../Source/PuchiKart/Sim/Network.h"
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <thread>
+#include <vector>
+#ifndef PK_LOOPBACK_TEST
+#error Build this test with -DPK_LOOPBACK_TEST to bind only 127.0.0.1.
+#endif
+
+namespace {
+using namespace pk;
+void Check(bool ok,const char* detail) {
+    if (ok) return;
+    std::fprintf(stderr,"FAIL: %s\n",detail);
+    std::exit(1);
+}
+std::string Read(const std::string& path) {
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>());
+}
+int Open(Network& host) {
+    for(int port=48100;port<48200;++port) if(host.Host(port)) return port;
+    Check(false,host.Error()); return 0;
+}
+void Timeouts() {
+    Network host, guest;
+    const int port=Open(host);
+    Check(guest.Join("127.0.0.1",port),"join timeout test");
+    for(int k=0;k<5000 && guest.Count()!=2;++k) {
+        host.Poll(0,0,0);
+        guest.Poll(0,14,4);
+        std::this_thread::yield();
+    }
+    Check(host.Count()==2 && guest.Count()==2,"lobby handshake before timeout");
+    for(int n=0;n<13;++n) host.Poll(1.,0,0);
+    Check(host.Active() && host.Count()==1 && !host.Start({}),"dead lobby guest removed");
+    guest.Close();
+    Check(guest.Join("127.0.0.1",port),"join again after timeout");
+    for(int k=0;k<5000 && guest.Count()!=2;++k) {
+        host.Poll(0,0,0);
+        guest.Poll(0,14,4);
+        std::this_thread::yield();
+    }
+    Check(guest.Count()==2 && host.Start({}),"reconnected participant");
+    host.Ready();
+    for(int n=0;n<121;++n) host.Poll(1.,0,0);
+    Check(host.Count()==1 && host.Running(),"loading deadline and AI replacement");
+    Frame frame;
+    Check(host.Next(frame) && frame.mask==1,"AI mask after load timeout");
+    int backlog=1;
+    while(host.Next(frame)) ++backlog;
+    Check(backlog<=15,"bounded catch-up");
+    host.Close();
+    guest.Close();
+}
+bool Same(const Input& a,const Input& b) {
+    return a.throttle==b.throttle && a.steer==b.steer && a.brake==b.brake && a.drift==b.drift
+        && a.shiftUp==b.shiftUp && a.shiftDown==b.shiftDown && a.back==b.back && a.use==b.use
+        && a.assisted==b.assisted && a.recover==b.recover;
+}
+void Loop(int players,const std::string& folder) {
+    std::array<Network,Drivers> net;
+    Network& host=net[0];
+    const int port=Open(host);
+    Check(host.Server() && host.Slot()==0 && !host.Start({}),"host waits for peers");
+    for(int i=1;i<players;++i)
+        Check(net[i].Join("127.0.0.1",port) && !net[i].Server(),"join");
+    auto poll=[&](int n,double dt=0.) {
+        for(int j=0;j<n;++j) {
+            net[j].Poll(dt,j+6,j%5);
+            Check(net[j].Active(),net[j].Error());
+        }
+    };
+    for(int k=0;k<5000 && net[players-1].Count()!=players;++k) { poll(players); std::this_thread::yield(); }
+    Check(host.Count()==players,"lobby size");
+    for(int k=0;k<1000;++k) {
+        poll(players);
+        bool all=true;
+        for(int j=1;j<players;++j) all &= net[j].Count()==players;
+        if (all) break;
+        std::this_thread::yield();
+    }
+    Grid grid;
+    grid.seed=0x1234abcd;
+    grid.map=6;
+    Check(!host.Start(grid),"reject invalid track");
+    grid.map=0;
+    Check(host.Start(grid),"valid grid");
+    for(int i=1;i<players;++i) {
+        for(int k=0;k<5000 && !net[i].Started();++k) { poll(players); std::this_thread::yield(); }
+        Check(net[i].Started() && net[i].Slot()>0 && net[i].Count()==players,"client setup");
+        const int slot=net[i].Slot();
+        for(int j=0;j<players;++j) {
+            const Grid& g=net[j].Setup();
+            if (net[j].Started())
+                Check(g.seed==grid.seed && g.map==0 && g.pilots[slot]==i+6 && g.cars[slot]==i%5,"distributed lobby choices");
+        }
+    }
+    std::array<Race,Drivers> races;
+    const std::string route=Read(folder+"/Chavoltepec.csv"), items=Read(folder+"/Chavoltepec_items.csv");
+    for(int j=0;j<players;++j) {
+        Race& r=races[j];
+        Check(r.LoadCsv(route.c_str(),items.c_str()),"load circuit");
+        r.lapsToRun=1;
+        Check(r.Start({},net[j].Setup().seed),"seed");
+        if(j+1<players) net[j].Ready();
+    }
+    for(int k=0;k<15;++k) poll(players);
+    Check(!host.Running(),"wait at load barrier");
+    net[players-1].Ready();
+    for(int k=0;k<5000;++k) {
+        poll(players);
+        bool all=true;
+        for(int j=0;j<players;++j) all &= net[j].Running();
+        if (all) break;
+        std::this_thread::yield();
+    }
+    for(int j=0;j<players;++j) Check(net[j].Running(),"run after load barrier");
+    std::array<int,Drivers> received{};
+    std::vector<Frame> log;
+    int connected=players, lost=-1, recoveries=0;
+    bool takeover=false;
+    constexpr double interval=1./60.;
+    for(int tick=0;tick<7500;++tick) {
+        if (players==8 && tick==690) {
+            lost=net[7].Slot();
+            net[7].Close(); --connected;
+        }
+        if(!races[0].done) {
+            for(int j=0;j<connected;++j) {
+                Input in;
+                in.assisted=true;
+                in.throttle=tick>=108?1.:0.;
+                in.brake=tick==480?.22:0.;
+                in.steer=.12*std::sin(tick*.03+j);
+                in.drift=tick>260 && tick<350;
+                in.use=tick%53==0;
+                in.back=tick%2==0;
+                in.recover=tick==440 && j==1;
+                net[j].Submit(in);
+                if(in.recover) {
+                    in.recover=false;
+                    net[j].Submit(in); // a higher render frequency must retain press edges
+                }
+            }
+        }
+        for(int j=0;j<connected;++j) {
+            if (j==0 && races[0].done) continue;
+            net[j].Poll(interval,j+6,j%5);
+            Check(net[j].Active(),net[j].Error());
+            Frame f;
+            while(net[j].Next(f)) {
+                if(j==0) {
+                    log.push_back(f);
+                    if(lost>=0 && !(f.mask&(1u<<lost))) takeover=true;
+                    if(f.inputs[net[1].Slot()].recover) ++recoveries;
+                } else {
+                    Check(received[j]<int(log.size()),"host generated every frame");
+                    const Frame& expected=log[received[j]];
+                    Check(expected.mask==f.mask,"same human/AI mask");
+                    for(int k=0;k<Drivers;++k) Check(Same(f.inputs[k],expected.inputs[k]),"quantized command mismatch");
+                }
+                races[j].StepPlayers(interval,f.inputs,f.mask);
+                ++received[j];
+            }
+        }
+        if (races[0].done) {
+            bool complete=true;
+            for(int i=1;i<connected;++i) complete &= received[i]==received[0];
+            if(complete) break;
+        }
+        if (tick%10==0) std::this_thread::yield();
+    }
+    Check(races[0].done && races[0].cars[0].finished,"finish");
+    Check(recoveries==1,"recovery edge handled exactly once");
+    if(players==8) Check(takeover && host.Count()==7 && races[0].cars[lost].finished,"disconnected driver completed under AI");
+    for(int i=1;i<connected;++i) {
+        Check(received[i]==received[0] && races[i].done,"all frames drained");
+        for(int k=0;k<Drivers;++k) {
+            const Car& a=races[0].cars[k];
+            const Car& b=races[i].cars[k];
+            Check(a.place==b.place && a.finishTime==b.finishTime && a.dnf==b.dnf &&
+                a.distance==b.distance && a.lateral==b.lateral && a.coins==b.coins &&
+                a.item==b.item && a.reserve==b.reserve && a.dismounted==b.dismounted,
+                "final results mismatch");
+        }
+    }
+    std::printf("PASS TCP 127.0.0.1 %d participants: %d shared frames, %d connected, equal results.\n",
+        players,received[0],host.Count());
+    host.Close();
+    for(int k=0;k<1000 && net[1].Active();++k) { net[1].Poll(.02,7,1); std::this_thread::yield(); }
+    Check(!net[1].Active() && net[1].Error()[0],"host loss");
+}
+}
+int main(int argc,char** argv) {
+    Check(argc==2,"expected tracks folder");
+    Network n;
+    Check(!n.Host(0) && !n.Join("bad",44000) && !n.Join(nullptr,44000) && !n.Host(65536),
+        "invalid addresses and ports");
+    Timeouts();
+    std::puts("PASS invalid endpoint guard, lobby timeout, reconnect, load deadline, AI fallback and bounded catch-up.");
+    Loop(2,argv[1]);
+    Loop(8,argv[1]);
+}

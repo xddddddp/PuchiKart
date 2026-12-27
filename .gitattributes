@@ -1,6 +1,8 @@
 # Conservar los bytes de los recursos y los finales de línea originales.
 * -text
 *.pkm binary
+*.pkr binary
+*.pkd binary
 *.wav binary
 *.png binary
 *.jpg binary

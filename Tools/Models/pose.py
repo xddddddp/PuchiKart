@@ -24,7 +24,7 @@ def align(v,t):
 def pose(s):
     """Solve two-link limbs in world space, then bake using inverse bind matrices."""
     name = s.name
-    if name not in CHAINS and name not in ('Burro','Donkey'):
+    if name not in CHAINS and name!='Burro':
         return
     src = {j:mm.copy() for j,mm in s.world.items()}
     at = lambda j: s.world[j][:3,3]
@@ -69,7 +69,7 @@ def pose(s):
             affect(subtree(91),at(91),rotate_x(-32))
             affect(subtree(86),at(86),rotate_x(80))
         return
-    # The two quadrupeds use different rigs. Fold the spine upward while keeping
+    # Fold the spine of Burro upward while keeping
     # the head level. Forelegs turn toward the steering wheel, hind feet forward.
     if name=='Burro':
         s.hip = at(83).copy()
@@ -83,17 +83,6 @@ def pose(s):
             aim(j,j-1,[0,.12,1])
             aim(j-1,j-2,[0,-.42,1])
             aim(j-2,j-3,[0,-.98,.20])
-    else:
-        s.hip = at(36).copy()
-        legs = [15,16,22,23,27,28,31,32,39,40,43,44,47,48]
-        head = [8,9,10,11,19,20,21,26,35]
-        paws = [17,18,24,25,29,30,33,34,41,42,45,46,49,50]
-        affect([37,38]+head+paws,at(37),rotate_x(-62))
-        affect(head,at(35),rotate_x(56))
-        affect(paws,at(17),rotate_x(28))
-        affect(paws[2:8]+paws[-2:],at(41),rotate_x(-47))
-        affect(legs,at(15),rotate_x(-84))
-        affect(legs[2:8]+legs[-2:],at(39),rotate_x(54))
 
 def bend_unrigged(name,v,n):
     """Soft blend between hand-placed virtual bones for the two meshes without skins."""

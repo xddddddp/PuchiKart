@@ -6,7 +6,7 @@ def rolling_extreme(v,before,after,maximum=True):
     op=np.maximum if maximum else np.minimum
     return op.reduce([np.roll(v,-d) for d in range(-before,after+1)])
 
-def gates(p):
+def gates(p,row_interval=226):
     n=len(p)
     ds=distances(p[:,:3]).mean()
     total=ds*n
@@ -19,7 +19,7 @@ def gates(p):
     gradepen=rolling_extreme(grade,4,8)
     local=rolling_extreme(k,8,9)
     cost=local*22+gradepen+np.maximum(0,5-p[:,3])*.05
-    count=round(total/226)
+    count=round(total/row_interval)
     rows=[]
     for r in range(count):
         center=(r+.48)*total/count
@@ -79,4 +79,3 @@ def write_items(path,p,pickups=None):
         for kind,frac,lane in pickups:
             f.write(f'{kind},{frac:.8f},{lane:.3f}\n')
     return pickups
-

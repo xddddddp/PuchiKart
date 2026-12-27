@@ -81,7 +81,7 @@ def rocky(s):
     line.extend([(1280,149,110),(1291,175,110),(1303,201,110),(1314,226,110)])
     line.extend(path((1320,237),(469,1021)))
     return np.asarray(line),road|(s.p==1044)
-    
+
 def canyon(s):
     # El GLB es una bajada abierta. Sigue la franja ROAD_3 por las aristas que
     # enlazan triángulos consecutivos y vuelve por una cornisa sobre el precipicio.
@@ -106,7 +106,25 @@ def canyon(s):
         [-1204,473,1135]
     ])),mask
 
+# Misty: salida en la pintura de meta, horquilla norte, muelle exterior y túnel.
+MISTY=[
+(0,-11.5),(0,-52),(0,-76),(3,-84),(13,-94),(20,-105),(22,-116),(19,-128),
+(12,-137),(2,-144),(-10,-146),(-22,-144),(-32,-139),(-40,-130),(-42,-116),
+(-40,-105),(-32,-95),(-22,-85),(-19,-73),(-23,-61),(-32,-47),(-41,-34),
+(-42,-24),(-37,-15),(-26,-4),(-20,9),(-19,22),(-22,34),(-32,43),(-47,45),
+(-70,43),(-80,45),(-86,52),(-86,61),(-79,74),(-78,86),(-84,98),(-96,105),
+(-119,106),(-162,106),(-183,106),(-195,111),(-202,122),(-203,135),(-199,146),
+(-190,154),(-177,156),(-153,156),(-128,155),(-108,160),(-81,159),(-65,157),
+(-46,144),(-25,137),(-8,132),(19,126),(50,115),(66,114),(86,122),(99,120),
+(110,113),(116,104),(117,92),(113,81),(102,71),(84,66),(52,60),
+(26,55),(12,51),(3,42),(0,32),(0,14)]
+
 def controls(s):
+    if s.name=='Misty':
+        # El paso bajo el agua está diez unidades por debajo del muelle.
+        trace=np.array([(x,y,-5.3) for x,y in MISTY])
+        trace[-18:,2]=[-5,-11.9,-14.3,-15.2,-15.8,-15.8,-15.1,-14.7,-14.1,-13.6,-12.2,-10.6,-8.4,-7,-6,-5.7,-5.4,-5.3]
+        return trace,np.isin(s.p,[26,27,39])&s.horizontal
     if s.name=='Chavoltepec':
         return np.array(CHAVO),np.isin(s.p,[399,400,401,*range(405,422)])
     if s.name=='Galaxy':
@@ -117,4 +135,3 @@ def controls(s):
     if s.name=='Rocky':return rocky(s)
     if s.name=='Canyon':return canyon(s)
     raise ValueError(s.name)
-

@@ -7,10 +7,10 @@ project = Path(__file__).resolve().parents[1]
 root = project.parent
 out = project/'MediaSource'
 out.mkdir(exist_ok=True)
-ff = shutil.which("ffmpeg") or next((root/'.pktools'/'imageio_ffmpeg').glob('binaries/ffmpeg*.exe'),None)
+ff = shutil.which("ffmpeg") or next((p for folder in ('.videotools','.pktools')
+                                   for p in (root/folder/'imageio_ffmpeg').glob('binaries/ffmpeg*.exe')),None)
 if not ff:
     raise SystemExit('FFmpeg required to regenerate the WAVs.')
-sfx=sorted(next(root.glob('02-Efeitos*')).rglob('*.*'))
 sounds = {
     'Error':('1000_error',0.42),'Click':('sys_slct_cursor',0.16),'Accept':('sys_slct_decide',0.55),
     'Tick':('sys_2pr_countdown_3',0.46),'Go':('sys_2pr_countdown_0',0.8),
@@ -20,7 +20,10 @@ sounds = {
     'Lap':('sys_slct_unlock',0.9),'Finish':('sys_boost_ring_max',1.65),
     'Air':('Swoosh_transição_1.mp3',0.45)
 }
-manifest={}
+# Rebuild the two new V3 sources without re-encoding previously imported music.
+new_only='--v3-only' in sys.argv
+inventory=project/'Informes'/'Audio.json'
+manifest=json.loads(inventory.read_text(encoding='utf-8')) if new_only else {}
 def convert(src, name, music=False, limit=None, offset=None):
     rate=44100 if music else 32000
     ch=2 if music else 1
@@ -31,8 +34,14 @@ def convert(src, name, music=False, limit=None, offset=None):
     db=-18 if music else -4
     if not music:
         valid=np.flatnonzero(abs(arr[:,0])>0.008*np.max(abs(arr)))
+        if not len(valid): raise ValueError('Silent file: '+str(src))
         start=max(0,valid[0]-100)
         arr=arr[start:min(valid[-1]+320,start+round(rate*limit))].copy()
+        if name=='ItemHit':
+            # Skip the silent lead-in but keep the impact transient and its tail.
+            offset=round(float(start)/rate,6)
+            if len(arr)!=round(rate*1.7):
+                raise ValueError('ItemHit requires exactly 1.70 s of audio')
         if name in ('Motor','Idle'):
             # Crossfade a steady section to loop continuously at different RPM.
             f=min(len(arr)//8,round(0.1*rate))
@@ -53,14 +62,32 @@ def convert(src, name, music=False, limit=None, offset=None):
     assert abs(db-actual)<0.005
     manifest[name]=dict(file=src.name,offset=offset,peak_dBFS=round(actual,3),seconds=round(len(arr)/rate,3),rate=rate,channels=ch)
     print(name,manifest[name]['seconds'],flush=True)
-car=next((root/'NFSCARBON_SOUNDS').glob('*.mp3'))
-for name,offset,limit in [('Motor',35.64,1.92),('Idle',0.145,0.438),('Shift',12.45,0.38),('Brake',41.52,0.64),('Drift',42.96,1.42),('Rev',5.25,0.94)]:
-    convert(car,name,limit=limit,offset=offset)
-for name,(match,duration) in sounds.items():
-    convert(next(x for x in sfx if match.lower() in x.name.lower() and x.suffix.lower() in ['.mp3','.wav']),name,limit=duration)
-for st,folder in enumerate(['Default','Radio1','Radio2']):
+if not new_only:
+    car=next((root/'NFSCARBON_SOUNDS').glob('*.mp3'))
+    for name,offset,limit in [('Motor',35.64,1.92),('Idle',0.145,0.438),('Shift',12.45,0.38),('Brake',41.52,0.64),('Drift',42.96,1.42),('Rev',5.25,0.94)]:
+        convert(car,name,limit=limit,offset=offset)
+    sfx=sorted(next(root.glob('02-Efeitos*')).rglob('*.*'))
+    for name,(match,duration) in sounds.items():
+        convert(next(x for x in sfx if match.lower() in x.name.lower() and x.suffix.lower() in ['.mp3','.wav']),name,limit=duration)
+convert(root/'Sfxgolpe'/'sonido de golpe del chavo del 8 xd.mp3','ItemHit',limit=1.7)
+if new_only:
+    convert(root/'Radio1'/'Default'/'Luca Maxim - Lie to me.mp3','Radio0_4',True)
+for st,folder in enumerate([] if new_only else ['Default','Radio1','Radio2']):
     songs=sorted(p for p in (root/'Radio1'/folder).iterdir() if p.suffix.lower() in ['.mp3','.wav','.flac','.ogg'])
+    # The first four slots are kept stable for earlier captures of Chavoltepec.
+    if st==0:
+        lead=root/'Radio1'/folder/'Luca Maxim - Lie to me.mp3'
+        songs.remove(lead)
+        songs.append(lead)
+    if st==1:
+        lead=root/'Radio1'/folder/'BabyGirl - Yeyo - Unreleased.mp3'
+        songs.remove(lead)
+        songs.insert(0,lead)
+    if len(songs)!=(5,4,3)[st]:
+        raise ValueError('Unexpected track count in '+folder)
     for i,path in enumerate(songs):
         convert(path,f'Radio{st}_{i}',True)
+if len(manifest)!=34 or not all((out/(name+'.wav')).is_file() for name in manifest):
+    raise ValueError('Incomplete audio set. Run a complete rebuild.')
 (project/'Informes').mkdir(exist_ok=True)
 (project/'Informes'/'Audio.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')

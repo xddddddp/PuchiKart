@@ -436,44 +436,6 @@
       1.0732
     ]
   },
-  "Donkey": {
-    "source": "donkey_shrek_dreamworks_all-star_kart_racing",
-    "sizeBytes": 1007755,
-    "triangles": 19292,
-    "vertices": 11528,
-    "sections": 1,
-    "textures": 1,
-    "decodedTextureBytes": 1048576,
-    "minimumMeters": [
-      -0.5115,
-      -0.1764,
-      -0.283
-    ],
-    "maximumMeters": [
-      0.5334,
-      0.1764,
-      1.0788
-    ]
-  },
-  "Donkey_Low": {
-    "source": "donkey_shrek_dreamworks_all-star_kart_racing",
-    "sizeBytes": 108082,
-    "triangles": 1648,
-    "vertices": 1670,
-    "sections": 1,
-    "textures": 1,
-    "decodedTextureBytes": 65536,
-    "minimumMeters": [
-      -0.4944,
-      -0.1764,
-      -0.2803
-    ],
-    "maximumMeters": [
-      0.5305,
-      0.1764,
-      1.0773
-    ]
-  },
   "Florinda": {
     "source": "florinda_rig_el_chavo",
     "sizeBytes": 206693,
@@ -740,6 +702,120 @@
       1.0517
     ]
   },
+  "Mauricio": {
+    "source": "super_mario_64_toad",
+    "sizeBytes": 22870,
+    "triangles": 316,
+    "vertices": 387,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 393216,
+    "minimumMeters": [
+      -0.4686,
+      -0.4842,
+      -0.0144
+    ],
+    "maximumMeters": [
+      0.3466,
+      0.4842,
+      1.1132
+    ]
+  },
+  "Mauricio_Low": {
+    "source": "super_mario_64_toad",
+    "sizeBytes": 16966,
+    "triangles": 286,
+    "vertices": 233,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 393216,
+    "minimumMeters": [
+      -0.4686,
+      -0.4842,
+      -0.0144
+    ],
+    "maximumMeters": [
+      0.3466,
+      0.4842,
+      1.1132
+    ]
+  },
+  "Fasu": {
+    "source": "hermione_granger",
+    "sizeBytes": 347622,
+    "triangles": 3542,
+    "vertices": 2886,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 1572864,
+    "minimumMeters": [
+      -0.1897,
+      -0.3374,
+      -0.1287
+    ],
+    "maximumMeters": [
+      0.7484,
+      0.3282,
+      0.9726
+    ]
+  },
+  "Fasu_Low": {
+    "source": "hermione_granger",
+    "sizeBytes": 136291,
+    "triangles": 1395,
+    "vertices": 1029,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 393216,
+    "minimumMeters": [
+      -0.1784,
+      -0.3374,
+      -0.1281
+    ],
+    "maximumMeters": [
+      0.7466,
+      0.3282,
+      0.9726
+    ]
+  },
+  "Puchi": {
+    "source": "Puchi12",
+    "sizeBytes": 1146875,
+    "triangles": 26258,
+    "vertices": 10273,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 2359296,
+    "minimumMeters": [
+      -0.1575,
+      -0.297,
+      -0.1383
+    ],
+    "maximumMeters": [
+      0.8754,
+      0.319,
+      0.9354
+    ]
+  },
+  "Puchi_Low": {
+    "source": "Puchi12",
+    "sizeBytes": 188052,
+    "triangles": 4110,
+    "vertices": 2296,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 262144,
+    "minimumMeters": [
+      -0.1577,
+      -0.2886,
+      -0.1288
+    ],
+    "maximumMeters": [
+      0.8625,
+      0.3142,
+      0.9349
+    ]
+  },
   "Garage": {
     "source": "nfs-no-limits-garage.zip",
     "sizeBytes": 5040826,
@@ -987,6 +1063,25 @@
       0.75
     ]
   },
+  "Explosion": {
+    "source": "explosion_action_effect_part",
+    "sizeBytes": 163144,
+    "triangles": 5505,
+    "vertices": 2696,
+    "sections": 1,
+    "textures": 0,
+    "decodedTextureBytes": 0,
+    "minimumMeters": [
+      -0.3207,
+      -0.4985,
+      -0.3744
+    ],
+    "maximumMeters": [
+      0.3104,
+      0.4986,
+      0.3733
+    ]
+  },
   "Castle": {
     "source": "el_chavo_kart_mobile_castle",
     "sizeBytes": 6149111,
@@ -1049,9 +1144,9 @@
   },
   "Rocky": {
     "source": "nfs_iii_hot_pursuit_-_rocky_pass",
-    "sizeBytes": 4670089,
-    "triangles": 49381,
-    "vertices": 99099,
+    "sizeBytes": 4597537,
+    "triangles": 48495,
+    "vertices": 97379,
     "sections": 28,
     "textures": 1,
     "decodedTextureBytes": 1048576,
@@ -1065,7 +1160,27 @@
       723.1786,
       185.5428
     ],
-    "maxTrianglesInSection": 3440
+    "maxTrianglesInSection": 3391
+  },
+  "Misty": {
+    "source": "play_misty_for_me",
+    "sizeBytes": 5684758,
+    "triangles": 30511,
+    "vertices": 57934,
+    "sections": 26,
+    "textures": 17,
+    "decodedTextureBytes": 38207488,
+    "minimumMeters": [
+      -580.4962,
+      -580.8274,
+      -22.0399
+    ],
+    "maximumMeters": [
+      585.1794,
+      460.8863,
+      84.393
+    ],
+    "maxTrianglesInSection": 3876
   },
   "Galaxy": {
     "source": "super-star-kartz-ds-gallaxhars-spaceship.zip",

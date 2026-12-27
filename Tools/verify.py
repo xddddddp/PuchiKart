@@ -1,7 +1,7 @@
 """Independent checks for the source delivery. Python 3.9+, no external modules."""
 from pathlib import Path
 from array import array
-import ast, json, math, struct, wave, csv, sys
+import ast, json, math, struct, wave, csv, sys, zlib
 import zipfile
 from collections import Counter
 
@@ -9,8 +9,29 @@ P=Path(__file__).resolve().parents[1]
 M=P/'Content/Puchi/Models'
 T=P/'Content/Puchi/Tracks'
 A=P/'MediaSource'
+UI=P/'Content/Puchi/UI'
+PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi'.split()
+TRACKS=('Castle','Chavoltepec','Rocky','Canyon','Misty','Galaxy')
 def ensure(ok,what):
     if not ok: raise RuntimeError(str(what))
+def png(data,source,limit=4096):
+    ensure(data[:8]==b'\x89PNG\r\n\x1a\n' and data[12:16]==b'IHDR',source)
+    size=struct.unpack_from('>II',data,16)
+    ensure(0<min(size)<=max(size)<=limit,source)
+    off=8
+    found=False
+    while off<len(data):
+        n=struct.unpack_from('>I',data,off)[0]
+        end=off+n+8
+        ensure(end+4<=len(data),source)
+        tag=data[off+4:off+8]
+        ensure(zlib.crc32(data[off+4:end])==struct.unpack_from('>I',data,end)[0],source)
+        if tag==b'IDAT' and n:found=True
+        off=end+4
+        if tag==b'IEND':break
+    ensure(found and tag==b'IEND' and off==len(data),source)
+    return size
+
 def geometry(path):
     b=path.read_bytes()
     def u32():
@@ -21,15 +42,21 @@ def geometry(path):
     pos=0
     ensure(u32()==0x314d4b50,path)
     count=u32()
+    ensure(count<128,path)
     for _ in range(count):
         size=u32()
-        ensure(b[pos:pos+8]==b'\x89PNG\r\n\x1a\n',path)
+        png(b[pos:pos+size],path,2048)
         pos+=size
     sections=u32()
-    total=0
+    total=vertices=0
+    ensure(sections>0,path)
     for _ in range(sections):
         tex,flags,n,m=u32(),u32(),u32(),u32()
-        ensure((tex==0xffffffff or tex<count) and n>0 and m>0 and m%3==0,path)
+        ensure((tex==0xffffffff or tex<count) and 0<=flags<=3 and n>2 and m>0 and m%3==0,path)
+        ensure(pos+n*36<=len(b),path)
+        for v in struct.iter_unpack('<8f4x',memoryview(b)[pos:pos+n*36]):
+            ensure(all(map(math.isfinite,v)) and abs(sum(a*a for a in v[3:6])-1)<.005,path)
+        vertices+=n
         pos+=n*36
         ensure(pos+m*4<=len(b),path)
         indices=array('I')
@@ -39,7 +66,23 @@ def geometry(path):
         pos+=m*4
         total+=m//3
     ensure(pos==len(b),path)
-    return total
+    return total,vertices,sections
+
+def clip(path,vertices):
+    b=path.read_bytes()
+    magic,n,bones,frames,fps=struct.unpack_from('<4sIIII',b)
+    ensure((magic,n,bones,frames,fps)==(b'PKD1',vertices,15,273,24),path)
+    start=20+32*n
+    ensure(len(b)==start+frames*bones*48,path)
+    for v in struct.iter_unpack('<6f8B',memoryview(b)[20:start]):
+        ensure(all(map(math.isfinite,v[:6])) and abs(sum(a*a for a in v[3:6])-1)<.005,path)
+        ensure(max(v[6:10])<bones and sum(v[10:])==255,path)
+    for matrix in struct.iter_unpack('<12f',memoryview(b)[start:]):
+        ensure(all(map(math.isfinite,matrix)),path)
+        a,b0,c,_,d,e,f,_,g,h,i,_=matrix
+        ensure(abs(a*(e*i-f*h)-b0*(d*i-f*g)+c*(d*h-e*g)-1)<.002,path)
+    chunks=[b[pos:pos+48*bones] for pos in range(start,len(b),48*bones)]
+    ensure(len(set(chunks[1:-18]))>240 and len(set(chunks[-18:]))>=16,path)
 def rows(f):
     with f.open(encoding='utf-8-sig') as s:
         return list(csv.reader(s))
@@ -50,16 +93,28 @@ def verify():
     for f in (P/'Tools').rglob('*.py'):
         ast.parse(f.read_text('utf-8-sig'),filename=str(f))
     inventory=json.loads((P/'Tools/Models/inventory.json').read_text('utf-8'))
-    ensure(len(inventory)==57,'model count')
+    ensure(len(inventory)==63 and set(inventory)=={x.stem for x in M.glob('*.pkm')},'model count')
+    ensure(sum(k.endswith('_Low') for k in inventory)==20 and 'Explosion' in inventory,'LOD and explosion')
     for k,item in inventory.items():
         file=M/(k+'.pkm')
-        ensure(geometry(file)==item['triangles'] and file.stat().st_size==item['sizeBytes'],file)
+        ensure(geometry(file)==(item['triangles'],item['vertices'],item['sections']) and file.stat().st_size==item['sizeBytes'],file)
+    keys={n+lod for n in PILOTS for lod in ('','_Low')}
+    ensure(keys=={p.stem for p in M.glob('*.pkr')}=={p.stem for p in M.glob('*.pkd')},'driver rig count')
+    for k in keys:
+        ensure(k in inventory and (k.endswith('_Low') or k+'_Low' in keys),k)
+        data=(M/(k+'.pkr')).read_bytes()
+        magic,n,*pivots=struct.unpack_from('<4sI6f',data)
+        ensure(magic==b'PKR1' and len(data)==32+n*2 and n==inventory[k]['vertices'],k)
+        ensure(all(math.isfinite(x) for x in pivots) and max(data[32::2])>180 and max(data[33::2])>180,k)
+        clip(M/(k+'.pkd'),n)
+    print('OK: 30 PKR gestures and 30 PKD standing/dance/knockdown clips for 15 drivers')
     icons=list((M/'Icons').glob('*.png'))
-    ensure(len(icons)==28,'icon count')
+    ensure(len(icons)==30 and set(PILOTS)<={p.stem for p in icons},'icon count')
     for icon in icons:
-        ensure(icon.stem in inventory and struct.unpack_from('>II',icon.read_bytes(),16)==(192,192),icon)
-    print('OK: 57 meshes, including 18 LODs, 28 icons')
-    for k in ('Castle','Chavoltepec','Rocky','Canyon','Galaxy'):
+        ensure(icon.stem in inventory and png(icon.read_bytes(),icon)==(192,192),icon)
+    print('OK: 63 meshes, including 20 LODs, 30 icons')
+    for k in TRACKS:
+        ensure(k in inventory,k)
         hdr=A/'Probes'/(k+'.hdr')
         ensure(b'-Y 256 +X 512' in hdr.read_bytes()[:200],hdr)
         way=[list(map(float,r)) for r in rows(T/(k+'.csv'))]
@@ -74,19 +129,25 @@ def verify():
             tally[key]+=1
         ensure(len(tally)==3,k)
         print('OK:',k,len(way),'points,',dict(tally))
+    for k in ('Carbon','Serpentine','Radio1','Radio2','Radio3','Disc'):
+        asset=UI/(k+'.png')
+        ensure(asset.is_file(),asset)
+        width,height=png(asset.read_bytes(),asset)
+        print('OK:',asset.name,width,height)
     info=json.loads((P/'Informes'/'Audio.json').read_text('utf-8'))
-    ensure(len(info)==len(list(A.glob('*.wav')))==32,'sound count')
+    ensure(len(info)==len(list(A.glob('*.wav')))==34,'sound count')
     for name,item in info.items():
         with wave.open(str(A/(name+'.wav')),'rb') as w:
             ensure(w.getsampwidth()==2 and w.getnchannels()==item['channels'],name)
             ensure(w.getframerate()==item['rate'] and abs(w.getnframes()/w.getframerate()-item['seconds'])<.001,name)
+            if name=='ItemHit':ensure(w.getnchannels()==1 and w.getnframes()*10==17*w.getframerate(),name)
             if name.startswith('Radio'):
                 samples=array('h')
                 samples.frombytes(w.readframes(w.getnframes()))
                 if sys.byteorder!='little':samples.byteswap()
                 db=20*math.log10(max(-min(samples),max(samples))/32767.)
                 ensure(abs(db+18)<.01,name)
-    print('OK: 21 effects and 11 radio tracks at -18 dBFS sample peak')
+    print('OK: 22 effects and 12 radio tracks at -18 dBFS sample peak')
     table=rows(P/'Informes'/'Probabilidades.csv')
     ensure(len(table)==97,'96 item scenarios')
     for scenario in table[1:]:
@@ -97,7 +158,7 @@ def verify():
         if scenario[0]=='espera_deliberada':
             ensure(not any(odds[i] for i in (1,3,6)),scenario)
     print('OK: 96 item-weight scenarios, totals, leader limits and waiting penalties')
-    for f in ('Preparar_y_jugar.cmd','Probar_en_UE.cmd','Empaquetar.cmd','Tools/UE.ps1','Tools/import_ue.py','Source/PuchiKart/Sim/Race.cpp'):
+    for f in ('Preparar_y_jugar.cmd','Probar_en_UE.cmd','Empaquetar.cmd','Crear_partida.cmd','Local_2P.cmd','Unirse.cmd','Tools/Session.ps1','Tools/Integrity.ps1','Tools/ContentManifest.json','Tools/UE.ps1','Tools/import_ue.py','Source/PuchiKart/Sim/Race.cpp'):
         ensure((P/f).is_file(),f)
     if len(sys.argv)>1:
         with zipfile.ZipFile(sys.argv[1]) as z:

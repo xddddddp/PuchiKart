@@ -11,14 +11,15 @@ ROOT = Path(__file__).resolve().parents[3]
 OUTPUT = ROOT / 'PuchiKart' / 'Content' / 'Puchi' / 'Models'
 MAPS = {'Castle':'el_chavo_kart_mobile_castle', 'Chavoltepec':'el_chavo_kart_mobile_-_chavoltepecchapultepec',
         'Canyon':'nfs_carbon_canyon_racer','Rocky':'nfs_iii_hot_pursuit_-_rocky_pass',
-        'Galaxy':'super-star-kartz-ds-gallaxhars-spaceship.zip'}
+        'Misty':'play_misty_for_me','Galaxy':'super-star-kartz-ds-gallaxhars-spaceship.zip'}
 DRIVERS = {'DonRamon':'-_el_chavo_kart_2015__don_ramon', 'Barriga':'barriga_rig_el_chavo',
            'Chaves':'chaves', 'Chilindrina':'chilindrina_rig_mixamo_el_chavo', 'Diego':'Diego_vega_rig',
-           'Donkey':'donkey_shrek_dreamworks_all-star_kart_racing', 'Florinda':'florinda_rig_el_chavo',
+           'Florinda':'florinda_rig_el_chavo',
            'Jaimito':'jaimito_rig_mixamo_el_chavo', 'Jirafales':'jirafales_rig_el_chavo',
            'Asuka':'neon_genesis_evangelion-asuka_langley_sohryurig',
            'Alex':'super-star-kartz-alex.zip', 'Burro':'super-star-kartz-donkey.zip',
-           'Nono':'el_chavo_kart_nono_junior'}
+           'Nono':'el_chavo_kart_nono_junior', 'Mauricio':'super_mario_64_toad',
+           'Fasu':'hermione_granger','Puchi':'Puchi12'}
 VEHICLES = {'HotRod':'boom_karts_hot_rod','WildWing':'mkt_wild_wing',
             'SpeedStar':'sonic_and_sega__all-stars_racing_-_speed_star','Moto':'motorcycle-lowpoly.zip',
             'Junior':'el_chavo_kart_nono_junior'}
@@ -27,7 +28,7 @@ PROPS = {'Garage':'nfs-no-limits-garage.zip','Farola':'puchi-kart-farola-nocturn
          'Start':'puchi-kart-manta','Box':'puchi-kart-mystery-box-ps1','Coin':'3_pesos',
          'Burrito':'burrito','Burger':'cat_burger','Gorra':'don_ramon_gorra_el_chavo',
          'Pizza':'pizza_sub','Quico':'quico_gorro','Pina':'pina','Varita':'varita_magicamagical_wad-',
-         'Escoba':'escoba'}
+         'Escoba':'escoba','Explosion':'explosion_action_effect_part'}
 ASSETS = {**VEHICLES,**SKIES,**DRIVERS,**PROPS,**MAPS}
 DTYPES = {5120:'i1', 5121:'u1', 5122:'<i2', 5123:'<u2', 5125:'<u4', 5126:'<f4'}
 SIZES = {'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16,'SCALAR':1}
@@ -52,7 +53,7 @@ def transform(x,m):
 class Scene:
     def __init__(self, name):
         self.name = name
-        source = ASSETS[name]
+        source = 'dance' if name=='Dance' else ASSETS[name]
         if not source.endswith('.zip'):
             source += '.glb'
         self.path = sorted(ROOT.glob('*/'+source))[0]

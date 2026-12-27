@@ -2,7 +2,7 @@
 from mesh import Scene, FILES, OUT
 from sample import profile
 from clearance import clear
-from features import write_items
+from features import write_items,gates
 from shortcut import widen,remap_pickups
 import numpy as np
 import json
@@ -14,7 +14,7 @@ def build(names=()):
     for name in names or FILES:
         scene=Scene(name)
         p=profile(scene)
-        pickups=None
+        pickups=gates(p,145) if name=='Rocky' else None
         if name=='Chavoltepec':
             p,old,new=widen(p)
             pickups=remap_pickups(old,new,p)

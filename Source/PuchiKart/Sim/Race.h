@@ -9,10 +9,19 @@
 namespace pk {
 constexpr int Drivers = 8;
 constexpr int Laps = 3;
+constexpr int EngineClass = 150;
+constexpr double GearKmh[] = {0., 50., 90., 135., 180.};
+constexpr double LaunchWindow = 1.40; // Seconds remaining. The lower bound is exclusive at 1.
+constexpr double PineappleRadius = 3.2;
+constexpr double RouletteDuration = .85;
+constexpr double BroomDelay = .80;
+constexpr double DismountDelay = 7.;
+constexpr double RunOverDuration = 1.15;
 enum class PickupKind { Box, Pad, Coin };
 enum class Item { None, Burrito, CatBurger, Gorra, Pizza, Gorro, Pina, Varita, Escoba, Pesos };
 enum class Cue { Go, Shift, Error, Drift, Boost, Pickup, Coin, Launch, Hit, Explosion, Swap, Lap, Finish,
-                 Contact = 13, Penalty = 14 };
+                 Contact = 13, Penalty = 14, StartBoost = 15, StartStall = 16,
+                 EngineBrake = 17, Dismount = 18, RunOver = 19 };
 const char* ItemName(Item item);
 
 struct Build {
@@ -23,6 +32,7 @@ struct Build {
 struct Input {
     double throttle = 0, brake = 0, steer = 0;
     bool drift = false, shiftUp = false, shiftDown = false, use = false, back = false;
+    bool recover = false, assisted = false;
 };
 struct Pose {
     double x = 0, y = 0, z = 0, yaw = 0, pitch = 0, halfWidth = 0;
@@ -34,6 +44,15 @@ struct Car {
     int gear = 1, recommended = 1, place = 1, lap = 1, coins = 0, uses = 0;
     bool drifting = false, finished = false, reverse = false;
     Item item = Item::None;
+    Item reserve = Item::None, boostItem = Item::None;
+    int reserveUses = 0;
+    double roulette = 0, broomCooldown = 0, stall = 0, engineBrake = 0, startBoost = 0;
+    int rouletteSlot = -1; // 0 = active slot, 1 = reserve. -1 when not spinning.
+    double finishAge = 0, danceDistance = 0, danceLateral = 0, runOver = 0;
+    bool dismounted = false, dnf = false;
+    // Hop is metres above the road. Spin is a mesh-only offset in radians.
+    // The chase camera follows the road, never this transient body rotation.
+    double stick = 0, hop = 0, driftBlend = 0, hitSpin = 0, contactSide = 0;
     Build build;
     double invincible = 0, rpm = 0, slip = 0;
     double impact = 0, cast = 0, confirm = 0, swap = 0, penalty = 0, kick = 0;
@@ -78,6 +97,7 @@ public:
     std::vector<Pickup> pickups;
     std::vector<Shot> shots;
     double length = 0, countdown = 0, time = 0;
+    int lapsToRun = Laps; // Change before Start for a shorter test or sprint.
     bool done = false, autoShift = false, god = false, autopilot = false;
 
     void Clear();
@@ -88,7 +108,11 @@ public:
     bool Start(const std::array<Build, Drivers>& builds, std::uint32_t seed);
     // Pass shift/use as press edges. They survive render frames shorter than a tick.
     void Step(double dt, const Input& input);
+    // Each set bit selects a human pilot, with the same slot in the input
+    // array. Others use AI. Pass the exact same mask and inputs on each peer.
+    void StepPlayers(double dt, const std::array<Input, Drivers>& inputs, unsigned humanMask);
     Pose Sample(double distance, double lateral = 0) const;
+    // Queue up to two items. None clears both slots, for the development menu.
     void Give(int car, Item item);
     void ResetCar(int car);
     DrawContext DrawState(int car) const;
@@ -101,6 +125,13 @@ private:
         double lastPad = -1000;
         double reverseHold = 0, reclaimAfter = -1000;
         double gearHold = 0, shiftTrend = 0, spam = 0, driftDelay = 0;
+        double hopTime = 0, neutralTime = 0, reverseSteerTime = 0, driftAge = 0;
+        double spinTime = 0, spinSign = 1;
+        double gridPress = 0, aiGridPress = 0, parkDistance = 0, parkLateral = 0;
+        double crossDistance = 0, crossLateral = 0, crossSpeed = 0;
+        double previousDistance = 0;
+        bool pressedEarly = false;
+        bool driftLatch = false;
         std::array<double, Drivers> contactDelay{};
         std::array<bool, Drivers> touching{};
         double sustainedPlace = 1, stalling = 0;
@@ -113,7 +144,8 @@ private:
     std::vector<Pickup> layout_;
     std::array<Driver, Drivers> drivers_{};
     double remainder_ = 0;
-    Input pending_;
+    std::array<Input, Drivers> pending_{};
+    unsigned humanMask_ = 0, controlMask_ = 0;
     bool ready_ = false;
     int finishCount_ = 0;
     bool PrepareTrack();
@@ -123,7 +155,12 @@ private:
     double SafeSpeed(const Car& c) const;
     double Limit(const Car& c, int gear) const;
     Input Think(int i, double targetSpeed);
-    void Tick(const Input& input);
+    void Advance(double dt, const std::array<Input, Drivers>& inputs,
+        unsigned humans, unsigned controls);
+    void Countdown();
+    void Tick();
+    void Coast(int i);
+    void PostFinish();
     void Drive(int i, const Input& input, double targetSpeed);
     void Contain(int i);
     void Contacts();

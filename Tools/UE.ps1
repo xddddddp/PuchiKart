@@ -1,9 +1,10 @@
 # Puchi Kart - Windows PowerShell 5.1 / PowerShell 7
 [CmdletBinding()]
 param(
-    [ValidateSet('Play','Test','Package')]
+    [ValidateSet('Play','Test','Package','Host','Join','Local')]
     [string] $Mode = 'Play',
     [string] $EngineRoot = '',
+    [string] $SessionFlags = '',
     [switch] $DetectOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -13,6 +14,7 @@ $importer = Join-Path $PSScriptRoot 'import_ue.py'
 $marker = Join-Path $root 'Saved\PKReady.txt'
 $logs = Join-Path $root 'Saved\Logs'
 $transcribing = $false
+. (Join-Path $PSScriptRoot 'Integrity.ps1')
 
 function Get-PKEnginePaths {
     # An explicit path is authoritative. Do not silently switch installations.
@@ -59,7 +61,7 @@ function Find-PKEngine {
             if ((Split-Path -Leaf $base) -eq 'Engine') { $base = Split-Path -Parent $base }
             $versionFile = Join-Path $base 'Engine\Build\Build.version'
             $version = Get-Content -LiteralPath $versionFile -Raw -Encoding UTF8 | ConvertFrom-Json
-            if ([int]$version.MajorVersion -ne 5 -or [int]$version.MinorVersion -lt 5) { continue }
+            if ([int]$version.MajorVersion -ne 5 -or [int]$version.MinorVersion -lt 6) { continue }
             $minor = [int]$version.MinorVersion
             $build = Join-Path $base 'Engine\Build\BatchFiles\Build.bat'
             $uat = Join-Path $base 'Engine\Build\BatchFiles\RunUAT.bat'
@@ -72,6 +74,8 @@ function Find-PKEngine {
             [pscustomobject]@{
                 Path = $base
                 Minor = $minor
+                Patch = [int]$version.PatchVersion
+                Exact = ($minor -eq 6 -and [int]$version.PatchVersion -eq 1)
                 Preferred = ("5.$minor" -eq $Preferred)
                 Build = $build
                 Uat = $uat
@@ -80,16 +84,17 @@ function Find-PKEngine {
             }
         } catch { continue }
     }
-    $found | Sort-Object -Property Preferred,Minor -Descending | Select-Object -First 1
+    $found | Sort-Object -Property Exact,Preferred,Minor,Patch -Descending | Select-Object -First 1
 }
 
 try {
     $descriptor = Get-Content -LiteralPath $project -Raw -Encoding UTF8 | ConvertFrom-Json
     $ue = Find-PKEngine -Preferred $descriptor.EngineAssociation
     if (!$ue) {
-        throw 'No se encontro una instalacion completa de Unreal Engine 5.5 o posterior de la serie 5. Indica la carpeta raiz, por ejemplo Preparar_y_jugar.cmd "D:\Epic Games\UE_5.5".'
+        throw 'No se encontro una instalacion completa de Unreal Engine 5.6 o posterior de la serie 5. Indica la carpeta raiz, por ejemplo Preparar_y_jugar.cmd "D:\Epic Games\UE_5.6".'
     }
-    Write-Host ("UE 5.{0} | {1}" -f $ue.Minor,$ue.Path)
+    Write-Host ("UE 5.{0}.{1} | {2}" -f $ue.Minor,$ue.Patch,$ue.Path)
+    if (!$ue.Exact) { Write-Warning "La version de referencia es UE 5.6.1." }
     Write-Host ("Proyecto | {0}" -f $project)
     if ($DetectOnly) { exit 0 }
     if (!(Test-Path -LiteralPath $importer -PathType Leaf)) { throw "Falta $importer" }
@@ -103,6 +108,7 @@ try {
         Start-Transcript -LiteralPath $log -NoClobber | Out-Null
         $transcribing = $true
     } catch { Write-Warning "No se pudo crear la transcripcion $log" }
+    Test-PKContent -GameRoot $root
     Write-Host "[1/3] Compilar PuchiKartEditor en UE 5.$($ue.Minor)"
     $buildArgs = @('PuchiKartEditor','Win64','Development',"-Project=$project",'-WaitMutex','-NoHotReloadFromIDE')
     & $ue.Build @buildArgs
@@ -117,7 +123,7 @@ try {
     }
     $importLog = Join-Path $logs "PK-Import-$stamp.log"
     # Use explicit inner quotes for Unreal's parser, including paths with spaces.
-    $pythonArgs = '"{0}" -run=pythonscript -script="{1}" -unattended -NoSplash -NoSound -ABSLOG="{2}"' -f $project,$importer,$importLog
+    $pythonArgs = '"{0}" -run=pythonscript -AllowCommandletRendering -script="{1}" -unattended -NoSplash -NoSound -ABSLOG="{2}"' -f $project,$importer,$importLog
     $proc = Start-Process -FilePath $ue.Cmd -ArgumentList $pythonArgs -WorkingDirectory $root -WindowStyle Hidden -PassThru
     [void]$proc.Handle
     $proc.WaitForExit()
@@ -127,6 +133,7 @@ try {
         throw "No se actualizo Saved\PKReady.txt. Revisa $importLog"
     }
 
+    Test-PKImport -GameRoot $root -LogFile $importLog
     if ($Mode -eq 'Package') {
         $archive = Join-Path $root 'EntregaWin64'
         if ((Test-Path -LiteralPath $archive) -and (Get-ChildItem -LiteralPath $archive -Force | Select-Object -First 1)) {
@@ -141,10 +148,15 @@ try {
         if (!(Get-ChildItem -LiteralPath $archive -Filter 'PuchiKart.exe' -File -Recurse | Select-Object -First 1)) {
             throw "No se encontro PuchiKart.exe en $archive. Revisa $log"
         }
+        $exe = Get-ChildItem -LiteralPath $archive -Filter 'PuchiKart.exe' -File -Recurse | Sort-Object { $_.FullName.Length } | Select-Object -First 1
+        foreach ($launcher in @('Crear_partida.cmd','Unirse.cmd','Local_2P.cmd','Tools\Session.ps1','LEEME.md')) {
+            Copy-Item -LiteralPath (Join-Path $root $launcher) -Destination $exe.DirectoryName
+        }
         Write-Host "Listo. Comparte la carpeta completa de $archive"
     } else {
         $gameLog = Join-Path $logs "PK-Game-$stamp.log"
         $gameArgs = '"{0}" -game -log -windowed -ResX=1280 -ResY=720 -ABSLOG="{1}"' -f $project,$gameLog
+        if ($SessionFlags) { $gameArgs += " $SessionFlags" }
         if ($Mode -eq 'Test') {
             $gameArgs += ' -PKTest'
             Write-Host "[3/3] Piloto automatico. Cierra el juego al terminar. Registro en $gameLog"

@@ -53,7 +53,7 @@ def overlap(t,he,hw,z_low,z_high):
 def clear(s,p,verbose=False):
     # Ignorar los materiales omitidos también en el empaquetado visual.
     excluded={'Castle':[0,*range(41,53),57],'Chavoltepec':[0,8,11,27],
-              'Canyon':[0,5,*range(8,14),16,17],'Rocky':[],'Galaxy':[]}[s.name]
+              'Canyon':[0,5,*range(8,14),16,17],'Misty':[],'Rocky':[],'Galaxy':[]}[s.name]
     keep=~np.isin(s.id,excluded)
     blockers=np.zeros(len(s.t),bool)
     low=np.zeros(len(p),bool)
@@ -81,4 +81,3 @@ def clear(s,p,verbose=False):
     for i in range(-7,8):flag|=np.roll(low,i)
     zones=np.flatnonzero(np.diff(np.r_[False,flag,False])).reshape(-1,2)/len(p)
     return np.flatnonzero(blockers).tolist(),zones
-

@@ -1,38 +1,73 @@
-Puchi Kart V2 | Pruebas de simulación C++17 en Windows, sin Unreal
+Puchi Kart V4 | Pruebas del simulador C++17 en Windows sin Unreal
 
-Compilador: Zig C++ 0.13.0, -std=c++17 -fno-exceptions -fno-rtti -O2
-Desde PuchiKart con un compilador C++17 compatible:
+Compilador Zig C++ 0.13.0. Comandos desde la carpeta PuchiKart
+
   zig c++ -std=c++17 -fno-exceptions -fno-rtti -O2 Source/PuchiKart/Sim/Race.cpp Tests/Sim/SimTests.cpp -o SimTests.exe
-  .\SimTests.exe Content/Puchi/Tracks 10
+  .\SimTests.exe Content/Puchi/Tracks 100
 
-60 carreras simuladas, 60 aprobadas. Ocho vehículos y tres vueltas hasta la llegada
-del piloto 0. En cada circuito, dos ejecuciones con semilla 202701, una con entradas
-a 30 Hz y otra a 144 Hz, y diez semillas adicionales (0 a 9) a 60 Hz.
-Sin salidas del corredor de conducción ni IA inmovilizada según los controles
-de posición y progreso de SimTests.cpp. En los fotogramas evaluados de las
-60 carreras tampoco se detectaron solapamientos de carrocerías activas.
+612 carreras completadas y 612 aprobadas con ocho vehículos. En cada una de
+las seis pistas se comparó la misma semilla 202701 con entradas a 30 y 144 Hz
+y se añadieron las semillas 0 a 99 a 60 Hz. Se mantuvieron la clasificación,
+los tiempos del piloto 0 y el recuento de cajas, impactos y cambios entre las
+dos ejecuciones de referencia. La simulación se integra a 120 Hz.
 
-Semilla 202701         Tiempo simulado     Posición del piloto 0
-Castle                     199,333 s                5
-Chavoltepec                101,792 s                6
-Canyon                     241,500 s                2
-Rocky                      444,142 s                1
-Galaxy                      88,367 s                1
+Circuito          Vueltas    Tiempo del piloto 0    Puesto
+Castillo             3            163,530 s            1
+Chavoltepec          3             84,000 s            4
+Cañón                3            199,033 s            3
+Rocky Pass           2            259,049 s            3
+Órbita               3             78,827 s            4
+Play Misty for Me    3            110,058 s            3
 
-Mismo tiempo, posición y recuentos de cajas, impactos y cambios a 30 y 144 Hz.
-Pruebas unitarias aprobadas: lectura de rutas, marchas y errores, penalización
-por pulsaciones rápidas de LB/RB incluso en primera y cuarta, marcha atrás
-con bloqueo de recogidas y de vueltas repetidas al cruzar la meta, derrape,
-miniturbo, empuje por peso, rearme tras separación, barreras, nueve objetos,
-protección de 1,2 s, emisor y víctima identificados, reparto, penalización por
-esperar, secuencias de premios independientes y cambios de carril de los pads.
+La batería anterior usa los ocho vehículos de prueba de Fleet(). Los controles
+no detectaron pilotos varados ni salidas del corredor. En las muestras tomadas
+no hubo intersecciones entre rectángulos orientados de carrocerías activas
+próximas en el recorrido. Se incluye el giro por impacto y se excluyen los
+brazos, accesorios, efectos gráficos y coches tras cruzar la línea de meta.
 
-Vuelta adicional en Chavoltepec con la parrilla del vídeo y semilla 29
-Tiempo simulado 33,533 s, segundo puesto, 9 derrapes, 19 contactos del piloto.
-7 cambios (V1 tenía 19), 5 entre tercera y cuarta (V1 tenía 17).
-La primera vuelta se verificó a 120 Hz sin solapamientos de los rectángulos
-orientados de los ocho vehículos. La comprobación usa las dimensiones de la
-carrocería, sin incluir accesorios, brazos ni efectos gráficos del conductor.
+Tres carreras de una vuelta con la selección de Chavo en Hot Rod y los siete
+rivales de la parrilla del juego. Prueba con piloto automático a 120 Hz.
 
-Estas cifras son tiempos de carrera simulados. Queda pendiente compilar el
-proyecto UE5, comprobar la geometría y medir rendimiento gráfico en la PC real.
+Circuito       Semilla   Tiempo       Puesto  Cambios  Contactos  Derrapes
+Chavoltepec      29     27,814 s        3        5         3        12
+Cañón            29     69,092 s        5        7         7        21
+Cañón           195     69,153 s        7        5        13        16
+
+La última fila usa la configuración de -PKTest. Los contactos y los inicios
+de derrape se cuentan solo para el piloto 0. En esa vuelta el piloto mantuvo
+un derrape de 3,000 s, llegó a ocupar ambos huecos de objetos y después los
+vació. Activó objetos siete veces y acertó en cuatro ocasiones.
+
+Las pruebas unitarias y de sincronización cubren los siguientes casos.
+
+  - Salida al final del 2, exactamente 1,40 s antes del arranque y hasta justo
+    antes del 1. Pulsar antes atasca la salida durante 0,78 s. Se comprobó la
+    ausencia de eventos de choque y error al atascarse. El inicio tardío es
+    normal. El turbo de salida dura 0,91 s.
+  - 150 cc con referencias de 50, 90, 135 y 180 km/h. La punta varía por
+    vehículo y monedas. La reducción manual de 4.ª a 3.ª puede usar freno
+    motor sin error de cambio. Se conserva la penalización por pulsaciones
+    rápidas de las levas y el bloqueo de recogidas y vueltas repetidas al
+    retroceder.
+  - Salto de 0,30 s y 14 cm, derrape con contravolante, cancelación al mantener
+    la dirección centrada y miniturbo al soltar con suficiente carga.
+  - Choque normal, empuje por objeto de velocidad, giro de 0,46 s y recuperación
+    con 1,2 s de protección. Las plataformas de la pista mantienen el contacto
+    normal.
+  - Nueve objetos, dos huecos con orden de llegada y ruleta de 0,85 s que
+    bloquea el uso hasta el último paso. Se probó que pulsar continuamente
+    no consume cargas de escoba durante la espera de 0,80 s. La piña lanzada
+    estalla contra un rival o barrera. La que se deja atrás tiene una mecha
+    de 1,30 s. Se comprobó el centro de la explosión y el radio de 3,20 m,
+    incluido el caso de un rival al otro lado de la línea de meta.
+  - De uno a ocho jugadores en posiciones arbitrarias. Reproducción de los
+    mismos comandos a 60 y 120 Hz con igualdad de estados y eventos, entradas
+    breves, recolocación, relevo por IA y cambio asistido individual.
+  - Tiempos y posiciones de llegada estables tras cruzar la meta, siete
+    segundos de marcha automática, bajada y atropello durante el baile.
+    En multijugador se espera al último jugador, con límite de 45 s desde
+    la primera llegada humana para quienes aún no hayan completado la prueba.
+
+El ensayo de red TCP está en Tests/Net/LEEME.md. Estos tiempos corresponden
+a vueltas simuladas. Queda pendiente compilar la integración en UE 5.6.1 y
+validar cámara, geometría, sonido, mandos y rendimiento en la PC de destino.
