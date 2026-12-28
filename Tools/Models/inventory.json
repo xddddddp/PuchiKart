@@ -1044,6 +1044,44 @@
       0.9447
     ]
   },
+  "Emanem": {
+    "source": "red_mms_over_wario",
+    "sizeBytes": 555830,
+    "triangles": 12862,
+    "vertices": 7727,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.182,
+      -0.5097,
+      -0.1722
+    ],
+    "maximumMeters": [
+      0.6951,
+      0.5097,
+      0.8398
+    ]
+  },
+  "Emanem_Low": {
+    "source": "red_mms_over_wario",
+    "sizeBytes": 259240,
+    "triangles": 6992,
+    "vertices": 4331,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.182,
+      -0.5047,
+      -0.1708
+    ],
+    "maximumMeters": [
+      0.6871,
+      0.5035,
+      0.8376
+    ]
+  },
   "Garage": {
     "source": "nfs-no-limits-garage.zip",
     "sizeBytes": 5040826,

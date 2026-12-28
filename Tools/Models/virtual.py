@@ -3,10 +3,10 @@ import numpy as np
 from pose import align
 from scene import unit
 
-CUSTOM=('Mauricio','Fasu','Puchi','Jenny','Nermal','Harry','Tori')
+CUSTOM=('Mauricio','Fasu','Puchi','Jenny','Nermal','Harry','Tori','Emanem')
 VIRTUAL=('Chaves','DonRamon',*CUSTOM)
 HEIGHT={'Chaves':1.45,'DonRamon':1.87,'Mauricio':1.16,'Fasu':1.65,'Puchi':1.74,
-        'Jenny':1.61,'Nermal':1.13,'Harry':1.32,'Tori':1.68}
+        'Jenny':1.61,'Nermal':1.13,'Harry':1.32,'Tori':1.68,'Emanem':1.26}
 # Hip, spine, head, 3 joints per arm, 3 joints per leg, left first.
 PARENTS=(-1,0,1,1,3,4,1,6,7,0,9,10,0,12,13)
 def blend(x):return np.clip(x,0.,1.)
@@ -72,6 +72,12 @@ def bind(s,v,n):
         leg=[(.051,hip,.004),(.078,.279,-.009),(.106,.096,-.018)]
         # Hair, face and lashes follow the same joint even below the shoulders.
         head=np.maximum(np.isin(node,[12,14,16,32,34,36,38]),blend((y-.8)/.036))
+    elif name=='Emanem':
+        hip,neck,offset=.393,.64,-.10
+        arm=[(.267,.669,offset),(.433,.668,offset),(.605,.667,offset)]
+        leg=[(.127,hip,offset),(.132,.273,offset),(.137,.137,offset)]
+        # A single rigid shell carries both the face and the separate eyes.
+        head=np.isin(node,[3,4])
     else:
         hip,neck,offset=(.315,.663,.007) if name=='Chaves' else (.475,.744,-.037)
         arm=[(.095,neck-.044,0.),(.222,neck-.119,.011),(.298,neck-.161,.035)]
@@ -135,6 +141,13 @@ def bind(s,v,n):
             wrist=blend((side*x-.277)/.04)
             # Carry the continuous skirt along with the thighs while bending.
             foot=blend((hip+.035-y)/.075)
+        elif name=='Emanem':
+            # The export groups gloves with shoes and arms with legs.
+            limb=np.isin(node,[2,5])
+            strength=limb*(y>.55)*blend((side*x-.205)/.08)
+            elbow=blend((side*x-.395)/.075)
+            wrist=blend((side*x-.558)/.047)
+            foot=limb*(y<.55)*blend((.445-y)/.082)
         else:
             strength=blend(np.minimum.reduce([(side*x-.085)/.055,(y-.375)/.04,(neck+.026-y)/.04]))
             elbow=blend((side*x-.176)/.079);wrist=blend((side*x-.280)/.045)
@@ -145,10 +158,12 @@ def bind(s,v,n):
         ankle=blend((pivots[l+2,1]+.023-y)/.045)
         if name=='Mauricio':ankle=np.ones_like(y);knee=ankle
         amount=foot*blend((side*x+.022)/.044)*(1.-strength)
-        if name in ('Nermal','Harry'):
+        if name in ('Nermal','Harry','Emanem'):
             # Keep each toe on its own side and the whole paw below the ankle.
             amount=foot*(side*x>0)
             ankle=blend((pivots[l+2,1]+.024-y)/.034)
+            if name=='Emanem':
+                ankle[node==2]=1.
         w[:,l]=amount*(1.-knee)
         w[:,l+1]=amount*knee*(1.-ankle)
         w[:,l+2]=amount*knee*ankle
@@ -165,15 +180,24 @@ def seated(s,v,n):
         a=3+3*j
         l=9+3*j
         upper,forearm=[side*.28,-.76,.73],[-side*.16,.11,1]
+        thigh=[side*.12,.20,1.]
         if s.name=='Harry':
             # His shoulders sit well below the wheel and the paws are broad.
             upper,forearm=[side*.46,-.45,1.],[side*.08,.29,1.]
         elif s.name=='Tori':
             upper,forearm=[side*.28,-.69,.9],[-side*.1,.11,1.]
+        elif s.name=='Emanem':
+            upper,forearm=[side*.23,-.80,1.],[-side*.50,.29,1.]
+            thigh=[side*.68,.14,1.]
         for k,target in [(a,upper),(a+1,forearm),
-                         (l,[side*.12,.20,1.]),(l+1,[0,-.73,.63])]:
+                         (l,thigh),(l+1,[0,-.73,.63])]:
             mat[k]=align(p[k+1]-p[k],target)
         mat[a+2]=mat[a+1]
+        if s.name=='Emanem':
+            # Keep the broad shoes outside the bike fairing.
+            mat[l+1]=align(p[l+2]-p[l+1],[side*.48,-.83,.54])
+            mat[l+2]=align([0.,0.,1.],[side*.2,-.24,1.])
+            mat[a+2]=align([side,0.,0.],[-side*.31,-.14,1.])
         if s.name=='Mauricio':
             mat[a+1]=align(p[a+2]-p[a+1],[0.,-.12,1.])
             mat[a+2]=mat[a+1]

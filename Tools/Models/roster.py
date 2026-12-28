@@ -10,9 +10,9 @@ NAMES={'Chaves':'Chavo','DonRamon':'Don Ramón','Nono':'Ñoño','Diego':'pinneap
        'HotRod':'Hot Rod','WildWing':'Wild Wing','SpeedStar':'Speed Star',
        'Burger':'BK','Coin':'3 pesos','Gorra':'Gorra de Ramón','Quico':'Gorro de Quico',
        'Jon':'Jon Speed','MotoNew':'Vórtice','Barriga':'Edgar Vivar','Fasu':'Fasu Sanches',
-       'Pill':'Viagra','Torta':'Torta de Hígado',
+       'Pill':'Viagra','Torta':'Torta de Hígado','Emanem':'emanem',
        'Pizza':'Pizza Sub','Pina':'Piña','Box':'Barril de objetos','Explosion':'Explosión'}
-ORDER='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori'.split()
+ORDER='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori Emanem'.split()
 DIR=Path(__file__).parent
 GOLD='#F9BF61';WHITE='#EEF4F9';BLUE='#8CC7D3';LOW='#A1AEBE'
 

@@ -9,7 +9,7 @@ import struct
 import numpy as np
 from scene import OUTPUT, DRIVERS, Scene, unit
 from pose import CHAINS, pose
-from convert import regularize, HIDDEN, FWD
+from convert import regularize, HIDDEN, FWD, driver_lod_cell
 from virtual import CUSTOM
 from icons import decode
 
@@ -111,7 +111,7 @@ def transfer(name,xyz,v,w,low):
         elif not low:
             step=np.where(a[:,2:3]>.81,.0075,.018) if name=='Diego' else 1.e-6
         else:
-            step={'Burro':.050,'Mauricio':.069}.get(name,.059)
+            step=driver_lod_cell(name,a)
         return np.rint(a/step).astype(np.int64)
     keys,inv=np.unique(np.vstack([labels(xyz),labels(v)]),axis=0,return_inverse=True)
     src,dst=np.split(inv.ravel(),[len(xyz)])

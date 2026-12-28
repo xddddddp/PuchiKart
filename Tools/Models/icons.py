@@ -169,6 +169,16 @@ def portrait(name,pieces):
             return render(pieces,14,3,focus=[.02,0.,high-.306],width=.692)
         if name=='Tori':
             return render(pieces,15,3,focus=[.012,0.,high-.233],width=.496)
+        if name=='Emanem':
+            # The gloves overlap the smile from the front. Use the shell and eyes.
+            from gesture import rig
+            head = rig(name)[2][:,1] > .5
+            portrait_parts = []
+            for vertices,faces,texture,flags in pieces:
+                keep = head[faces].all(axis=1)
+                portrait_parts.append((vertices,faces[keep],texture,flags))
+                head = head[len(vertices):]
+            return render(portrait_parts,13,2,focus=[.025,0.,high-.408],width=.90)
         if name=='Jenny':
             return render(pieces,16,3,focus=[.02,0.,high-.288],width=.63)
         if name in ('Fasu','Puchi'):

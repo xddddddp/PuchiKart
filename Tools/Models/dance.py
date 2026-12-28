@@ -213,7 +213,7 @@ def reaction():
     return np.stack(keys)
 
 def matrices(name,p):
-    if name in ('Harry','Tori'):
+    if name in ('Harry','Tori','Emanem'):
         return nermal_clip(p)
     rest,dance,travel=dance_source()
     correction=np.tile(np.eye(3),(N,1,1))

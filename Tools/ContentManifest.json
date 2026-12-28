@@ -277,6 +277,36 @@
       "sha256": "6c2436d04b50897f3e56c3d9587bdc05f316ab85c153897c3ab9e2ccd223648c"
     },
     {
+      "name": "Content/Puchi/Models/Emanem.pkd",
+      "bytes": 443844,
+      "sha256": "bb320d15cb4494454bf708f0e9ebe7f08e97b34a7b47f9fd5ca0efa5b4f6db35"
+    },
+    {
+      "name": "Content/Puchi/Models/Emanem.pkm",
+      "bytes": 555830,
+      "sha256": "b45cb06d95b322dd4197c14e3b1cfe4c27982df4ad7841f10ed3881d4833f6d2"
+    },
+    {
+      "name": "Content/Puchi/Models/Emanem.pkr",
+      "bytes": 15486,
+      "sha256": "fa55528c73a1a8449e0878e941bcb95c7c9d982940f2945bc8c5d05acfffc33d"
+    },
+    {
+      "name": "Content/Puchi/Models/Emanem_Low.pkd",
+      "bytes": 335172,
+      "sha256": "ea3899651b752b25a5499f816a559fb2817d2cf2a4ccdf24c611c9824af435bc"
+    },
+    {
+      "name": "Content/Puchi/Models/Emanem_Low.pkm",
+      "bytes": 259240,
+      "sha256": "1029feece7984bb1f82c3a7fcddb2e300ac7300c4f62e9d82d969c308d90dbe5"
+    },
+    {
+      "name": "Content/Puchi/Models/Emanem_Low.pkr",
+      "bytes": 8694,
+      "sha256": "68a8ecfe0714d13404e1cd17fe4f1a8c68339ed72d2b4d77d6e05a563bbef536"
+    },
+    {
       "name": "Content/Puchi/Models/Escoba.pkm",
       "bytes": 224993,
       "sha256": "0fa26dae6f4818d123e239a09ddba8698595d58e48edca51099434024f9a0342"
@@ -465,6 +495,11 @@
       "name": "Content/Puchi/Models/Icons/DonRamon.png",
       "bytes": 28325,
       "sha256": "1a1dbb06bb1d286b1b28448f55cda349bb820aaccd1f7ca26e2183c06c4cc69c"
+    },
+    {
+      "name": "Content/Puchi/Models/Icons/Emanem.png",
+      "bytes": 35683,
+      "sha256": "1eaf80705a1b94e69338961a7bd79a9143eeb8d501fa6ceb326f3fe8a5d26ca1"
     },
     {
       "name": "Content/Puchi/Models/Icons/Escoba.png",

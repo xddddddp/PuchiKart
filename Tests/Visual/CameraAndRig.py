@@ -272,7 +272,7 @@ def check_results(key):
 
 if __name__ == '__main__':
     check_framing()
-    assert len(DRIVERS) == 19 and {'Harry', 'Tori'}.issubset(DRIVERS) and len(VEHICLES)==7
+    assert len(DRIVERS) == 20 and {'Harry', 'Tori', 'Emanem'}.issubset(DRIVERS) and len(VEHICLES)==7
     for driver in DRIVERS:
         for key in (driver, driver+'_Low'):
             check_driver(key)

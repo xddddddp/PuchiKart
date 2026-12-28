@@ -20,7 +20,7 @@ zig c++ -std=c++17 -O2 -fno-exceptions -fno-rtti -DPK_LOOPBACK_TEST Source/Puchi
 | Pantalla de espera | El inicio esperó a que cargara el último participante. Una conexión inactiva se retiró de la sala y pudo volver a entrar antes del inicio. |
 | Fallos | Pasaron los controles de dirección y puerto, el vencimiento del tiempo de carga, la sustitución por IA, el límite de pasos acumulados y la salida del anfitrión. |
 
-Los resultados de la tabla corresponden a V5. El ensayo actual usa el protocolo V6 y selecciona a Tori como anfitriona y a Harry como primer invitado. Comprueba los límites de mapa, piloto y vehículo y aplica los modificadores de cada piloto a una base de prueba común. Todos los participantes deben usar V6 para jugar con el elenco de 19 pilotos.
+Los resultados de la tabla corresponden a V5. El ensayo actual usa el protocolo V7 y selecciona a emanem como anfitrión y a Tori como primera invitada. Comprueba los límites de mapa, piloto y vehículo y aplica los modificadores de cada piloto a una base de prueba común. Todos los participantes deben usar V7 para jugar con el elenco de 20 pilotos.
 
 Cada cliente comparó la máscara y todas las entradas de todos los pasos con las del anfitrión. Al terminar coincidieron posición, tiempo, distancia, desplazamiento lateral, monedas, inventario y estado de los pilotos. El número total de pasos puede variar entre ensayos según el instante en que se reciben los comandos. La igualdad se exige entre todos los participantes de una misma partida.
 

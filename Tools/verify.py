@@ -10,7 +10,7 @@ M=P/'Content/Puchi/Models'
 T=P/'Content/Puchi/Tracks'
 A=P/'MediaSource'
 UI=P/'Content/Puchi/UI'
-PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori'.split()
+PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori Emanem'.split()
 TRACKS=('Castle','Chavoltepec','Rocky','Canyon','Misty','Galaxy','Meteoro')
 def ensure(ok,what):
     if not ok: raise RuntimeError(str(what))

@@ -73,6 +73,13 @@ def regularize(s,v,n,base):
     rot = axis(name)
     return v@rot.T,n@rot.T
 
+def driver_lod_cell(name,xyz):
+    if name=='Emanem':
+        # The eyelids are only a few millimetres in front of the eyes.
+        front=(xyz[:,2:3]>.15)&(xyz[:,0:1]>.12)&(xyz[:,0:1]<.35)
+        return np.where(front,.009,.045)
+    return {'Burro':.050,'Mauricio':.069}.get(name,.059)
+
 def cluster(v,f,cell,uv):
     """Decimate dense props by clustering vertices. Keep UV seams apart."""
     key = np.rint(v[:,:3]/cell).astype(np.int32)
@@ -269,10 +276,7 @@ def finish(name,key,pieces,low):
     elif name=='Explosion':
         v,f = cluster(v,f,.022,False)
     elif low and len(f)>120:
-        cell = .104 if name in VEHICLES else .059
-        if name=='Burro':
-            cell = .050
-        if name=='Mauricio':cell=.069
+        cell = .104 if name in VEHICLES else driver_lod_cell(name,v[:,:3])
         v,f = cluster(v,f,cell,key[0]>=0)
     elif name in ('Diego','Pina','Pizza','Burrito','Torta','MotoNew') and len(f)>5000:
         cell = {'Diego':.018,'Pina':.019,'Pizza':.019,'Burrito':.024,'Torta':.018,'MotoNew':.026}[name]

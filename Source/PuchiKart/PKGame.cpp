@@ -38,7 +38,8 @@ const Pilot Pilots[]={
     {TEXT("Alex"),TEXT("Alex"),3},{TEXT("Burro"),TEXT("Burro"),0},
     {TEXT("Mauricio"),TEXT("Mauricio"),0},{TEXT("Fasu"),TEXT("Fasu Sanches"),4},{TEXT("Puchi"),TEXT("puchi"),3},
     {TEXT("Jenny"),TEXT("Jenny"),5},{TEXT("Nermal"),TEXT("Nermal"),1},
-    {TEXT("Harry"),TEXT("Harry"),1},{TEXT("Tori"),TEXT("Tori"),5}
+    {TEXT("Harry"),TEXT("Harry"),1},{TEXT("Tori"),TEXT("Tori"),5},
+    {TEXT("Emanem"),TEXT("emanem"),3}
 };
 const Circuit Maps[]={
     {TEXT("Chavoltepec"),TEXT("Chavoltepec"),TEXT("Night")},

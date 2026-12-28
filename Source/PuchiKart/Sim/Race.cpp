@@ -96,7 +96,8 @@ Build TuneBuild(Build base, int pilot, int vehicle) {
         {  .6, .6,-.3, .6,-.2, .8}, // Jenny
         { 1.4,1.1,-.5,1.3, .7,1.4}, // Nermal
         { -.3, .8, .6, .7,-.2, .1}, // Harry
-        {  .9,-.3,-.6, .4, .1,1.2}  // Tori
+        {  .9,-.3,-.6, .4, .1,1.2}, // Tori
+        {  .3,-.2, .9,1.1, .2,-.4}  // emanem
     };
     if (pilot<0 || pilot>=PilotCount || vehicle<0 || vehicle>=VehicleCount) return base;
     double* values[]={&base.acceleration,&base.speed,&base.weight,&base.grip,&base.invincibility,&base.miniTurbo};
