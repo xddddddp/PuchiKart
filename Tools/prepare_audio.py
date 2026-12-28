@@ -21,9 +21,9 @@ sounds = {
     'Air':('Swoosh_transição_1.mp3',0.45)
 }
 # Rebuild the two new V3 sources without re-encoding previously imported music.
-new_only='--v3-only' in sys.argv
+new_only='--v3-only' in sys.argv or '--v6-only' in sys.argv
 inventory=project/'Informes'/'Audio.json'
-manifest=json.loads(inventory.read_text(encoding='utf-8')) if new_only else {}
+manifest=json.loads(inventory.read_text(encoding='utf-8')) if inventory.exists() else {}
 def convert(src, name, music=False, limit=None, offset=None):
     rate=44100 if music else 32000
     ch=2 if music else 1
@@ -31,7 +31,7 @@ def convert(src, name, music=False, limit=None, offset=None):
     if offset is not None:
         cmd[5:5]=['-ss',str(offset),'-t',str(limit)]
     arr=np.frombuffer(subprocess.check_output(cmd),dtype='<f4').reshape(-1,ch)
-    db=-18 if music else -4
+    db=-18 if music else (-12 if name.startswith('Ident') else -4)
     if not music:
         valid=np.flatnonzero(abs(arr[:,0])>0.008*np.max(abs(arr)))
         if not len(valid): raise ValueError('Silent file: '+str(src))
@@ -69,25 +69,25 @@ if not new_only:
     sfx=sorted(next(root.glob('02-Efeitos*')).rglob('*.*'))
     for name,(match,duration) in sounds.items():
         convert(next(x for x in sfx if match.lower() in x.name.lower() and x.suffix.lower() in ['.mp3','.wav']),name,limit=duration)
-convert(root/'Sfxgolpe'/'sonido de golpe del chavo del 8 xd.mp3','ItemHit',limit=1.7)
-if new_only:
+if '--v6-only' not in sys.argv:
+    convert(root/'Sfxgolpe'/'sonido de golpe del chavo del 8 xd.mp3','ItemHit',limit=1.7)
+if '--v3-only' in sys.argv:
     convert(root/'Radio1'/'Default'/'Luca Maxim - Lie to me.mp3','Radio0_4',True)
-for st,folder in enumerate([] if new_only else ['Default','Radio1','Radio2']):
-    songs=sorted(p for p in (root/'Radio1'/folder).iterdir() if p.suffix.lower() in ['.mp3','.wav','.flac','.ogg'])
-    # The first four slots are kept stable for earlier captures of Chavoltepec.
-    if st==0:
-        lead=root/'Radio1'/folder/'Luca Maxim - Lie to me.mp3'
-        songs.remove(lead)
-        songs.append(lead)
-    if st==1:
-        lead=root/'Radio1'/folder/'BabyGirl - Yeyo - Unreleased.mp3'
-        songs.remove(lead)
-        songs.insert(0,lead)
-    if len(songs)!=(5,4,3)[st]:
-        raise ValueError('Unexpected track count in '+folder)
-    for i,path in enumerate(songs):
-        convert(path,f'Radio{st}_{i}',True)
-if len(manifest)!=34 or not all((out/(name+'.wav')).is_file() for name in manifest):
-    raise ValueError('Incomplete audio set. Run a complete rebuild.')
+for st,folder in enumerate(['Default','Radio1','Radio2']):
+    # Stable IDs from Audio.json preserve radio keys across releases.
+    directory=root/'Radio1'/folder
+    keys=[f'Radio{st}_{n}' for n in range((6,5,4)[st])]
+    sources=sorted(p for p in directory.iterdir() if p.suffix.lower() in ('.mp3','.wav','.flac','.ogg'))
+    assigned={manifest[key]['file'] for key in keys if key in manifest}
+    new=iter(p for p in sources if p.name not in assigned)
+    for key in keys:
+        src=directory/manifest[key]['file'] if key in manifest else next(new)
+        if not new_only or key not in manifest or not (out/(key+'.wav')).exists():
+            convert(src,key,True)
+    if len(sources)!=len(keys):raise ValueError('Unexpected track count in '+folder)
+    ident=('supremafm','invasorafm','gordilcarfm')[st]
+    convert(root/'Radio1'/'Anunciantes'/(ident+'.mp3'),f'Ident{st}',limit=30.)
+if len(manifest)!=42 or not all((out/(name+'.wav')).is_file() for name in manifest):
+    raise ValueError('Incomplete audio set. Run weather_audio.py for rain and proximity alerts.')
 (project/'Informes').mkdir(exist_ok=True)
 (project/'Informes'/'Audio.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')

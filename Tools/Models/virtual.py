@@ -3,10 +3,10 @@ import numpy as np
 from pose import align
 from scene import unit
 
-CUSTOM=('Mauricio','Fasu','Puchi','Jenny','Nermal','Harry','Tori','Emanem')
+CUSTOM=('Mauricio','Fasu','Puchi','Jenny','Nermal','Harry','Tori','Emanem','Sahur')
 VIRTUAL=('Chaves','DonRamon',*CUSTOM)
 HEIGHT={'Chaves':1.45,'DonRamon':1.87,'Mauricio':1.16,'Fasu':1.65,'Puchi':1.74,
-        'Jenny':1.61,'Nermal':1.13,'Harry':1.32,'Tori':1.68,'Emanem':1.26}
+        'Jenny':1.61,'Nermal':1.13,'Harry':1.32,'Tori':1.68,'Emanem':1.26,'Sahur':1.46}
 # Hip, spine, head, 3 joints per arm, 3 joints per leg, left first.
 PARENTS=(-1,0,1,1,3,4,1,6,7,0,9,10,0,12,13)
 def blend(x):return np.clip(x,0.,1.)
@@ -27,6 +27,19 @@ def bind(s,v,n):
     center[1]=low[1]
     xyz=(v-center)/(high[1]-low[1])
     if name in ('Chaves','DonRamon'): xyz[:,2]=v[:,2]/(high[1]-low[1])
+    if name=='Sahur':
+        # The prop shares its vertices with the hand. Compress the protruding
+        # handle and bat around the fist, so neither clips the wheel or tires.
+        a,b,c=v.T
+        # The left foot also extends below the bat, separated by a clear gap.
+        bat=(a< -1.78)&(b<4.68)&((a< -2.85)|(b>1.))
+        handle=(a< -1.)&(b>5)&(b<7.)&(c< -1.85)&((a< -1.24)|(c< -2.2))
+        xyz=(v-[.02,0.,-.71])/(high[1]-low[1])
+        # Pin each end to the center of its connection to the fist.
+        tip=np.array([-.16,.333,.035])
+        grip=np.array([-.125,.40,-.066])
+        xyz[bat]=tip+(xyz[bat]-tip)*.23
+        xyz[handle]=grip+(xyz[handle]-grip)*.18
     x,y,z=xyz.T
     w=np.zeros((len(v),15))
     if name in CUSTOM:
@@ -50,6 +63,11 @@ def bind(s,v,n):
         arm=[(.098,.79,-.05),(.124,.624,-.018),(.041,.576,.043)]
         leg=[(.047,hip,-.054),(.063,.286,-.054),(.071,.048,-.059)]
         head=node<=6
+    elif name=='Sahur':
+        hip,neck,offset=.381,.676,0.
+        arm=[(.116,.653,-.021),(.151,.539,-.027),(.163,.413,.031)]
+        leg=[(.065,hip,0.),(.069,.24,.015),(.071,.057,-.023)]
+        head=blend((y-.638)/.052)
     elif name=='Jenny':
         hip,neck,offset=.46,.752,-.013
         arm=[(.092,.708,-.029),(.184,.606,-.031),(.256,.53,.028)]
@@ -116,6 +134,18 @@ def bind(s,v,n):
                 elbow=blend((z-.02)/.067)
                 wrist=blend((y-.801)/.05)
             foot=blend((hip+.006-y)/.063)
+        elif name=='Sahur':
+            strength=blend((side*x-.105)/.023)*blend((.688-y)/.038)*blend((y-.272)/.033)
+            elbow=blend((.570-y)/.058)
+            wrist=blend((.444-y)/.05)
+            if side<0:
+                strength=np.maximum(strength,blend((-x-.098)/.014)*blend((.422-y)/.032)*blend((y-.292)/.044))
+                grip_ring=blend((-x-.092)/.014)*blend((-z-.029)/.026)*blend((.46-y)/.039)
+                strength=np.maximum(strength,grip_ring)
+                wrist=np.maximum(wrist,grip_ring)
+                strength[bat|handle]=1.
+                wrist[bat|handle]=1.
+            foot=blend((hip-.004-y)/.035)
         elif name=='Jenny':
             strength=blend((side*x-.079)/.048)*blend((y-.404)/.05)*blend((.736-y)/.043)
             elbow=blend((side*x-.163)/.045)
@@ -171,6 +201,46 @@ def bind(s,v,n):
     w[:,1]=rem*blend((y-hip-.017)/(.55*(neck-hip)))
     w[:,0]=rem-w[:,1]
     w/=w.sum(1)[:,None]
+    if name=='Sahur':
+        # The single organic mesh merges the shoulders, fists and prop. Diffuse
+        # across UV seams so those shared edges never tear in a strong gesture.
+        face=s.acc(next(iter(s.pieces()))[2]['indices']).reshape(-1,3)
+        unique,index=np.unique(v.round(4),axis=0,return_inverse=True)
+        index=index.ravel()
+        src=index[face].ravel()
+        dst=index[np.roll(face,1,axis=1)].ravel()
+        counts=np.bincount(src,minlength=len(unique))
+        weights=np.empty((len(unique),15))
+        weights[index]=w
+        for _ in range(8):
+            average=np.stack([np.bincount(src,weights[dst,k],minlength=len(unique)) for k in range(15)],axis=1)
+            weights=(weights*2+average)/(counts[:,None]+2)
+        w=weights[index]
+        # A narrow strip on the source mesh joins palm to hip. Separate its
+        # two boundary loops and close both cuts so the wrist can turn freely.
+        palm=w[:,6:9].sum(1)>.5
+        low=v[face,1].max(1)<7.
+        seam=low & palm[face].any(1) & ~palm[face].all(1)
+        caps=[]
+        for side in (False,True):
+            mixed=face[seam]
+            edges=mixed[(palm[mixed]==side).sum(1)==2]
+            edges=edges[palm[edges]==side].reshape(-1,2)
+            link={}
+            for left,right in edges:
+                link.setdefault(index[left],[]).append(right)
+                link.setdefault(index[right],[]).append(left)
+            assert all(len(adj)==2 for adj in link.values())
+            chain=[edges[0,0],edges[0,1]]
+            while len(chain)<len(link):
+                chain.append(next(q for q in link[index[chain[-1]]] if index[q]!=index[chain[-2]]))
+            caps.extend((chain[0],a,b) for a,b in zip(chain[1:-1],chain[2:]))
+        s.sahur_faces=np.vstack([face[~seam],caps]).astype(np.int32)
+        palm_ring=(v[:,1]<6.8)&(v[:,1]>4.)&(v[:,0]<-1.)
+        w[palm_ring&~palm,6:9]=0
+        w[palm_ring&palm,:6]=0
+        w[palm_ring&palm,9:]=0
+        w/=w.sum(1)[:,None]
     return xyz*height,n.copy(),pivots*height,w
 
 def seated(s,v,n):
@@ -181,6 +251,9 @@ def seated(s,v,n):
         l=9+3*j
         upper,forearm=[side*.28,-.76,.73],[-side*.16,.11,1]
         thigh=[side*.12,.20,1.]
+        if s.name=='Sahur':
+            upper,forearm=[side*.30,-.80,.92],[-side*.12,.11,1.]
+            thigh=[side*.19,.17,1.]
         if s.name=='Harry':
             # His shoulders sit well below the wheel and the paws are broad.
             upper,forearm=[side*.46,-.45,1.],[side*.08,.29,1.]

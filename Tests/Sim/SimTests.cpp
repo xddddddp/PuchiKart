@@ -697,7 +697,7 @@ void NewItems() {
         torta+=r.cars[4].item==Item::Torta;
     }
     Require(pizza>40 && pill>0 && torta>0,"all tail rewards appear in live draws");
-    std::printf("400 eighth-place draws in close pack: Pizza Sub %d, Viagra %d, Torta %d.\n",pizza,pill,torta);
+    std::printf("400 eighth-place draws in close pack: Torta de Jamon %d, Viagra %d, Torta %d.\n",pizza,pill,torta);
 }
 void Fairness() {
     const Weights first = ItemWeights({1,2,8,8,0,Item::None});
@@ -780,7 +780,7 @@ constexpr Build Vehicles[VehicleCount] = {
     {false,8,6,5,7,5,7,2.226,1.282}, {false,6,8,7,6,6,6,2.352,1.24},
     {false,5,9,6,5,7,7,2.478,1.3}, {true,9,7,3,6,4,9,1.785,.885},
     {false,7,5,8,8,8,4,2.184,1.091}, {false,8,8,7,6,6,7,2.226,1.553},
-    {true,9,9,4,8,6,9,1.865,.86}
+    {true,9,9,4,8,6,9,1.865,.86}, {false,7,8,7,5,6,7,1.73,1.384}
 };
 Build Setup(int pilot, int vehicle) {
     Build b=TuneBuild(Vehicles[vehicle],pilot,vehicle);
@@ -809,11 +809,205 @@ void Combinations() {
         }
     }
     Require(bestPilot==16 && bestVehicle==6,"Nermal and new bike strongest pair");
+    const Build special=Setup(16,6);
+    Require(special.speed==10 && special.acceleration==10 && special.weight==5 && special.grip==10 &&
+        special.invincibility==9.5 && special.miniTurbo==10,"special stats unchanged");
+    for (int pilot=0;pilot<PilotCount;++pilot) {
+        double lo=100,hi=0;
+        for (int vehicle=0;vehicle<VehicleCount;++vehicle) {
+            const Build b=Setup(pilot,vehicle);
+            Require(b.glider==(vehicle==7),"Bala is the glider");
+            if (pilot==16 && vehicle==6) continue;
+            lo=std::min(lo,b.speed);
+            hi=std::max(hi,b.speed);
+        }
+        Require(hi-lo<2.,"bounded top-speed spread");
+    }
 }
 std::array<Build,Drivers> GridFor(unsigned seed) {
     std::array<Build,Drivers> grid{};
-    for(int i=0;i<Drivers;++i) grid[i]=Setup((seed+7*i)%PilotCount,(seed+2*i)%VehicleCount);
+    for(int i=0;i<Drivers;++i) grid[i]=Setup((seed+8*i)%PilotCount,(seed+3*i)%VehicleCount);
     return grid;
+}
+void Impacts() {
+    struct Case { Item item; double seconds; int gear; };
+    const Case cases[]={
+        {Item::Gorra,2.,2},{Item::Gorro,1.5,3},{Item::Burrito,.8,3},
+        {Item::Pizza,1.2,2},{Item::Pina,1.2,2},{Item::Pill,2.25,1},
+        {Item::Torta,1.5,3},{Item::CatBurger,1.,3},{Item::Escoba,.72,3}
+    };
+    Require(std::string(ItemName(Item::Pizza))=="Torta de Jam\xc3\xb3n","renamed item");
+    for (const Case& test:cases) {
+        Race r=Fixture();
+        Car& victim=r.cars[1];
+        const bool ram=test.item==Item::Burrito || test.item==Item::Pizza || test.item==Item::CatBurger;
+        const bool sweep=test.item==Item::Escoba;
+        victim.distance=r.cars[0].distance+(ram?0.:sweep?3.:10.);
+        victim.lateral=ram?.92:0.;
+        victim.speed=r.cars[0].speed=44.;
+        victim.gear=r.cars[0].gear=4;
+        r.Give(0,test.item);
+        std::array<Input,Drivers> in{};
+        in[0].use=true;
+        for (int n=0;n<240 && victim.stun<=0.;++n) {
+            r.StepPlayers(dt,in,255);
+            in[0].use=false;
+        }
+        Require(Near(victim.stun,test.seconds) && victim.gear==test.gear && victim.speed<30.,ItemName(test.item));
+        in[1].throttle=1.;
+        in[1].shiftUp=in[1].recover=true;
+        for (int n=1;n<static_cast<int>(std::ceil(test.seconds/dt));++n) {
+            r.StepPlayers(dt,in,255);
+            Require(victim.stun>0. && victim.gear==test.gear && !victim.penalty,
+                "stun persists through shift/recovery input");
+        }
+        in[1].recover=false;
+        r.StepPlayers(dt,in,255);
+        Require(!victim.stun && victim.gear==test.gear && victim.invincible>0.,"stun expiry, no immediate upshift");
+    }
+}
+void NoStunChain() {
+    Race r=Fixture();
+    Car& victim=r.cars[1];
+    victim.gear=3;
+    victim.speed=32.;
+    victim.distance=r.cars[0].distance+2.5;
+    r.cars[0].speed=32.; r.cars[0].gear=3;
+    victim.lateral=0.;
+    r.Give(0,Item::Pina);
+    r.Give(2,Item::Pill);
+    std::array<Input,Drivers> in{};
+    in[0].use=true;
+    r.StepPlayers(dt,in,255);
+    for (int tick=0;tick<300 && !victim.stun;++tick) r.StepPlayers(dt,{},255);
+    Require(Near(victim.stun,1.2) && victim.gear==2,"hard shot from third reaches second");
+    in[0].use=false;
+    in[2].use=true;
+    r.cars[3].shield=1.;
+    r.StepPlayers(dt,in,255);
+    Require(Near(victim.stun,1.2-dt) && !victim.mini && !r.cars[3].mini && r.cars[4].mini>0,
+        "pill respects hit immunity and shield");
+}
+void RoadTraffic() {
+    Race r=Fixture();
+    r.trafficEnabled=true;
+    Require(r.Start(GridFor(0),2019),"traffic grid");
+    const auto expected=r.traffic;
+    Require(!expected.empty() && r.Start(GridFor(0),2019) && expected.size()==r.traffic.size(),"traffic reset");
+    unsigned models=0;
+    for (std::size_t j=0;j<r.traffic.size();++j) {
+        const Traffic& t=r.traffic[j];
+        models|=1u<<t.model;
+        Require(t.distance==expected[j].distance && t.lateral==expected[j].lateral &&
+            t.model==expected[j].model && t.speed==expected[j].speed,"reproducible traffic");
+        Require(std::abs(t.lateral)+.5*t.width<=r.Sample(t.distance).halfWidth &&
+            t.length>0 && t.width>0 && (t.model?t.speed>=10 && t.speed<=18:t.speed==0),"traffic envelope");
+    }
+    Require(models==15,"all traffic models");
+    r.trafficEnabled=false;
+    Require(r.Start(GridFor(0),2020) && r.traffic.empty(),"empty traffic after restart");
+    for (int model=0;model<4;++model) {
+        r=Fixture();
+        Car& c=r.cars[0];
+        c.distance=r.length-.9;
+        c.lateral=-2.;
+        c.speed=52.;
+        c.gear=4;
+        const double roadSpeed=model?13.:0.;
+        r.traffic.push_back({model,.4,-2.,roadSpeed,model?5.:.56,model?1.9:.56});
+        std::array<Input,Drivers> in{};
+        in[0].throttle=1.;
+        r.StepPlayers(dt,in,255);
+        Require(Has(r,Cue::Contact) && c.impact>0. && c.contactSide!=0.,"contact across finish line");
+        Require(Near(r.traffic.front().distance,.4+roadSpeed*dt),"traffic step");
+        if (!model) {
+            Require(!c.stun && c.gear==4 && c.speed<50. && r.traffic.front().cooldown>0.,"displaced cone");
+            for (int tick=0;tick<600;++tick) r.StepPlayers(dt,in,255);
+            Require(!r.traffic.front().cooldown,"cone respawn");
+            continue;
+        }
+        Require(c.gear==2 && c.stun==2. && !c.speed && !c.boost,"traffic second gear stop");
+        for (int tick=0;tick<239;++tick) {
+            r.StepPlayers(dt,in,255);
+            Require(c.stun>0 && c.gear==2 && !c.speed,"traffic stun duration");
+        }
+        r.StepPlayers(dt,in,255);
+        Require(c.gear==2 && c.speed>0. && !c.stun,"traffic reacceleration");
+    }
+}
+void WakeAndGlide() {
+    std::array<Input,Drivers> in{};
+    in[0].throttle=in[1].throttle=1.;
+    for (int offset:{0,4}) {
+        Race r=Fixture();
+        Car& a=r.cars[0];
+        Car& b=r.cars[1];
+        a.gear=b.gear=4;
+        a.speed=b.speed=50.;
+        b.build=a.build;
+        b.distance=a.distance+11.;
+        b.lateral=offset;
+        for (int tick=0;tick<192;++tick) r.StepPlayers(dt,in,255);
+        Require(offset?(a.draft==0. && a.speed<=50.):(a.draft>.8 && a.speed>52.),
+            "aerodynamic advantage requires alignment");
+        Require(!b.draft && b.speed<=50.,"no advantage for leader");
+        b.lateral=6.;
+        for (int tick=0;tick<180;++tick) r.StepPlayers(dt,in,255);
+        Require(a.draft<.1,"wake decays after pass");
+    }
+    Race r=Fixture();
+    Car& ai=r.cars[1];
+    r.cars[0].distance=ai.distance+9.;
+    ai.speed=r.cars[0].speed=39.;
+    ai.gear=r.cars[0].gear=4;
+    for (int tick=0;tick<48;++tick) r.StepPlayers(dt,in,253);
+    Require(ai.draft>.25,"AI in slipstream");
+    // Identical AI commands on an open road. Only the reference human moves.
+    double speeds[2]{};
+    for (int trailing:{0,1}) {
+        r=Fixture();
+        r.cars[0].distance=ai.distance+(trailing?270.:-210.);
+        r.cars[0].speed=ai.speed=50.;
+        r.cars[0].gear=ai.gear=4;
+        for (int tick=0;tick<360;++tick) r.StepPlayers(dt,in,253);
+        speeds[trailing]=ai.speed;
+        Require(Near(r.cars[0].speed,50.),"human pace unaffected");
+    }
+    Require(speeds[1]>speeds[0] && speeds[1]<53.,"bounded dynamic AI pace");
+    Race ground=Fixture(),hover=ground;
+    Car& glider=hover.cars[0];
+    Car& ordinary=ground.cars[0];
+    glider.build=Setup(20,7);
+    ordinary.build=glider.build;
+    ordinary.build.glider=false;
+    ordinary.gear=glider.gear=3;
+    ordinary.speed=glider.speed=32.;
+    in[0].steer=.8;
+    for (int tick=0;tick<40;++tick) {
+        ground.StepPlayers(dt,in,255);
+        hover.StepPlayers(dt,in,255);
+    }
+    Require(glider.yaw>ordinary.yaw && glider.slip<ordinary.slip &&
+        glider.springZ>.15 && !ordinary.springZ,"glider nose turns before velocity");
+    Race slope;
+    for (int k=0;k<512;++k) {
+        const double angle=k*6.283185307179586/512;
+        slope.AddPoint(std::sin(angle)*80.,-std::cos(angle)*80.,std::sin(angle*23.)*.65,8.);
+    }
+    auto builds=GridFor(0);
+    builds[0]=Setup(20,7);
+    Require(slope.Start(builds,333),"undulating road");
+    slope.countdown=0.;
+    slope.cars[0].distance=80.;
+    slope.cars[0].speed=25.;
+    slope.cars[0].gear=3;
+    double tilt=0.,pitch=0.;
+    for (int tick=0;tick<100;++tick) {
+        slope.StepPlayers(dt,in,255);
+        tilt=std::max(tilt,std::abs(slope.cars[0].springRoll));
+        pitch=std::max(pitch,std::abs(slope.cars[0].springPitch));
+    }
+    Require(tilt>.002 && pitch>.002,"four road rays react to changes in slope");
 }
 void ReferenceLap(const std::string& folder, const std::string& route, unsigned seed) {
     const std::string base=folder+"/"+route;
@@ -859,11 +1053,13 @@ void ReferenceLap(const std::string& folder, const std::string& route, unsigned 
     Require(r.done && c.dismounted && c.finishAge>=DismountDelay+2.49 && c.finishTime==marked && c.place==position,
         "stable finish time and points after the run-out");
 }
-Summary Run(const std::string& routes, const std::string& pickups, int fps, unsigned seed,int laps) {
+Summary Run(const std::string& routes, const std::string& pickups, int fps, unsigned seed,int laps,bool hasTraffic) {
     Race race;
     race.autopilot = true;
     race.lapsToRun=laps;
-    Require(race.LoadCsv(routes.c_str(),pickups.c_str()) && race.Start(GridFor(seed),seed), "load test data");
+    Require(race.LoadCsv(routes.c_str(),pickups.c_str()),"load test data");
+    race.trafficEnabled=hasTraffic;
+    Require(race.Start(GridFor(seed),seed) && race.traffic.empty()!=hasTraffic,"initialize grid");
     Summary out{};
     std::array<double,Drivers> lastDistance{};
     const int n = fps * static_cast<int>(30 + race.length * 3.0 / 9.0);
@@ -873,12 +1069,19 @@ Summary Run(const std::string& routes, const std::string& pickups, int fps, unsi
         for (const Car& c : race.cars) {
             if (frame % (fps * 6) == 0) {
                 const auto slot = static_cast<std::size_t>(&c - race.cars.data());
-                if (frame >= fps * 12 && !c.finished) Require(c.distance > lastDistance[slot] + 5.0,"AI stuck");
+                if (frame>=fps*12 && !c.finished && c.distance<=lastDistance[slot]+5.) {
+                    std::fprintf(stderr,"seed %u at %.2fs, car %u, %.2f -> %.2f, lane %.1f, speed %.2f, gear %d, stun %.2f\n",
+                        seed,race.time,unsigned(slot),lastDistance[slot],c.distance,c.lateral,c.speed,c.gear,c.stun);
+                    Require(false,"AI stuck");
+                }
                 lastDistance[slot] = c.distance;
             }
             const Pose p = race.Sample(c.distance,c.lateral);
             Require(std::isfinite(p.x+p.y+p.z+c.speed+c.slip+c.distance+c.lateral), "finite simulation");
             Require(std::abs(c.lateral) + (c.build.bike?0.53:0.82)*scale*MiniScale(c) <= p.halfWidth + 1e-5, "inside corridor");
+            Require(c.draft>=0. && c.draft<=1. && std::isfinite(c.springZ+c.springRoll+c.springPitch),
+                "slipstream and suspension finite");
+            Require(c.build.glider?(c.springZ>=.12 && c.springZ<=.27):c.springZ==0.,"ground clearance");
             Require(c.speed >= 0 && c.speed < 70 && c.gear>=1 && c.gear<=4, "speed range");
             Require(c.place>=1 && c.place<=8 && c.lap>=1 && c.lap<=3, "rank/lap range");
             Require(c.coins>=0 && c.coins<=10, "coin range");
@@ -923,22 +1126,27 @@ int main(int argc, char** argv) {
     Fairness();
     Combinations();
     NewItems();
-    std::printf("PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, %d builds, 11 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection and fairness.\n",pk::PilotCount*pk::VehicleCount);
+    Impacts();
+    NoStunChain();
+    RoadTraffic();
+    WakeAndGlide();
+    std::printf("PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, %d builds, 11 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection, fairness, traffic, stun timings, glider, wake and AI pace.\n",pk::PilotCount*pk::VehicleCount);
     if (argc > 1) {
         ReferenceLap(argv[1],"Chavoltepec",29);
         ReferenceLap(argv[1],"Canyon",29);
         ReferenceLap(argv[1],"Canyon",195);
         if(argc>3) ReferenceLap(argv[1],"Canyon",static_cast<unsigned>(std::strtoul(argv[3],nullptr,10)));
-        for (const char* map : {"Castle","Chavoltepec","Canyon","Rocky","Galaxy","Misty","Meteoro"}) {
+        for (const char* map : {"Castle","Chavoltepec","Canyon","Rocky","Galaxy","Misty","Meteoro","Banshee","Turnpike"}) {
             if (argc>4 && std::string(argv[4])!=map) continue;
             const std::string base = std::string(argv[1]) + "/" + map;
             const std::string route = ReadFile(base + ".csv");
             const std::string objects = ReadFile(base + "_items.csv");
             Require(!route.empty(), "missing track");
             Require(!objects.empty(), "missing pickups");
+            const bool hasTraffic=std::string(map)=="Turnpike";
             const int laps=std::string(map)=="Rocky"?2:3;
-            const Summary low = Run(route,objects,30,202701,laps);
-            const Summary high = Run(route,objects,144,202701,laps);
+            const Summary low = Run(route,objects,30,202701,laps,hasTraffic);
+            const Summary high = Run(route,objects,144,202701,laps,hasTraffic);
             Require(Near(low.duration,high.duration) && low.place==high.place &&
                 low.boxes==high.boxes && low.hits==high.hits && low.shifts==high.shifts,
                 "fixed step consistent across 30 and 144 fps");
@@ -947,7 +1155,7 @@ int main(int argc, char** argv) {
             if (argc > 2) {
                 const int repeats = std::clamp(std::atoi(argv[2]), 0, 100);
                 for (int k = 0; k < repeats; ++k) {
-                    Run(route,objects,60, static_cast<unsigned>(k),laps);
+                    Run(route,objects,60, static_cast<unsigned>(k),laps,hasTraffic);
                 }
                 std::printf("PASS %-12s %d extra seeds at 60 fps\n",map,repeats);
             }

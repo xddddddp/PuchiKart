@@ -6,6 +6,10 @@
 #include "Engine/Texture2D.h"
 
 namespace {
+const TCHAR* const QualityNamesPK[]={TEXT("Mínima"),TEXT("Baja"),TEXT("Media"),TEXT("Alta"),TEXT("Máxima")};
+const TCHAR* const ActionNamesPK[]={TEXT("Acelerar"),TEXT("Frenar"),TEXT("Izquierda"),TEXT("Derecha"),
+    TEXT("Subir marcha"),TEXT("Bajar marcha"),TEXT("Derrapar"),TEXT("Objeto"),TEXT("Mirar atrás"),
+    TEXT("Recolocar"),TEXT("Radio anterior"),TEXT("Radio siguiente")};
 const FLinearColor InkPK(.004f,.008f,.021f,.93f),SlatePK(.023f,.041f,.082f,.94f),
     FogPK(.52f,.66f,.79f),IcePK(.017f,.91f,.82f),GoldPK(1.f,.66f,.035f),
     RosePK(1.f,.12f,.16f),WPK(.96f,.99f,1.f);
@@ -105,6 +109,7 @@ void APKDisplay::DrawHUD() {
     FacesPK[1]=D->GraphicPK(TEXT("Serpentine"));
     K=FMath::Min(Canvas->SizeX/1280.f,Canvas->SizeY/720.f);
     OX=(Canvas->SizeX-1280*K)*.5f;OY=(Canvas->SizeY-720*K)*.5f;
+    if(D->SettingsPK){OptionsPK(*D);return;}
     if(D->Page==EPKPage::Garage)Workshop(*D);
     else if(D->Page==EPKPage::Results||D->Page==EPKPage::Cup)Results(*D);
     else Dashboard(*D);
@@ -120,17 +125,17 @@ void APKDisplay::Workshop(APKDriver& D) {
     Label(TEXT("TALLER  /  COPA DE MEDIANOCHE"),61,110,16,GoldPK,0,true,315,true);
     const bool Lobby=D.SessionPK.Active();
     const bool Guest=Lobby&&!D.SessionPK.Server();
-    const TCHAR* Fields[]={TEXT("Piloto"),TEXT("Vehículo"),TEXT("Modo"),TEXT("Circuito"),TEXT("Cambio"),Guest?TEXT("ESPERANDO AL HOST"):TEXT("SALIR A PISTA")};
+    const TCHAR* Fields[]={TEXT("Piloto"),TEXT("Vehículo"),TEXT("Modo"),TEXT("Circuito"),TEXT("Cambio"),TEXT("Configuración"),Guest?TEXT("ESPERANDO AL HOST"):TEXT("SALIR A PISTA")};
     const TCHAR* Choices[]={PK::Pilots[D.Pilot].Name,PK::Vehicles[D.Vehicle].Name,Lobby?TEXT("Online"):D.SplitPK?TEXT("Local 2P"):D.Cup?TEXT("Gran Premio"):TEXT("Carrera libre"),
-        Guest?TEXT("Elige el host"):D.Cup?TEXT("4 circuitos"):PK::Maps[D.Map].Name,D.Auto?TEXT("Asistido"):TEXT("Manual"),TEXT("")};
-    for(int i=0;i<6;++i) {
-        const float Y=151+54*i;const bool Hot=D.Row==i;
-        Rect(53,Y,342,47,Hot?IcePK:(i==5?GoldPK:SlatePK));
-        const bool Accent=Hot||i==5;
-        Label(Fields[i],i==5?224:67,Y+12,i==5?23:19,Accent?InkPK:FogPK,i==5?.5f:0,false);
-        if(i!=5) {
-            Label(Choices[i],363,Y+11,22,Hot?InkPK:WPK,1,false,181);
-            if(Hot)Label(TEXT(">"),385,Y+11,21,InkPK,1,false);
+        Guest?TEXT("Elige el host"):D.Cup?TEXT("4 circuitos"):PK::Maps[D.Map].Name,D.Auto?TEXT("Asistido"):TEXT("Manual"),D.UsePad?TEXT("View"):TEXT("F2"),TEXT("")};
+    for(int i=0;i<7;++i) {
+        const float Y=148+47*i;const bool Hot=D.Row==i;
+        Rect(53,Y,342,41,Hot?IcePK:(i==6?GoldPK:SlatePK));
+        const bool Accent=Hot||i==6;
+        Label(Fields[i],i==6?224:67,Y+9,i==6?23:19,Accent?InkPK:FogPK,i==6?.5f:0,false);
+        if(i!=6) {
+            Label(Choices[i],363,Y+9,22,Hot?InkPK:WPK,1,false,181);
+            if(Hot)Label(TEXT(">"),385,Y+9,21,InkPK,1,false);
         }
     }
     const auto Stats=PK::Specs(D.Pilot,D.Vehicle);
@@ -176,7 +181,13 @@ void APKDisplay::Route(APKDriver& D,float X,float Y,float W,float H,bool Live) {
         auto A=Point(i),B=Point(i+2);
         Bar(A.X,A.Y,B.X,B.Y,j?3:7,j?FogPK:InkPK);
     }
-    auto Start=Point(0);Disk(Start.X,Start.Y,5,GoldPK);
+    const auto FlagPK=Point(0);
+    const float FlagX=FlagPK.X,FlagY=FlagPK.Y;
+    Rect(FlagX-2,FlagY-26,4,27,InkPK);
+    Rect(FlagX-1,FlagY-25,2,25,WPK);
+    Rect(FlagX,FlagY-26,20,15,InkPK);
+    for(int RowPK=0;RowPK<3;++RowPK)for(int ColPK=0;ColPK<4;++ColPK)
+        Rect(FlagX+2+ColPK*4,FlagY-25+RowPK*4,4,4,(RowPK+ColPK)%2?InkPK:WPK);
     if(!Live)return;
     auto ProjectPK=[&](double S,double Offset) {
         const auto Pose=D.Race.Sample(S,Offset);
@@ -249,15 +260,16 @@ void APKDisplay::Dashboard(APKDriver& D) {
             Label(FString::Printf(TEXT("×%d"),Uses),X+Radius*.67f,Y+Radius*.66f-9,16,GoldPK,.5f);
         }
     };
-    // Two revolutions through the nine rewards. Drawing stays independent of gameplay RNG.
+    // Two revolutions through the eleven rewards. Drawing stays independent of gameplay RNG.
     const int Spinner=C.roulette>0?C.rouletteSlot:-1;
     const int Reel=1+FMath::Clamp(int((1.-C.roulette/pk::RouletteDuration)*22.),0,21)%11;
     Slot(Spinner==0?pk::Item(Reel):C.item,Spinner==0?1:C.uses,94,88,55);
     Slot(Spinner==1?pk::Item(Reel):C.reserve,Spinner==1?1:C.reserveUses,183,70,35);
     if(C.item!=pk::Item::None&&Spinner!=0) {
-        Rect(36,153,198,32,InkPK);
+        Rect(36,153,249,32,InkPK);
         Label(PK::Rewards[int(C.item)],48,160,16,WPK,0,true,147);
-        Label(GuestView?TEXT("B/O"):D.UsePad?TEXT("B"):TEXT("F"),226,159,17,IcePK,1);
+        const FString UseKeyPK=GuestView?D.BindingPK(7,1)+TEXT(" / O"):D.BindingPK(7,D.UsePad);
+        Label(UseKeyPK,276,159,17,IcePK,1,true,75);
     }
     if(D.RadioCard>0)StationPK(D,512,29);
     else if(D.Cup)Label(FString::Printf(TEXT("GP  %d/4   /   %s"),D.Round+1,*D.RaceName()),640,34,17,WPK,.5f,true,570,true);
@@ -282,8 +294,8 @@ void APKDisplay::Dashboard(APKDriver& D) {
     if(C.recommended!=C.gear&&!R.autopilot&&!AutoView) {
         Rect(951,520,215,39,InkPK);
         Label(FString::Printf(TEXT("%s  %d   %s"),C.recommended>C.gear?TEXT("SUBE"):TEXT("BAJA"),C.recommended,
-            C.recommended>C.gear?(D.UsePad?TEXT("RB"):TEXT("E")):(D.UsePad?TEXT("LB"):TEXT("Q"))),
-            1058,528,20,GoldPK,.5f);
+            *D.BindingPK(C.recommended>C.gear?4:5,D.UsePad)),
+            1058,528,20,GoldPK,.5f,true,200);
     }
     if(C.penalty>0){
         Rect(962,420,262,40,InkPK);
@@ -300,7 +312,13 @@ void APKDisplay::Dashboard(APKDriver& D) {
     if(D.NoticeLeft>0&&R.countdown<=0){Rect(414,110,452,40,InkPK);Label(D.Notice,640,118,22,GoldPK,.5f,true,430);}
     if(R.countdown>0||R.time<.72) {
         Label(R.countdown>0?FString::FromInt(FMath::CeilToInt(R.countdown)):TEXT("¡YA!"),640,207,121,GoldPK,.5);
-        Label(GuestView?TEXT("RT / I   Gas      A / SHIFT DER   Derrape      B / O   Objeto"):D.UsePad?TEXT("RT  Gas      LB / RB  Marchas      A  Derrape      B  Objeto"):TEXT("W  Gas      Q / E  Marchas      Espacio  Derrape      F  Objeto"),640,631,18,WPK,.5f,true,600);
+        const int PadHint=(GuestView||D.UsePad)?1:0;
+        const FString TipPK=GuestView?FString::Printf(TEXT("%s / I  Gas    %s / SHIFT DER  Derrape    %s / O  Objeto"),
+            *D.BindingPK(0,1),*D.BindingPK(6,1),*D.BindingPK(7,1)):
+            FString::Printf(TEXT("%s  Gas    %s / %s  Marchas    %s  Derrape    %s  Objeto"),
+            *D.BindingPK(0,PadHint),*D.BindingPK(5,PadHint),*D.BindingPK(4,PadHint),
+            *D.BindingPK(6,PadHint),*D.BindingPK(7,PadHint));
+        Label(TipPK,640,631,18,WPK,.5f,true,600);
     }
 }
 
@@ -336,7 +354,7 @@ void APKDisplay::Overlay(APKDriver& D) {
     if(D.Page==EPKPage::Pause) {
         Rect(426,129,428,450,InkPK);Rect(426,129,428,5,IcePK);
         Label(TEXT("PAUSA"),640,159,39,WPK,.5f);
-        const TCHAR* Lines[]={TEXT("Continuar"),D.Auto?TEXT("Cambio asistido"):TEXT("Cambio manual"),D.Low?TEXT("Luces reducidas"):TEXT("Luces normales"),TEXT("Reiniciar carrera"),TEXT("Volver al taller")};
+        const TCHAR* Lines[]={TEXT("Continuar"),D.Auto?TEXT("Cambio asistido"):TEXT("Cambio manual"),TEXT("Configuración"),TEXT("Reiniciar carrera"),TEXT("Volver al taller")};
         for(int i=0;i<5;++i) {
             float Y=231+i*60;
             Rect(456,Y,368,51,i==D.PauseRow?GoldPK:SlatePK);
@@ -359,4 +377,48 @@ void APKDisplay::Overlay(APKDriver& D) {
         Label(TEXT("F3   Cerrar      Arriba / abajo      Intro   Aplicar"),802,551,16,GoldPK);
     }
     if(!D.Failure.IsEmpty()){Rect(105,330,1070,59,InkPK);Label(D.Failure,640,347,22,RosePK,.5f,true,1030);}
+}
+
+void APKDisplay::OptionsPK(APKDriver& D){
+    const bool ControlsPK=D.SettingsPK==2;
+    Rect(0,0,1280,720,FLinearColor(.002f,.004f,.009f,.73f));
+    Rect(192,32,896,653,FLinearColor(.008f,.014f,.031f,.96f));
+    Bar(192,32,1088,32,4,IcePK);
+    Label(ControlsPK?TEXT("CONTROLES"):TEXT("CONFIGURACIÓN"),231,59,36,WPK,0,true,633,true);
+    Label(FString::Printf(TEXT("%d MANDOS"),D.ConnectedPK),1046,69,18,IcePK,1);
+    if(ControlsPK){
+        Label(TEXT("ACCIÓN"),236,111,17,FogPK);
+        Label(TEXT("TECLADO"),664,111,17,FogPK,.5f);
+        Label(TEXT("MANDO"),918,111,17,FogPK,.5f);
+        for(int i=0;i<APKDriver::ActionsPK+2;++i){
+            const float Y=136+i*34.f;
+            const bool Hot=D.OptionPK==i;
+            if(Hot)Rect(224,Y,834,32,SlatePK);
+            const TCHAR* Field=i<APKDriver::ActionsPK?ActionNamesPK[i]:i==APKDriver::ActionsPK?TEXT("Restaurar controles"):TEXT("Volver");
+            Label(Field,236,Y+6,19,Hot?GoldPK:WPK,0,true,272);
+            if(i>=APKDriver::ActionsPK)continue;
+            for(int j=0;j<2;++j){
+                const bool On=Hot&&j==D.InputColumnPK;
+                const float X=664+254.f*j;
+                if(On)Rect(X-119,Y,238,32,D.CapturePK?GoldPK:IcePK);
+                Label(On&&D.CapturePK?TEXT("Pulsa un botón"):D.BindingPK(i,j),X,Y+6,19,On?InkPK:WPK,.5f,!On,220);
+            }
+        }
+        Label(D.CapturePK?TEXT("ESC / START   Cancelar asignación"):TEXT("Izq. / Der.   Columna      Intro / A   Asignar      Esc / B   Volver"),232,633,17,FogPK,0,true,810);
+    }else{
+        const TCHAR* Fields[]={TEXT("Volumen general"),TEXT("Música y emisoras"),TEXT("Efectos y motor"),TEXT("Gráficos"),TEXT("Controles"),TEXT("Volver")};
+        for(int i=0;i<6;++i){
+            const float Y=144+i*70.f;
+            const bool Hot=D.OptionPK==i;
+            Rect(224,Y,834,58,Hot?SlatePK:InkPK);
+            if(Hot)Rect(224,Y,5,58,IcePK);
+            Label(Fields[i],247,Y+16,23,Hot?IcePK:WPK);
+            if(i<3){
+                for(int j=0;j<20;++j)Rect(603+16*j,Y+23,13,12,j*5<D.VolumePK[i]?IcePK:FogPK*.21f);
+                Label(FString::Printf(TEXT("%d%%"),D.VolumePK[i]),1031,Y+17,21,GoldPK,1);
+            }else if(i==3)Label(FString::Printf(TEXT("<   %s   >"),QualityNamesPK[D.GraphicsPK]),1031,Y+16,22,GoldPK,1);
+            else Label(TEXT(">"),1031,Y+16,22,GoldPK,1);
+        }
+        Label(TEXT("Izq. / Der.   Ajustar       Intro / A   Elegir       Esc / B   Volver"),237,615,19,FogPK,0,true,810);
+    }
 }

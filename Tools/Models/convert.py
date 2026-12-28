@@ -8,12 +8,12 @@ import zipfile
 import numpy as np
 from PIL import Image
 from pose import pose, bend_unrigged, CHAINS
-from scene import ASSETS, DRIVERS, MAPS, OUTPUT, SKIES, VEHICLES, Scene, unit
+from scene import ASSETS, DRIVERS, MAPS, OUTPUT, SKIES, TRAFFIC, VEHICLES, Scene, unit
 from virtual import CUSTOM, seated
 
 VERTEX = np.dtype([('v','<f4',8),('color','u1',4)])
 LENGTH = {'HotRod':2.65,'WildWing':2.80,'SpeedStar':2.95,'Moto':2.125,'Junior':2.60,
-          'Jon':2.65,'MotoNew':2.22}
+          'Jon':2.65,'MotoNew':2.22,'Bala':2.06}
 HIDDEN = {'Meteoro':{0,5,17},'Castle':{0,*range(41,53),57}, 'Chavoltepec':{0,8,11,27},
           'Canyon':{0,5,*range(8,14),16,17}, 'Nono':{0},'Junior':{1},'Garage':{6,7}}
 FWD = np.array([[0,0,1],[-1,0,0],[0,1,0]])
@@ -24,6 +24,32 @@ def axis(name):
     if name in MAPS or name=='Farola':
         return WORLD
     return BACK if name in ('Start',) else FWD
+
+BODY = {'TrafficCar':(4.10,1.90,1.34),'TrafficVan':(5.2,2.,2.16),'TrafficTruck':(6.8,2.25,2.60)}
+
+def traffic_lamps(name):
+    length,width,height=BODY[name]
+    # Centers of the original lens rings in each source Y-up body profile.
+    # Normalize the measurements alongside both lengths of the lorry.
+    if name=='TrafficCar':
+        ext=(100.734,70.377,282.562)
+        lenses=[(-1,45.45,y,-142.5,2.1) for y in (31.5,37.,42.)]
+        lenses.extend((1,y,38.,131.,3.2) for y in (32.,39.))
+        mid,ground=-5.524,2.179
+    else:
+        ext=(133.866,154.758,404.356)
+        lenses=[(-1,32.7,28.7,-198.,5.6),(1,49.1,56.,198.,5.9)]
+        mid,ground=4.818,.266
+    verts,faces=[],[]
+    for d,y,z,x,r in lenses:
+        albedo=(1.,.008,.002) if d<0 else (1.,.82,.55)
+        for side in (-1,1):
+            i=len(verts)
+            for angle in np.arange(10)*np.pi*.2:
+                verts.append([(x-mid)*length/ext[2],(y*side+d*r*np.cos(angle))*width/ext[0],
+                              (z-ground+r*np.sin(angle))*height/ext[1],d,0.,0.,0.,0.,*albedo,1.])
+            faces.extend((i,i+k,i+k+1) for k in range(1,9))
+    return np.asarray(verts),np.asarray(faces)
 
 def regularize(s,v,n,base):
     name = s.name
@@ -54,6 +80,8 @@ def regularize(s,v,n,base):
             n[:,1]/=.145
             n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1.e-8)
     elif name in VEHICLES:
+        if name=='Bala':
+            v,n = v[:,[2,1,0]]*[-1,1,1],n[:,[2,1,0]]*[-1,1,1]
         if name=='MotoNew':
             # This bike faces +X. Keep a right-handed coordinate system.
             v,n = v[:,[2,1,0]]*[-1,1,1],n[:,[2,1,0]]*[-1,1,1]
@@ -63,6 +91,17 @@ def regularize(s,v,n,base):
         if name=='WildWing':
             # Source is an exchangeable bare body with empty wheel arches.
             v[:,1] += .145
+    elif name=='Cone':
+        v -= (v.max(0)+v.min(0))/2
+        v[:,1] -= v[:,1].min()
+        v *= .56/np.ptp(v[:,0])
+    elif name in TRAFFIC:
+        length,width,height=BODY[name]
+        v -= (v.max(0)+v.min(0))/2
+        v[:,1] -= v[:,1].min()
+        scale=np.array([width,height,length])/np.ptp(v,axis=0)
+        v*=scale
+        n=unit(n/scale)
     elif name in SKIES:
         if name!='Night':
             v -= (v.max(0)+v.min(0))/2
@@ -174,7 +213,11 @@ def texture(scene,tex,masked,low):
             img = img.convert('RGB')
     else:
         img = img.convert('RGB')
-    img.thumbnail((limit,limit),Image.Resampling.LANCZOS)
+    if scene.name=='Bala':
+        # Preserve the 64 x 32 pixel art under bilinear filtering in the engine.
+        img=img.resize((limit,limit//2),Image.Resampling.NEAREST)
+    else:
+        img.thumbnail((limit,limit),Image.Resampling.LANCZOS)
     if img.mode=='RGBA' and masked:
         mask = img.getchannel('A')
         if mask.getextrema()[1]<64:
@@ -329,6 +372,7 @@ def build(name,low=False):
         f = (s.acc(p['indices']).reshape(-1,3).astype(np.int32) if 'indices' in p
              else np.arange(len(s.acc(attr['POSITION']))).reshape(-1,3))
         lo,offset = offset,offset+len(f)
+        if name in TRAFFIC and node.startswith('Plane'): continue  # remove baked ground shadow quad
         if p.get('material') in HIDDEN.get(name,()):
             continue
         if name=='WildWing' and 'LOD0' not in node:
@@ -396,6 +440,9 @@ def build(name,low=False):
     vv = np.vstack([v for _,v,_ in parts])
     if node_ids:s.virtual_nodes=np.concatenate(node_ids)
     vv[:,:3],vv[:,3:6] = regularize(s,vv[:,:3],vv[:,3:6],pilot_height)
+    if name=='Sahur':
+        key,vertices,_=parts[0]
+        parts[0]=(key,vertices,s.sahur_faces)
     if name=='Rocky':
         from embankment import repairs
         originals=[]
@@ -411,6 +458,10 @@ def build(name,low=False):
         begin += len(v)
     if name=='WildWing':
         groups[(-1,0)].append(wheels())
+    if name in TRAFFIC:
+        if name=='TrafficVan':
+            vv[:,8:11]*=[.28,.70,1.]
+        groups[(-1,2)].append(traffic_lamps(name))
     if name=='Box':
         groups[(-1,2)].append(barrel_badges())
     # Jenny uses three textures with independent wrapping in both UV axes.

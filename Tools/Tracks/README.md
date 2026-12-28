@@ -8,7 +8,7 @@ Desde la raíz de PuchiKart, con Python 3.13, NumPy, OpenCV y Pillow, y la carpe
 
 ```powershell
 python -B Tools/Tracks/generate.py
-python -B Tools/Models/convert.py Castle Chavoltepec Canyon Rocky Misty Galaxy Meteoro Night Space Stars Farola
+python -B Tools/Models/convert.py Castle Chavoltepec Canyon Rocky Misty Galaxy Meteoro Banshee Turnpike Night Space Stars Farola
 python -B Tools/Tracks/probes.py
 python -B Tools/Tracks/report.py
 python -B Tools/Tracks/compare.py
@@ -19,11 +19,13 @@ La conversión usa también los archivos originales de cielos y farola. Se respe
 
 En el código, la clave interna de Polvito sigue siendo Misty. Meteoro parte de map_tkgcz.glb y aplica un factor vertical adicional de 0,145 para moderar las pendientes.
 
-Los puntos de control de `layout.py` corresponden a las versiones originales del circuito. Los nombres de los materiales, las primitivas, las transformaciones y las coordenadas de textura pueden cambiar en una nueva exportación. Hay que verificarlos antes de recalcular. Los archivos PNG en esta carpeta son proyecciones auxiliares de diagnóstico de las mallas. Las siete plantas definitivas se guardan en `Informes`.
+Banshee Boardwalk usa la clave `Banshee`. La curva pasa por el lado libre del cobertizo. En Turnpike los dos ramales del cruce se mantienen separados en altura. El tramo inferior suspende la lluvia bajo el puente. El tráfico, sus carriles y los conos se resuelven en la simulación de carrera.
+
+Los puntos de control de `layout.py` corresponden a las versiones originales del circuito. Los nombres de los materiales, las primitivas, las transformaciones y las coordenadas de textura pueden cambiar en una nueva exportación. Hay que verificarlos antes de recalcular. Los archivos PNG en esta carpeta son proyecciones auxiliares de diagnóstico de las mallas. Las nueve plantas definitivas se guardan en `Informes`.
 
 ## Atajo de Chavoltepec
 
-Para reconstruir solo este trazado, usa `python -B Tools/Tracks/generate.py Chavoltepec`, seguido de `python -B Tools/Models/convert.py Chavoltepec` y `python -B Tools/Tracks/probes.py Chavoltepec`. Con las siete mallas ya empaquetadas, ejecuta `report.py` y `compare.py` como en el bloque anterior. Si cambias la geometría, actualiza también el inventario del modelo en `Tools/Models/inventory.json`.
+Para reconstruir solo este trazado, usa `python -B Tools/Tracks/generate.py Chavoltepec`, seguido de `python -B Tools/Models/convert.py Chavoltepec` y `python -B Tools/Tracks/probes.py Chavoltepec`. Con las nueve mallas ya empaquetadas, ejecuta `report.py` y `compare.py` como en el bloque anterior. Si cambias la geometría, actualiza también el inventario del modelo en `Tools/Models/inventory.json`.
 
 En `shortcut.py`, el desplazamiento a la derecha crece de 0 a 5,8 m entre las estaciones 944 y 1004 de la ruta original, se mantiene hasta la 1023 y vuelve a cero en la 1085. Se suma también al semiancho, con transiciones cosenoidales. Tras remuestrear, la vuelta mide 1166,92 m. La rasante se conserva durante el ensanche para conectar P3, la entrada de P6 y P7 sin cruzar el puente cortado. La zona exterior del puente sigue siendo decorativa.
 
@@ -42,8 +44,8 @@ Cada archivo de ruta contiene una vuelta cerrada sin punto final duplicado. La p
 
 ## Reflejos nocturnos
 
-`probes.py` traza los rayos de un panorama de 512 × 256 por circuito y escribe Radiance RGBE en `MediaSource/Probes`. El origen queda en el centro del trazado, a 9 m de la salida y 1,4 m sobre la curva. La iluminación incluye el cielo seleccionado, el escenario PKM, una versión simplificada de la calzada y farolas próximas alternadas a cada 33 m, salvo en Meteoro, que prescinde de farolas. La textura es estática y no recoge los demás vehículos. Una sola posición por pista aproxima el brillo ambiental y puede diferir entre el interior de un túnel y el exterior. La orientación y la intensidad finales se deben comprobar en Unreal.
+`probes.py` traza los rayos de un panorama de 512 × 256 por circuito y escribe Radiance RGBE en `MediaSource/Probes`. El origen queda en el centro del trazado, a 9 m de la salida y 1,4 m sobre la curva. La iluminación incluye el cielo seleccionado, el escenario PKM, una versión simplificada de la calzada y farolas próximas alternadas a cada 33 m, salvo en Banshee Boardwalk, con una separación de 66 m, y en Meteoro, que prescinde de farolas. La textura es estática y no recoge los demás vehículos. Una sola posición por pista aproxima el brillo ambiental y puede diferir entre el interior de un túnel y el exterior. La orientación y la intensidad finales se deben comprobar en Unreal.
 
 ## Qué se verifica
 
-El informe contrasta los triángulos PKM con prismas de paso en los segmentos centrales y registra el coste geométrico por octavo de vuelta. La sección de simulación de C++ documenta una ejecución concreta del simulador de la V5 con semilla 202701. Al cambiar la ruta o las físicas, volver a ejecutar las pruebas de `Tests/Sim` y actualizar esas cifras. Las pruebas de Unreal para cámara, materiales y rendimiento siguen pendientes.
+El informe contrasta los triángulos PKM con prismas de paso en los segmentos centrales y registra el coste geométrico por octavo de vuelta. La sección de simulación de C++ documenta una ejecución concreta del simulador de la V6 con semilla 202701. Al cambiar la ruta o las físicas, volver a ejecutar las pruebas de `Tests/Sim` y actualizar esas cifras. Las pruebas de Unreal para cámara, materiales y rendimiento siguen pendientes.

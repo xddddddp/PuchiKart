@@ -10,8 +10,8 @@ M=P/'Content/Puchi/Models'
 T=P/'Content/Puchi/Tracks'
 A=P/'MediaSource'
 UI=P/'Content/Puchi/UI'
-PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori Emanem'.split()
-TRACKS=('Castle','Chavoltepec','Rocky','Canyon','Misty','Galaxy','Meteoro')
+PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori Emanem Sahur'.split()
+TRACKS=('Castle','Chavoltepec','Rocky','Canyon','Misty','Galaxy','Meteoro','Banshee','Turnpike')
 def ensure(ok,what):
     if not ok: raise RuntimeError(str(what))
 def png(data,source,limit=4096):
@@ -96,7 +96,7 @@ def check_bridge():
     catalog={}
     race=(src/'Sim/Race.h').read_text(encoding='utf8')
     ensure(re.search(rf'\bPilotCount\s*=\s*{len(PILOTS)}\s*;',race),'pilot count')
-    for key,n in [('Vehicles',7),('Pilots',len(PILOTS)),('Maps',7),('Items',12),('Rewards',12)]:
+    for key,n in [('Vehicles',8),('Pilots',len(PILOTS)),('Maps',9),('Items',12),('Rewards',12)]:
         count='pk::PilotCount' if key=='Pilots' else str(n)
         ensure(f'{key}[{count}]' in header,key+' declaration')
         entries=game.split(key+'[]={',1)[1].split('};',1)[0]
@@ -110,16 +110,19 @@ def check_bridge():
         local=re.search(r'(?:uint32|float|double|int32)\s+[^;{}]*?\b'+key+r'\s*=(?!=)',world)
         ensure(not(member and local),'potential C4458: '+key)
     ensure('SmoothedFpsPK' in game and 'SmoothedFpsPK' in display and 'SampleRatePK' in world,'animation sample rate')
-    ensure('broomCooldown' not in display and 'Cue::Warning' in game,'V5 input and sounds')
-    ensure('PKV5Energy' in world and 'PKV5Energy' in (P/'Tools/import_ue.py').read_text('utf8'),'shader version')
+    ensure('broomCooldown' not in display and 'Cue::Warning' in game,'V6 input and sounds')
+    ensure('PKV6Energy' in world and 'PKV6Energy' in (P/'Tools/import_ue.py').read_text('utf8'),'shader version')
     manifest=json.loads((P/'Tools/ContentManifest.json').read_text('utf8'))
-    ensure(manifest['version']==5,'content version')
-    roots=(P/'Content/Puchi',P/'MediaSource')
-    expected={x.relative_to(P).as_posix() for root in roots for x in root.rglob('*') if x.is_file() and x.suffix.lower() in ('.pkm','.pkr','.pkd','.png','.hdr','.wav','.csv','.json')}
+    ensure(manifest['version']==6,'content version')
+    roots=(P/'Content/Puchi',P/'MediaSource',P/'ThirdParty/SDL3')
+    expected={x.relative_to(P).as_posix() for root in roots for x in root.rglob('*') if x.is_file() and x.suffix.lower() in ('.pkm','.pkr','.pkd','.png','.hdr','.wav','.csv','.json','.dll','.txt')}
     ensure({row['name'] for row in manifest['assets']}==expected,'content list')
     for row in manifest['assets']:
         blob=(P/row['name']).read_bytes()
         ensure(len(blob)==row['bytes'] and hashlib.sha256(blob).hexdigest()==row['sha256'],row['name'])
+    ensure(hashlib.sha256((P/'ThirdParty/SDL3/SDL3.dll').read_bytes()).hexdigest()=='6cffcf8abea2d0368ac7685e1e9bdf02a4f8d02bc33f623801f5898de70c9aa1','SDL3 3.4.22 Win64')
+    ensure('SettingsKeysPK(' in game and 'OptionsPK(*D)' in display and 'TapPK(7)' in game,'input settings bridge')
+    ensure('Race.trafficEnabled=Id==8' in game and catalog['Maps'][7:]==['Banshee','Turnpike'],'traffic circuit')
     print('OK: runtime catalog and C4458 regression,',len(expected),'content hashes')
     return catalog
 def verify():
@@ -132,7 +135,7 @@ def verify():
     vehicles_and_pilots=set(PILOTS+catalog['Vehicles'])
     lods={name+'_Low' for name in vehicles_and_pilots}
     expected_icons=vehicles_and_pilots|set(catalog['Items'])
-    expected_models=expected_icons|lods|set(TRACKS)|{'Start','Farola','Night','Stars','Space','Garage','Explosion'}
+    expected_models=expected_icons|lods|set(TRACKS)|{'Start','Farola','Night','Stars','Space','Garage','Explosion','TrafficCar','TrafficVan','TrafficTruck','Cone'}
     ensure(set(inventory)==expected_models=={p.stem for p in M.glob('*.pkm')},'model inventory')
     for k,item in inventory.items():
         file=M/(k+'.pkm')
@@ -177,7 +180,10 @@ def verify():
         width,height=png(asset.read_bytes(),asset)
         print('OK:',asset.name,width,height)
     info=json.loads((P/'Informes'/'Audio.json').read_text('utf-8'))
-    ensure(len(info)==len(list(A.glob('*.wav')))==36,'sound count')
+    ensure(len(info)==len(list(A.glob('*.wav')))==42,'sound count')
+    ensure({k for k in info if k.startswith('Radio')}=={f'Radio{i}_{j}' for i in range(3) for j in range(6-i)},'radio inventory')
+    ensure('see ya' in info['Radio0_0']['file'].lower(),'startup track')
+    ensure({k for k in info if k.startswith('Ident')}=={'Ident0','Ident1','Ident2'},'station idents')
     for name,item in info.items():
         with wave.open(str(A/(name+'.wav')),'rb') as w:
             ensure(w.getsampwidth()==2 and w.getnchannels()==item['channels'],name)
@@ -189,7 +195,7 @@ def verify():
                 if sys.byteorder!='little':samples.byteswap()
                 db=20*math.log10(max(-min(samples),max(samples))/32767.)
                 ensure(abs(db+18)<.01,name)
-    print('OK: 24 effects and 12 radio tracks at -18 dBFS sample peak')
+    print('OK: 24 effects, 3 idents and 15 radio tracks at -18 dBFS sample peak')
     table=rows(P/'Informes'/'Probabilidades.csv')
     ensure(len(table)==97,'96 item scenarios')
     for scenario in table[1:]:
@@ -200,7 +206,7 @@ def verify():
         if scenario[0]=='espera_deliberada':
             ensure(not any(odds[i] for i in (1,3,6,9,10)),scenario)
     print('OK: 96 item-weight scenarios, totals, leader limits and waiting penalties')
-    for f in ('Preparar_y_jugar.cmd','Probar_en_UE.cmd','Empaquetar.cmd','Crear_partida.cmd','Local_2P.cmd','Unirse.cmd','Tools/Session.ps1','Tools/Integrity.ps1','Tools/ContentManifest.json','Tools/UE.ps1','Tools/import_ue.py','Source/PuchiKart/Sim/Race.cpp'):
+    for f in ('Probar_Turnpike.cmd','Probar_Banshee.cmd','ThirdParty/SDL3/SDL3.dll','ThirdParty/SDL3/LICENSE.txt','Preparar_y_jugar.cmd','Probar_en_UE.cmd','Empaquetar.cmd','Crear_partida.cmd','Local_2P.cmd','Unirse.cmd','Tools/Session.ps1','Tools/Integrity.ps1','Tools/ContentManifest.json','Tools/UE.ps1','Tools/import_ue.py','Source/PuchiKart/Sim/Race.cpp'):
         ensure((P/f).is_file(),f)
     if len(sys.argv)>1:
         with zipfile.ZipFile(sys.argv[1]) as z:

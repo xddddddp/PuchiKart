@@ -9,8 +9,10 @@ from mesh import FILES, OUT, REPORT, np, cv2
 from clearance import prisms,overlap
 from sample import SCALES,gauss,normal,curvature,distances
 
-NAMES={'Castle':'Castillo','Chavoltepec':'Chavoltepec','Canyon':'Cañón','Rocky':'Rocky Pass','Galaxy':'Órbita','Misty':'Polvito','Meteoro':'Meteoro'}
+NAMES={'Castle':'Castillo','Chavoltepec':'Chavoltepec','Canyon':'Cañón','Rocky':'Rocky Pass','Galaxy':'Órbita','Misty':'Polvito','Meteoro':'Meteoro','Banshee':'Banshee Boardwalk','Turnpike':'Turnpike'}
 NOTES={
+    'Banshee':'La ruta atraviesa el cobertizo por el lado libre del hueco en forma de estrella. Los tablones se complementan con una banda jugable continua de 11 m. Entre los apoyos de madera y las curvas próximas al agua interesa comprobar el contraste de las señales con la niebla densa y las luces verdosas.',
+    'Turnpike':'La banda jugable mide 16 m y reparte el espacio entre cuatro carriles. El cruce conserva dos alturas, separadas unos 11,6 m. Bajo el puente se interrumpe la lluvia entre el 49,58 % y el 50,71 % de vuelta. Los vehículos de tráfico y los conos se colocan en la simulación. La planta solo representa la geometría fija, los barriles y los impulsores.',
     'Meteoro':'La pista parte del modelo map_tkgcz. La altura del entorno y del recorrido usa un factor adicional de 0,145 para moderar las pendientes a 150 cc. La iluminación usa niebla, el cielo espacial y los faros de los vehículos. Se prescindió de farolas y se añadieron rocas en movimiento fuera de la calzada. Conviene comprobar los cambios de rasante y las curvas con ocho pilotos.',
     'Castle':'El recorrido usa las mallas Pista y Suelo Torre. Sustituye dos saltos de puente por enlaces continuos, sube por la espiral, baja por una escalinata suavizada y regresa por el vestíbulo. Se desplazó la salida a una rama recta junto a la meta antigua. En la espiral hay dos alturas distintas en la misma proyección. Conviene probar la cámara y el reinicio tras un golpe allí.',
     'Chavoltepec':'''El atajo se abre a la derecha en la curva de salida del túnel. Sigue las seis monedas de los metros 970 a 1000 y recoge el turbo fijo en el 1012. La calzada recupera su anchura habitual hacia el metro 1081. La siguiente fila de barriles queda a unos 51 m del turbo.
@@ -51,8 +53,8 @@ def simulator():
         laps,elapsed,rank=match.groups()
         if int(laps)!=(2 if key=='Rocky' else 3):raise ValueError(f'Vueltas inesperadas para {name}')
         stats[key]=(int(laps),Decimal(elapsed.replace(",",".")),int(rank))
-    if '714 carreras completadas y 714 aprobadas' not in raw or '202701' not in raw:
-        raise ValueError('Revisar la descripción de las pruebas V5')
+    if '918 carreras completadas y 918 aprobadas' not in raw or '202701' not in raw:
+        raise ValueError('Revisar la descripción de las pruebas V6')
     return stats
 
 def seconds(t):
@@ -122,6 +124,7 @@ def draw(name,p,info,rows,k,laps):
     for i in np.linspace(0,len(p),9,endpoint=True).astype(int)[1:-1]:
         x,y=xy[i];delta=norm[i]*26
         if name=='Canyon':delta=np.array([0.,51. if i<len(p)*.49 else -51.])
+        if name=='Turnpike' and round(i/len(p)*8)==4:delta=np.array([-29.,36.])
         x2,y2=xy[i]+delta
         if x2>1035 or y2>840 or y2<159:x2,y2=xy[i]-delta
         line([(x,y),(x2,y2)],muted,1.5)
@@ -162,8 +165,8 @@ def draw(name,p,info,rows,k,laps):
 def build_reports():
     stats=simulator()
     runs=[]
-    lines=['# Puchi Kart V5 · Siete circuitos a 150 cc','',
-        'Rocky Pass tiene dos vueltas y los otros seis circuitos tienen tres. Las distancias siguen el eje tridimensional y se redondean después de calcular el recorrido completo. El ancho mide la banda jugable. Los tiempos proceden del simulador C++ sin Unreal.','',
+    lines=['# Puchi Kart V6 · Nueve circuitos a 150 cc','',
+        'Rocky Pass tiene dos vueltas y los otros ocho circuitos tienen tres. Las distancias siguen el eje tridimensional y se redondean después de calcular el recorrido completo. El ancho mide la banda jugable. Los tiempos proceden del simulador C++ sin Unreal.','',
         '| Circuito | Vuelta | Carrera | Ancho mín. / medio / máx. | Rectas | Curvas | Media por vuelta |',
         '| --- | ---: | ---: | ---: | ---: | ---: | ---: |']
     detail=[]
@@ -172,7 +175,8 @@ def build_reports():
     with (REPORT/'Sectores.csv').open('w',encoding='utf-8-sig',newline='') as f:
         wr=csv.writer(f)
         wr.writerow(['mapa','sector','inicio_m','fin_m','anchura_min_m','anchura_media_m','recta_pct','curvas_inicio','filas_barriles','pads','monedas','triangulos_entorno'])
-        for name in FILES:
+        assert set(NAMES)==set(FILES)
+        for name in NAMES:
             p=np.loadtxt(OUT/(name+'.csv'),delimiter=',')
             with (OUT/(name+'_items.csv')).open() as fi: rows=[(kind,float(fr),float(l)) for kind,fr,l in csv.reader(fi)]
             t=np.vstack(loadpkm(name,False)[1])
@@ -229,7 +233,7 @@ def build_reports():
         wr.writerows(all_turns)
     lines.extend(['','El [desglose en ocho sectores](Sectores.csv) asigna cada triángulo del entorno PKM a la muestra 3D más cercana a su centroide. Es una medida de densidad geométrica. No mide tiempo de GPU, visibilidad ni triángulos de pilotos y accesorios. La [tabla de curvas](Curvas.csv) incluye la entrada, la salida, el radio mínimo y el sentido de cada giro.','',
         '## Prueba del simulador de carrera sin el editor','',
-        'Las [pruebas registradas](../Tests/Sim/Resultados.txt) completaron 714 carreras con ocho vehículos. El [simulador](../Tests/Sim/SimTests.cpp) integra la física a 120 Hz. En cada pista se comparó la semilla 202701 con entradas a 30 y 144 Hz y se probaron otras 100 semillas a 60 Hz. La tabla recoge la carrera de referencia del piloto 0 con la parrilla GridFor(202701). La media divide el tiempo de esa carrera por sus vueltas. El rendimiento gráfico en UE 5.6.1 queda pendiente de medición.','',
+        'Las [pruebas registradas](../Tests/Sim/Resultados.txt) completaron 918 carreras con ocho vehículos. El [simulador](../Tests/Sim/SimTests.cpp) integra la física a 120 Hz. En cada pista se comparó la semilla 202701 con entradas a 30 y 144 Hz y se probaron otras 100 semillas a 60 Hz. La tabla recoge la carrera de referencia del piloto 0 con la parrilla GridFor(202701). La media divide el tiempo de esa carrera por sus vueltas. El rendimiento gráfico en UE 5.6.1 queda pendiente de medición.','',
         '| Circuito | Vueltas | Tiempo de carrera | Media por vuelta | Posición |',
         '| --- | ---: | ---: | ---: | ---: |',*runs,'',
         '## Comprobación geométrica','',

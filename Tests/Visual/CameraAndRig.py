@@ -4,7 +4,10 @@ Run with Python, NumPy and Pillow. Reads only the supplied PKM/PKR/PKD files, tr
 data and the establishing-shot table. These checks do not measure in-game FPS
 or cover post-processing, screen-space overlays or moving scenery.
 """
+import ast
+import math
 import re
+from bisect import bisect_right
 import struct
 import sys
 from pathlib import Path
@@ -17,7 +20,7 @@ from icons import decode, OUTPUT, DRIVERS, VEHICLES
 from gesture import pose_parts, rig
 
 Z = np.array([0., 0., 1.])
-MAPS = ('Chavoltepec', 'Castle', 'Rocky', 'Canyon', 'Galaxy', 'Misty', 'Meteoro')
+MAPS = ('Chavoltepec', 'Castle', 'Rocky', 'Canyon', 'Galaxy', 'Misty', 'Meteoro', 'Banshee', 'Turnpike')
 
 
 def ease(x):
@@ -233,7 +236,62 @@ def check_framing():
                     assert (np.abs(delta @ up) < vf*d).all(), (name, slope, rear, drift)
                     for aspect in (16/9, 32/9):
                         assert (np.abs(delta @ right) < vf*d*aspect).all()
-    print('OK 7 vehicles, forward and rear, full and horizontal split, 3 slopes and 3 yaw angles')
+    print('OK 8 vehicles, forward and rear, full and horizontal split, 3 slopes and 3 yaw angles')
+
+
+def check_bake():
+    """Run only the pure data conversion, without invoking the Unreal commandlet."""
+    script=PROJ/'Tools/import_ue.py'
+    tree=ast.parse(script.read_text('utf8'))
+    fn=next(f for f in tree.body if isinstance(f,ast.FunctionDef) and f.name=='static_bounce')
+    scope={'struct':struct, 'math':math, 'bisect_right':bisect_right}
+    exec(compile(ast.Module(body=[fn],type_ignores=[]),str(script),'exec'),scope)
+    total=0
+    for name in MAPS:
+        model=(OUTPUT/(name+'.pkm')).read_bytes()
+        route=(OUTPUT.parent/'Tracks'/(name+'.csv')).read_text('utf8')
+        roofs=(OUTPUT.parent/'Tracks'/(name+'_ceiling.csv')).read_text('utf8')
+        table=scope['static_bounce'](name,model,route,roofs)
+        magic,size,count=struct.unpack_from('<4sII',table)
+        assert magic==b'PKL1' and size==len(model) and len(table)==12+4*count
+        assert count==sum(len(v) for v,*_ in decode(name))
+        values=np.frombuffer(table,np.uint8,offset=12).reshape((-1,4))
+        assert values[:,3].max()<170 and np.ptp(values[:,3])>0
+        # Meteoro has no lamps. Every other circuit has localized color.
+        assert (np.ptp(values[:,:3],axis=0).max()==0)==(name=='Meteoro')
+        total+=count
+    print(f'OK scene lighting for {len(MAPS)} circuits, {total} vertices, static lamp bounce and occlusion')
+
+
+def check_vehicle_lights_and_traffic():
+    """Check metric sockets against both PKM LODs and lane widths against traffic."""
+    cpp=(PROJ/'Source/PuchiKart/PKWorld.cpp').read_text('utf-8')
+    bulbs=cpp.split('BulbsPK[]=')[1].split('};')[0]
+    coords=re.findall(r'\{([0-9.\-,]+)\}', bulbs)
+    lens=np.array([[float(v) for v in row.split(',')] for row in coords])*.01
+    assert lens.shape==(len(VEHICLES),3)
+    for suffix in ('','_Low'):
+        vertices=np.vstack([v[:,:3] for v,*_ in decode('MotoNew'+suffix)])
+        assert np.linalg.norm(vertices-lens[6],axis=1).min()<.034
+        face=np.vstack([v[:,:3] for v,*_ in decode('Bala'+suffix)])
+        np.testing.assert_allclose(face.max(0), [1.03,.824,1.03], atol=.001)
+        assert 0.<lens[7,0]-face[:,0].max()<.02
+        assert np.all(np.abs(lens[7,1:])<face[:,1:].max(0))
+    assert 'BeamOriginPK(Chassis,Cars[Viewer.LocalSlot])' in cpp
+    assert 'BeamOriginPK(Bodies[Id],Cars[Id])' in cpp
+    route=np.loadtxt(OUTPUT.parent/'Tracks'/'Turnpike.csv', delimiter=',')
+    lane_width=route[:,3].min()*.5
+    assert lane_width>=4.
+    for key,size in [('Cone',(.56,.56)),('TrafficCar',(4.1,1.9)),
+                     ('TrafficVan',(5.2,2.)),('TrafficTruck',(6.8,2.25))]:
+        parts=decode(key)
+        body=np.vstack([v[:,:3] for v,_,_,flags in parts if not flags&2])
+        np.testing.assert_allclose(np.ptp(body,axis=0)[:2],size,atol=.032)
+        assert abs(body[:,2].min())<.01 and np.abs(body[:,1]).max()<lane_width/2.
+        if key!='Cone':
+            lamps=np.vstack([v[:,:3] for v,_,_,flags in parts if flags&2])
+            assert lamps[:,0].min()<-.45*size[0] and lamps[:,0].max()>.45*size[0]
+    print('OK Vortice/Bala lens positions, traffic scale, 4 lanes, cone and emissive lights')
 
 
 def check_results(key):
@@ -272,7 +330,9 @@ def check_results(key):
 
 if __name__ == '__main__':
     check_framing()
-    assert len(DRIVERS) == 20 and {'Harry', 'Tori', 'Emanem'}.issubset(DRIVERS) and len(VEHICLES)==7
+    check_vehicle_lights_and_traffic()
+    check_bake()
+    assert len(DRIVERS) == 21 and {'Harry', 'Tori', 'Emanem', 'Sahur'}.issubset(DRIVERS) and len(VEHICLES)==8 and 'Bala' in VEHICLES
     for driver in DRIVERS:
         for key in (driver, driver+'_Low'):
             check_driver(key)

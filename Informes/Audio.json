@@ -286,5 +286,53 @@
     "seconds": 0.5,
     "rate": 32000,
     "channels": 1
+  },
+  "Radio0_5": {
+    "file": "RØZ, Natt Calma & Mau Moctezuma - CORA DE HIELO (M-AI Instrumental).mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 165.094,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Ident0": {
+    "file": "supremafm.mp3",
+    "offset": null,
+    "peak_dBFS": -12.0,
+    "seconds": 3.634,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Radio1_4": {
+    "file": "Pq Sigues Fingiendo.mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 171.061,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Ident1": {
+    "file": "invasorafm.mp3",
+    "offset": null,
+    "peak_dBFS": -12.0,
+    "seconds": 4.8,
+    "rate": 32000,
+    "channels": 1
+  },
+  "Radio2_3": {
+    "file": "Laundry_forhub_soundcloud_to_mp3_forhub_soundcloud_to_mp3.mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 225.86,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Ident2": {
+    "file": "gordilcarfm.mp3",
+    "offset": null,
+    "peak_dBFS": -12.0,
+    "seconds": 4.81,
+    "rate": 32000,
+    "channels": 1
   }
 }

@@ -5,6 +5,7 @@
 /Intermediate/
 /Saved/
 /Content/PKGenerated/
+/Content/Puchi/Baked/
 /Content/Developers/
 /EntregaWin64/
 /Plugins/*/Binaries/
@@ -30,5 +31,6 @@ __pycache__/
 *.log
 *.zip
 *.mp4
+!/Media/Turnpike-V6.mp4
 Thumbs.db
 .DS_Store

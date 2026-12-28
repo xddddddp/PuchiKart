@@ -17,9 +17,9 @@ constexpr double RouletteDuration = .85;
 constexpr double DismountDelay = .85;
 constexpr double MiniDuration = 3.5;
 constexpr double PillCooldown = 27.;
-constexpr int PilotCount = 20;
-constexpr int VehicleCount = 7;
-constexpr int TrackCount = 7;
+constexpr int PilotCount = 21;
+constexpr int VehicleCount = 8;
+constexpr int TrackCount = 9;
 constexpr double RunOverDuration = 1.15;
 enum class PickupKind { Box, Pad, Coin };
 enum class Item { None, Burrito, CatBurger, Gorra, Pizza, Gorro, Pina, Varita, Escoba, Pesos, Pill, Torta };
@@ -33,6 +33,7 @@ struct Build {
     bool bike = false;
     double acceleration = 5, speed = 5, weight = 5, grip = 5, invincibility = 5, miniTurbo = 5;
     double length = 0, width = 0; // Scaled bumper-to-bumper dimensions, metres.
+    bool glider = false;
 };
 // Apply driver-specific stat changes without changing seats or body dimensions.
 Build TuneBuild(Build base, int pilot, int vehicle);
@@ -60,6 +61,8 @@ struct Car {
     // Hop is metres above the road. Spin is a mesh-only offset in radians.
     // The chase camera follows the road, never this transient body rotation.
     double stick = 0, hop = 0, driftBlend = 0, hitSpin = 0, contactSide = 0;
+    // Airflow, and visual chassis pose relative to the road, in m/rad.
+    double draft = 0, springZ = 0, springRoll = 0, springPitch = 0;
     Build build;
     double invincible = 0, rpm = 0, slip = 0;
     double impact = 0, cast = 0, confirm = 0, swap = 0, penalty = 0, kick = 0;
@@ -71,6 +74,11 @@ struct Pickup {
     PickupKind kind = PickupKind::Box;
     double distance = 0, lateral = 0, cooldown = 0;
     int padLap = 1;
+};
+struct Traffic {
+    int model = 0; // 0 cone, 1 car, 2 van, 3 truck
+    double distance = 0, lateral = 0, speed = 0, length = 0, width = 0;
+    double cooldown = 0; // Displaced cones respawn after this many seconds.
 };
 struct Shot {
     Item item = Item::None;
@@ -108,6 +116,8 @@ public:
     std::vector<Event> events;
     std::vector<Pickup> pickups;
     std::vector<Shot> shots;
+    bool trafficEnabled = false; // Enable after LoadCsv, before Start.
+    std::vector<Traffic> traffic;
     double length = 0, countdown = 0, time = 0;
     int lapsToRun = Laps; // Change before Start for a shorter test or sprint.
     bool done = false, autoShift = false, god = false, autopilot = false;
@@ -142,6 +152,8 @@ private:
         double gridPress = 0, aiGridPress = 0, parkDistance = 0, parkLateral = 0;
         double crossDistance = 0, crossLateral = 0, crossSpeed = 0;
         double previousDistance = 0;
+        double pace = 1, springVelocity = 0, railDelay = 0;
+        bool recovering = false;
         bool pressedEarly = false;
         bool driftLatch = false;
         std::array<double, Drivers> contactDelay{};
@@ -176,6 +188,10 @@ private:
     void Drive(int i, const Input& input, double targetSpeed);
     void Contain(int i);
     void Contacts();
+    void Airflow();
+    void Suspension(int i);
+    void TrafficContacts();
+    void Knock(int i, Item item, double strength, double side);
     void Rank();
     void Collect(int i);
     Item Draw(int i);

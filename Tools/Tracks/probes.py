@@ -10,7 +10,7 @@ from mesh import FILES, OUT, GAME
 from pkm import loadpkm
 from sample import normal,distances
 
-SKIES=dict(Meteoro='Space',Castle='Stars',Chavoltepec='Night',Canyon='Stars',Misty='Night',Rocky='Night',Galaxy='Space')
+SKIES=dict(Turnpike='Night',Banshee='Night',Meteoro='Space',Castle='Stars',Chavoltepec='Night',Canyon='Stars',Misty='Night',Rocky='Night',Galaxy='Space')
 DEST=GAME/'MediaSource/Probes'
 W,H=512,256
 BLOCK=8
@@ -50,18 +50,19 @@ def gather(name):
     strip(-.968,.968,[76,64,49]);strip(-1,-.968,[161,171,180]);strip(.968,1,[161,171,180])
     _,parts=loadpkm('Farola')
     ceilings=np.loadtxt(OUT/(name+'_ceiling.csv'),delimiter=',',ndmin=2)
-    for idx,m in enumerate([] if name=="Meteoro" else np.arange(0,s[-1]-12,33)):
+    hues=LAMP if name!='Banshee' else np.array([[.58,1.,.47],[.71,1.,.38]],np.float32)
+    for idx,m in enumerate([] if name=="Meteoro" else np.arange(0,s[-1]-12,66 if name=='Banshee' else 33)):
         if any(a<=m/s[-1]<=b for a,b in ceilings):continue
         side=-1 if idx%2 else 1
         row=at(m,p);to=at(m,roadnormal)*side
         pos=row[:3]+np.r_[to*(row[3]+.03),.64]
         if np.linalg.norm(pos-origin)>242:continue
         light=pos+np.r_[-to*1.10,3.16]
-        lamp.append((light-origin,LAMP[idx%2]))
+        lamp.append((light-origin,hues[idx%2]))
         rot=np.array([[-to[0],-to[1],0],[to[1],-to[0],0],[0,0,1]])
         for tid,flags,t,uv,c in parts:
             if flags&2:
-                c=np.broadcast_to(np.r_[LAMP[idx%2]**(1/2.2)*255,255].astype(np.uint8),c.shape)
+                c=np.broadcast_to(np.r_[hues[idx%2]**(1/2.2)*255,255].astype(np.uint8),c.shape)
             add(t@rot+pos,uv,c,-1,flags|(8 if flags&2 else 0))
     return tuple(np.concatenate(x) for x in (vertices,tex,uvs,colors,options))+(images,lamp)
 

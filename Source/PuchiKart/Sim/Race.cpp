@@ -97,11 +97,20 @@ Build TuneBuild(Build base, int pilot, int vehicle) {
         { 1.4,1.1,-.5,1.3, .7,1.4}, // Nermal
         { -.3, .8, .6, .7,-.2, .1}, // Harry
         {  .9,-.3,-.6, .4, .1,1.2}, // Tori
-        {  .3,-.2, .9,1.1, .2,-.4}  // emanem
+        {  .3,-.2, .9,1.1, .2,-.4}, // emanem
+        { -.6, .4,1.7, .4, .1, .8}  // Sahur
     };
     if (pilot<0 || pilot>=PilotCount || vehicle<0 || vehicle>=VehicleCount) return base;
     double* values[]={&base.acceleration,&base.speed,&base.weight,&base.grip,&base.invincibility,&base.miniTurbo};
     for (int k=0;k<6;++k) *values[k]=Stat(*values[k]+profile[pilot][k]);
+    // Compress performance differences around the fleet median. Keep mass
+    // intact for the collision solver, partially compensate inertia on launch.
+    base.acceleration=7.+.48*(base.acceleration-7.)+.20*(base.weight-5.);
+    base.speed=7.+.46*(base.speed-7.);
+    base.grip=7.+.60*(base.grip-7.);
+    base.invincibility=6.+.60*(base.invincibility-6.);
+    base.miniTurbo=7.+.54*(base.miniTurbo-7.);
+    base.glider=vehicle==7;
     if (pilot==16 && vehicle==6) {
         base.acceleration=base.speed=base.grip=base.miniTurbo=10.;
         base.invincibility=9.5;
@@ -122,7 +131,7 @@ double TortaHeight(const Shot& shot) {
 
 const char* ItemName(Item item) {
     constexpr const char* Names[] = {
-        "-", "Burrito", "BK", "Gorra", "Pizza Sub",
+        "-", "Burrito", "BK", "Gorra", "Torta de Jam\xc3\xb3n",
         "Gorro", "Pina", "Varita", "Escoba", "3 Pesos", "Viagra", "Torta de H\xc3\xadgado"
     };
     const int index = ItemIndex(item);
@@ -165,6 +174,8 @@ Weights ItemWeights(const DrawContext& context) {
 }
 
 void Race::Clear() {
+    trafficEnabled=false;
+    traffic.clear();
     points_.clear();
     layout_.clear();
     events.clear();
@@ -289,6 +300,27 @@ bool Race::Start(const std::array<Build, Drivers>& builds, std::uint32_t seed) {
     events.reserve(40);
     shots.clear();
     shots.reserve(24);
+    traffic.clear();
+    if (trafficEnabled && length>=240.) {
+        // Four lanes, one speed per lane. Offset platoons leave passing
+        // holes. Equal-speed vehicles cannot pile up, even on later laps.
+        constexpr double lengths[]={.56,4.1,5.2,6.8}, widths[]={.56,1.9,2.,2.25};
+        constexpr double speeds[]={18.,15.,13.,11.};
+        const int count=std::max(4,4*int(length/320.));
+        std::uint32_t roadSeed=Mix(seed ^ 0xc10214u);
+        const int shift=int(roadSeed%4);
+        for (int j=0;j<count;++j) {
+            const int lane=(j+shift)%4;
+            const int model=1+((j+int(seed%3))%3);
+            const double at=(j+.68+.08*Draw01(roadSeed))*length/count;
+            traffic.push_back({model,at,4.*lane-6.,speeds[lane],lengths[model],widths[model]});
+            if (j%4==1) {
+                const double sign=(j/4)%2?-1.:1.;
+                for (int k=0;k<3;++k)
+                    traffic.push_back({0,at+12.+k*3.5,sign*(.25*k-.25),0.,.56,.56});
+            }
+        }
+    }
     pickups.clear();
     pickups.reserve(layout_.size());
     for (Pickup p : layout_) {
@@ -311,6 +343,7 @@ bool Race::Start(const std::array<Build, Drivers>& builds, std::uint32_t seed) {
         Car& c = cars[i];
         c.build = builds[i];
         Build& b = c.build;
+        c.springZ=b.glider?.17:0.;
         b.speed = Stat(b.speed);
         b.acceleration = Stat(b.acceleration);
         b.grip = Stat(b.grip);
@@ -463,6 +496,19 @@ Input Race::Think(int i, double targetSpeed) {
         const double score = priority - cost * (std::abs(curve)>.018 ? 1.1 : .55) - ahead * .075;
         if (score > best) { target = p.lateral; best = score; }
     }
+    // Line up behind a moving pack while there is room to collect a
+    // wake. Choose a pass instead at close range or at high closing speed.
+    double nearest=28.;
+    if (best<8 && c.speed>19. && std::abs(curve)<.017) {
+        for (const Car& other:cars) {
+            if (&other==&c || other.finished || other.speed<.82*c.speed) continue;
+            const double gap=Gap(other.distance,c.distance);
+            if (gap<8.+std::max(0.,c.speed-other.speed)*.58 || gap>=nearest ||
+                std::abs(other.lateral-c.lateral)>3.2) continue;
+            target=other.lateral;
+            nearest=gap;
+        }
+    }
     // Commit to the least disruptive passing side. Do not cut across another
     // driver's bumper for a pickup, or fight over the apex from alongside.
     for (int j = 0; j < Drivers; ++j) {
@@ -480,6 +526,26 @@ Input Race::Think(int i, double targetSpeed) {
             const double urgency = Unit((8.0 + .48 * closing - ahead) / 5.0);
             target += side * miss * urgency;
         }
+    }
+    // Test reachable paths against slower road traffic in time-to-contact
+    // order. Runners on a bridge are never tested against the level below.
+    double danger=1.4;
+    for (const Traffic& t:traffic) {
+        if (t.cooldown>0) continue;
+        const double gap=Gap(t.distance,c.distance);
+        if (gap<-.5*t.length-1. || gap>70.) continue;
+        const double eta=std::max(0.,gap-.5*t.length)/std::max(8.,c.speed-t.speed);
+        if (eta>danger) continue;
+        const double path=Blend(c.lateral,target,Unit(eta*1.6));
+        const double clearance=.5*t.width+Margin(c)+.78;
+        if (std::abs(path-t.lateral)>clearance && std::abs(target-t.lateral)>clearance) continue;
+        double side=c.lateral<t.lateral?-1.:1.;
+        if (std::abs(c.lateral-t.lateral)<.3 || std::abs(t.lateral+side*clearance)>.82*laneWidth)
+            side=t.lateral>0?-1.:1.;
+        if ((target-t.lateral)*side<clearance) target=t.lateral+side*clearance;
+        danger=eta;
+        if (t.model && eta<.42 && std::abs(c.lateral-t.lateral)<clearance-.75)
+            targetSpeed=std::min(targetSpeed,t.speed+15.);
     }
     target = Bound(target, -0.82 * laneWidth, 0.82 * laneWidth);
     const double anticipation = c.speed * std::sin(c.slip) * 0.27;
@@ -528,7 +594,6 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     Decay(d.pickupDelay);
     Decay(d.useDelay);
     Decay(c.shield);
-    Decay(c.stun);
     Decay(c.boost);
     if (c.boost <= 0) { d.boostPower = 0; c.boostItem = Item::None; }
     const bool blocked = c.stun > 0 || c.stall > 0;
@@ -542,7 +607,7 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     // Keep the speed magnitude non-negative for the RPM/audio/HUD interfaces.
     // Count real button edges even if a request would be rejected at a stop
     // or ignored while shifting. Normal downshifts in sequence remain possible.
-    const bool pressed = human && c.mini<=0 && (input.shiftUp || input.shiftDown);
+    const bool pressed = !blocked && human && c.mini<=0 && (input.shiftUp || input.shiftDown);
     if (pressed) {
         d.spam += input.shiftUp && input.shiftDown ? 2.0 : 1.0;
         if (d.spam >= 2.32) {
@@ -597,7 +662,7 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     const double verge = Unit((std::abs(c.lateral) - maxLateral * 0.83) /
         std::max(0.1, maxLateral * 0.17));
     double steeringRate = c.build.bike ? 10.0 : 7.7;
-    steeringRate *= (1.0 - 0.023 * (c.build.weight - 5));
+    steeringRate *= (1.0 - 0.041 * (c.build.weight - 5));
     c.steer = Blend(c.steer, c.stick, steeringRate * StepSeconds);
     const bool canDrift = !blocked && input.drift && c.speed > 10.0 && brake < 0.85;
     // One hop per button press. The side is selected by the thumbstick, but
@@ -650,7 +715,8 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     const double ideal = targetSpeed * (c.drifting ? 1.09 : 1.0);
     // Dead band between third and fourth: hold a gear through short bends.
     // Require a sustained slowdown, not just a tight bend in the look-ahead.
-    const bool down = current > 1 && (c.speed < Limit(c, current - 1) * (current==4 ? .825 : .76) ||
+    if (c.speed>=.83*cap && !blocked) d.recovering=false;
+    const bool down = !d.recovering && current > 1 && (c.speed < Limit(c, current - 1) * (current==4 ? .825 : .76) ||
         (ideal < Limit(c, current - 1) * 0.88 && c.speed < Limit(c, current - 1) * 0.84));
     const bool up = c.mini<=0 && current < 4 && c.speed >= cap * (current == 3 ? 0.955 : 0.925)
         && ideal > cap * (current == 3 ? 1.05 : 1.02);
@@ -662,19 +728,21 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
         c.recommended = current - 1;
     if (up && (current != 3 || (d.shiftTrend >= 0.18 && d.gearHold <= 0)))
         c.recommended = current + 1;
+    if (blocked) c.recommended=current;
     int request = automatic ? c.recommended : current;
     if (c.mini<=0 && input.shiftUp != input.shiftDown) request = current + (input.shiftUp ? 1 : -1);
     const bool engineRequest = human && input.shiftDown && current==4 && request==3;
     if (!blocked && c.penalty <= 0 && request != current && (d.shiftDelay <= 0 || engineRequest)) {
         const bool invalid = request < 1 || request > 4 ||
             (request < current && !engineRequest && c.speed > 1.17 * Limit(c, request)) ||
-            (request > current && c.speed < 0.54 * cap);
+            (request > current && c.speed < (d.recovering?.83:.54) * cap);
         if (invalid) {
             if (d.warnDelay <= 0) {
                 Emit(Cue::Error, i);
                 d.warnDelay = 0.85;
             }
         } else {
+            d.recovering=false;
             c.gear = c.recommended = request;
             d.shiftTrend = 0;
             d.gearHold = current + request == 7 ? 1.25 : 0;
@@ -704,9 +772,12 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
         * (d.shiftDelay > 0.135 ? 0.32 : 1.0) * (labour ? 0.62 : 1.0);
     const double loss = (1 - gas) * (1.9 + c.speed * 0.046) + brake * 24.0 + verge * 6.0 / grip;
     const bool pushing=c.mini<=0 && c.boost>0 && c.engineBrake<=0;
-    const double boostCap = pushing ? std::max(baseLimit, Limit(c, 4) * (1.0 + d.boostPower)) : baseLimit;
+    // Drag grows with v^2. In a full wake a 13% drag reduction raises
+    // terminal speed by 1/sqrt(.87), without extending the first three gears.
+    const double freeCap = baseLimit * (c.gear==4 ? d.pace/std::sqrt(1.-.13*c.draft) : 1.);
+    const double boostCap = pushing ? std::max(freeCap, Limit(c, 4) * (1.0 + d.boostPower)) : freeCap;
     const double thrust = c.penalty > 0 ? 0.18 * gas * engine - 5.0 :
-        gas * engine + (pushing ? 17.0 + d.boostPower * 36 : 0);
+        gas * (engine*d.pace + .00055*c.speed*c.speed*c.draft) + (pushing ? 17.0 + d.boostPower * 36 : 0);
     const double downhill = -3.8 * std::sin(road.pitch);
     if (c.stall > 0) c.speed=0;
     else if (c.speed > boostCap) c.speed = std::max(boostCap, c.speed - ((c.engineBrake>0?21.5:10.0) + loss) * StepSeconds);
@@ -721,9 +792,16 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     const double turn = c.steer * d.driftSide;
     const double angle = c.steer * angleRange * Unit(c.speed / 4.0);
     const double outward = Bound(bendLoad * (.15 - .028*c.driftBlend), -.40, .40);
-    const double heading = angle + slide * (.305 + .068*turn);
+    // Bala reacts quickly at the nose while its momentum takes longer
+    // to follow. Counter-steering still cancels the slide at low speed.
+    const double glide=c.build.glider?Unit(c.speed/24.):0.;
+    const double heading = angle*(1.+.38*glide) + slide * (.305 + .068*turn+.082*glide);
     const double velocity = angle - outward + slide*(.009 + .032*turn);
-    const double traction = grip * (11.5 - 6.7*c.driftBlend) * (1.0 - 0.21 * verge);
+    // Compression and rebound alter the glider's lateral response, without
+    // feeding cosmetic pitch, the hop or an impact animation back into yaw.
+    const double support=c.build.glider?Bound(1.+.32*d.springVelocity,.86,1.08):1.;
+    const double traction = grip * support * (11.5 - 6.7*c.driftBlend) * (1.0 - 0.21 * verge)
+        * (1.-.42*glide) * (1.-.02*(c.build.weight-5.));
     c.yaw = Blend(c.yaw, heading, StepSeconds * 9.0);
     c.slip = Blend(c.slip, velocity, StepSeconds * traction);
     c.lean = Blend(c.lean, c.yaw * (c.build.bike ? 1.03 : -0.16), StepSeconds * 7.6);
@@ -748,7 +826,15 @@ void Race::Contain(int i) {
     if (std::abs(c.lateral) <= edge) return;
     const double side = c.lateral > 0 ? 1 : -1;
     c.lateral = side * edge;
-    if (c.slip * side > 0) c.slip *= -0.12;
+    const double approach=side*(c.speed*std::sin(c.slip)+drivers_[i].bumper);
+    if (approach>3. && drivers_[i].railDelay<=0 && !c.finished) {
+        drivers_[i].railDelay=.55;
+        c.contactSide=side;
+        c.impact=.40;
+        c.speed*=1.-Bound(.006*approach,.02,.105);
+        Emit(Cue::Contact,i);
+    }
+    if (c.slip * side > 0) c.slip *= -0.16;
     if (drivers_[i].bumper * side > 0) drivers_[i].bumper = 0;
     c.speed *= 1.0 - StepSeconds * 0.33;
 }
@@ -819,18 +905,23 @@ void Race::Contacts() {
             if (da.contactDelay[j]>0) continue;
             da.contactDelay[j]=.52;
             const double relative=Bound(std::abs(a.speed-b.speed),0.0,20.0);
-            const double shove=(flanks?11.0:6.3)+relative*.25;
+            // Resolve closing velocity along the contact normal. A hard
+            // lateral strike kicks harder than two parallel karts rubbing.
+            const double closingSide=Bound(-side*(a.speed*std::sin(a.slip)+da.bumper
+                -b.speed*std::sin(b.slip)-db.bumper),0.,14.);
+            const double shove=(flanks?9.+.74*closingSide:5.4)+relative*.32;
             da.bumper=Bound(da.bumper+side*moveA*shove,-10,10);
             db.bumper=Bound(db.bumper-side*(1.0-moveA)*shove,-10,10);
             if (!flanks && !a.reverse && !b.reverse) {
-                const double impulse=Bound((a.speed-b.speed)*.82,-10,10);
+                const double impulse=Bound((a.speed-b.speed)*1.08,-13,13);
                 if (impulse*along<0) {
                     a.speed-=impulse*moveA;
                     b.speed+=impulse*(1.0-moveA);
                 }
             }
-            a.speed*=1.0-(powerA?.025:.14)*moveA;
-            b.speed*=1.0-(powerB?.025:.14)*(1.0-moveA);
+            const double drag=Bound(.055+.005*relative+.006*closingSide,.055,.21);
+            a.speed*=1.0-(powerA?.025:drag)*moveA;
+            b.speed*=1.0-(powerB?.025:drag)*(1.0-moveA);
             a.contactSide=-side;
             b.contactSide=side;
             a.impact=std::max(a.impact,.40);
@@ -866,6 +957,7 @@ void Race::Rank() {
             const double over=advance>0?Unit((c.distance-lapsToRun*length)/advance):0.;
             c.finishTime = time-over*StepSeconds;
             d.crossDistance=c.distance; d.crossLateral=c.lateral; d.crossSpeed=c.speed;
+            c.draft=0.;
             c.drifting=c.reverse=false;
             c.mini=0;
             c.boostItem=Item::None;
@@ -974,6 +1066,114 @@ void Race::PostFinish() {
         for (Car& c:cars) c.dnf=!c.finished;
     }
 }
+void Race::Airflow() {
+    // Read the previous positions before moving anyone. Humans never get a
+    // pace modifier and AI-only heats have no reference to rubber-band to.
+    double front=-1.e9;
+    for (int j=0;j<Drivers;++j)
+        if (Selected(controlMask_,j) && !cars[j].finished)
+            front=std::max(front,cars[j].distance);
+    for (int i=0;i<Drivers;++i) {
+        Car& c=cars[i];
+        Driver& d=drivers_[i];
+        if (c.finished) continue;
+        if (Selected(controlMask_,i)) d.pace=1.;
+        else {
+            const double gap=front<-1.e8?0.:front-c.distance;
+            const double assist=Bound((gap-Bound(gap,-18.,18.))*.00053,-.025,.058);
+            d.pace=Blend(d.pace,1.+assist,StepSeconds*.58);
+        }
+        double wake=0.;
+        if (!c.reverse && !c.stun && c.speed>14.) {
+            for (const Car& ahead:cars) {
+                if (&ahead==&c || ahead.finished || ahead.reverse || ahead.speed<17.) continue;
+                const double gap=Gap(ahead.distance,c.distance);
+                if (gap<1.5 || gap>26.) continue;
+                const double overlap=Unit(1.-std::abs(c.lateral-ahead.lateral)/(1.25+.027*gap));
+                wake=std::max(wake,overlap*Unit((26.-gap)/15.)*MiniScale(ahead));
+            }
+        }
+        c.draft=Blend(c.draft,wake,StepSeconds*(wake>c.draft?2.3:1.65));
+        if (c.draft<.0001) c.draft=0.;
+    }
+}
+void Race::Suspension(int i) {
+    Car& c=cars[i];
+    Driver& d=drivers_[i];
+    const Pose hub=Sample(c.distance,c.lateral);
+    const double heading=hub.yaw+c.yaw;
+    const double cs=std::cos(heading),sn=std::sin(heading);
+    const double wheelbase=.74*c.build.length, axle=.78*c.build.width;
+    // Four downward rays against the local ribbon of road triangles. Build
+    // only the triangles near the kart along the route so a flyover cannot
+    // lift a car travelling on the lower deck. No engine physics queries.
+    const auto edge=[&](double ahead,double side) {
+        return Sample(c.distance+ahead,side*hub.halfWidth);
+    };
+    const Pose a=edge(-2.5,-1.), b=edge(-2.5,1.), e=edge(0.,-1.), f=edge(0.,1.),
+        g=edge(2.5,-1.), h=edge(2.5,1.);
+    const auto ray=[&](double fore,double side) {
+        const double x=hub.x+fore*cs-side*sn, y=hub.y+fore*sn+side*cs;
+        double z=-1.5;
+        const auto intersect=[&](const Pose& p,const Pose& q,const Pose& r) {
+            const double ux=q.x-p.x, uy=q.y-p.y, vx=r.x-p.x, vy=r.y-p.y;
+            const double determinant=ux*vy-uy*vx;
+            if (std::abs(determinant)<1.e-9) return;
+            const double u=((x-p.x)*vy-(y-p.y)*vx)/determinant;
+            const double v=((y-p.y)*ux-(x-p.x)*uy)/determinant;
+            if (u<-.00001 || v<-.00001 || u+v>1.00001) return;
+            const double height=p.z-hub.z+u*(q.z-p.z)+v*(r.z-p.z);
+            if (height<1.5) z=std::max(z,height);
+        };
+        intersect(a,b,f); intersect(a,f,e); intersect(e,f,h); intersect(e,h,g);
+        return z<=-1.5?0.:z;
+    };
+    const double lf=ray(.5*wheelbase,-.5*axle), rf=ray(.5*wheelbase,.5*axle);
+    const double lr=ray(-.5*wheelbase,-.5*axle), rr=ray(-.5*wheelbase,.5*axle);
+    const double pitch=std::atan2(lf+rf-lr-rr,2.*wheelbase)-hub.pitch;
+    const double roll=std::atan2(lf+lr-rf-rr,2.*axle);
+    const double clearance=.17+.032*Unit(c.speed/45.)+.25*(lf+rf+lr+rr);
+    const double k=275./(1.+.048*(c.build.weight-5.));
+    d.springVelocity+=StepSeconds*(k*(clearance-c.springZ)-1.46*std::sqrt(k)*d.springVelocity);
+    c.springZ=Bound(c.springZ+d.springVelocity*StepSeconds,.12,.27);
+    c.springPitch=Blend(c.springPitch,Bound(pitch,-.18,.18),StepSeconds*13.);
+    c.springRoll=Blend(c.springRoll,Bound(roll,-.18,.18),StepSeconds*13.);
+}
+void Race::TrafficContacts() {
+    for (int i=0;i<Drivers;++i) {
+        Car& c=cars[i];
+        if (c.finished || c.invincible>0 || c.shield>0 || (Selected(humanMask_,i) && god)) continue;
+        const double halfY=Margin(c);
+        const double halfX=.5*MiniScale(c)*(c.build.length*std::abs(std::cos(c.yaw))+
+            c.build.width*std::abs(std::sin(c.yaw)));
+        for (Traffic& t:traffic) {
+            if (t.cooldown>0 || std::abs(c.lateral-t.lateral)>halfY+.5*t.width) continue;
+            const double gap=Gap(t.distance,c.distance);
+            const double reach=halfX+.5*t.length;
+            if (std::abs(gap)>reach) continue;
+            const double side=c.lateral<t.lateral?-1.:1.;
+            if (t.model==0) {
+                t.cooldown=5.;
+                c.speed*=.93;
+                drivers_[i].bumper=side*2.;
+            } else {
+                Knock(i,Item::None,1.,side);
+                // A slower runner hit from behind is deflected into a free
+                // lane instead of being dragged forwards inside the vehicle.
+                if (gap<0.) {
+                    const double edge=LaneLimit(c,Interpolate(c.distance).width);
+                    const double space=halfY+.5*t.width+.18;
+                    c.lateral=t.lateral+(std::abs(t.lateral+side*space)>edge?-side:side)*space;
+                    Contain(i);
+                } else c.distance-=reach-gap+.07;
+            }
+            c.impact=.40;
+            c.contactSide=-side;
+            Emit(Cue::Contact,i,Item::None,t.model?-1:-2);
+            if (t.model) break;
+        }
+    }
+}
 void Race::Tick() {
     time += StepSeconds;
     Decay(pillTimer_);
@@ -984,7 +1184,7 @@ void Race::Tick() {
         Decay(c.impact); Decay(c.cast); Decay(c.confirm); Decay(c.swap);
         Decay(c.penalty); Decay(c.kick); Decay(c.invincible);
         Decay(c.mini); Decay(drivers_[i].alertDelay); Decay(c.roulette); Decay(c.stall);
-        Decay(c.engineBrake); Decay(c.startBoost);
+        Decay(c.engineBrake); Decay(c.startBoost); Decay(c.stun); Decay(drivers_[i].railDelay);
         if (c.roulette<=0) c.rouletteSlot=-1;
         Driver& driver = drivers_[i];
         driver.previousDistance=c.distance;
@@ -1012,18 +1212,25 @@ void Race::Tick() {
             p.padLap = leaderLap;
         }
     }
+    for (Traffic& t:traffic) {
+        Decay(t.cooldown);
+        t.distance=Wrap(t.distance+t.speed*StepSeconds);
+    }
+    Airflow();
     for (int i = 0; i < Drivers; ++i) {
         if (cars[i].finished) continue;
-        const double safe = SafeSpeed(cars[i]);
+        const double safe = SafeSpeed(cars[i])*drivers_[i].pace/std::sqrt(1.-.13*cars[i].draft);
         const Input act = Selected(controlMask_,i) ? pending_[i] : Think(i, safe);
         if (act.recover) ResetCar(i);
         Drive(i, act, safe);
     }
+    if (!traffic.empty()) TrafficContacts();
     Contacts();
     for (Car& c:cars) if (c.mini>0) c.speed=std::min(c.speed,Limit(c,1));
     Rank();
     UpdateShots();
     for (int i = 0; i < Drivers; ++i) if (!cars[i].finished) Collect(i);
+    for (int i=0;i<Drivers;++i) if (cars[i].build.glider) Suspension(i);
     PostFinish();
 }
 
@@ -1080,7 +1287,7 @@ void Race::Give(int i, Item item) {
     drivers_[i].aiUseDelay = 0.5 + Draw01(drivers_[i].brainSeed) * 1.3;
 }
 void Race::ResetCar(int i) {
-    if (!ready_ || !ValidDriver(i) || cars[i].finished) return;
+    if (!ready_ || !ValidDriver(i) || cars[i].finished || cars[i].stun>0) return;
     Car& c = cars[i];
     c.lateral = c.steer = c.yaw = c.slip = c.lean = c.stun = 0;
     c.speed = c.rpm = c.boost = c.driftCharge = 0;
@@ -1095,6 +1302,9 @@ void Race::ResetCar(int i) {
     d.bumper = d.driftSide = d.aiDelay = d.boostPower = d.reverseHold = 0;
     d.spinTime = d.hopTime = d.driftAge = d.driftDelay = 0;
     d.driftLatch = false;
+    d.recovering=false;
+    c.draft=d.springVelocity=c.springPitch=c.springRoll=0.;
+    c.springZ=c.build.glider?.17:0.;
 }
 void Race::Collect(int i) {
     Car& c = cars[i];
@@ -1161,29 +1371,51 @@ void Race::Boost(int i, double duration, double power, Item item) {
         Emit(Cue::Boost, i, item);
     }
 }
+void Race::Knock(int i, Item item, double strength, double side) {
+    Car& c=cars[i];
+    Driver& d=drivers_[i];
+    const double factor=strength*(1.-.027*(c.build.weight-5.));
+    // Fixed stun durations independent of loadout. Recovery instead gives
+    // a small post-stun safety window, avoiding back-to-back stun locks.
+    int drop=1;
+    switch (item) {
+    case Item::None: // traffic
+    case Item::Gorra: c.stun=2.; drop=2; break;
+    case Item::Gorro: c.stun=1.5; break;
+    case Item::Burrito: c.stun=.8; break;
+    case Item::Pizza:
+    case Item::Pina: c.stun=1.2; drop=2; break;
+    case Item::Pill: c.stun=2.25; drop=3; break;
+    case Item::Torta: c.stun=1.5; break;
+    case Item::Escoba: c.stun=.72; break;
+    default: c.stun=1.; break;
+    }
+    const int floorGear=item!=Item::Pill && c.gear>=3 ? 2 : 1;
+    c.gear=c.recommended=std::max(floorGear,c.gear-drop);
+    if (item==Item::None && !c.mini) c.gear=c.recommended=2;
+    c.speed=std::min(.68*Limit(c,c.gear),c.speed*Bound(1.-.39*factor,.5,.94));
+    if (item==Item::None) c.speed=0.;
+    c.rpm=Unit(c.speed/Limit(c,c.gear));
+    c.invincible=std::max(1.2,c.stun+.22+.025*c.build.invincibility);
+    c.impact=.40;
+    c.contactSide=0;
+    c.kick=c.draft=0;
+    c.drifting=c.reverse=false;
+    c.boost=c.driftCharge=c.startBoost=c.engineBrake=c.hop=c.driftBlend=0;
+    c.boostItem=Item::None;
+    d.hopTime=d.driftAge=d.driftSide=d.boostPower=0;
+    d.spam=d.gearHold=d.shiftDelay=d.shiftTrend=d.speedCapDelay=0;
+    d.recovering=true;
+    d.spinTime=SpinDuration;
+    d.spinSign=side;
+    d.bumper=side*4.*factor;
+}
 bool Race::Hit(int i, int source, Item item, double strength) {
     Car& c = cars[i];
     if (c.finished || i == source || (Selected(humanMask_,i) && god) || c.shield > 0 || c.invincible > 0) return false;
-    const double factor = strength * (1.0 - 0.027 * (c.build.weight - 5.0));
-    c.speed *= Bound(1.0 - 0.39 * factor, 0.5, 0.94);
-    c.stun = 0.35 * factor * (1.0 - 0.035 * (c.build.invincibility - 5.0));
-    c.invincible = 1.2;
-    c.impact = .40;
-    c.contactSide = 0;
-    c.kick = 0;
+    Knock(i,item,strength,c.lateral<cars[source].lateral?-1.:1.);
     cars[source].confirm = .55;
     c.coins = std::max(0, c.coins - 3);
-    c.drifting = false;
-    c.boost = c.driftCharge = 0;
-    c.startBoost = c.engineBrake = 0;
-    c.boostItem = Item::None;
-    c.hop = c.driftBlend = 0;
-    Driver& d = drivers_[i];
-    d.hopTime = d.driftAge = 0;
-    d.spinTime = SpinDuration;
-    d.spinSign = c.lateral < cars[source].lateral ? -1.0 : 1.0;
-    d.driftSide = d.boostPower = 0;
-    d.bumper = (c.lateral < cars[source].lateral ? -1.0 : 1.0) * 4 * factor;
     Emit(Cue::Hit, i, item, source);
     return true;
 }
@@ -1246,14 +1478,9 @@ void Race::Use(int i, bool back) {
         for (int j=0;j<Drivers;++j) {
             if (j==i || cars[j].finished || (Selected(humanMask_,j) && god)) continue;
             Car& other=cars[j];
-            Driver& rival=drivers_[j];
+            if (other.invincible>0. || other.shield>0.) continue;
+            Knock(j,item,.55,other.lateral<0.?1.:-1.);
             other.mini=MiniDuration;
-            other.gear=other.recommended=1;
-            other.speed=std::min(.65*other.speed,Limit(other,1));
-            other.rpm=Unit(other.speed/Limit(other,1));
-            other.boost=other.startBoost=other.engineBrake=0.;
-            other.boostItem=Item::None;
-            rival.boostPower=rival.shiftTrend=rival.speedCapDelay=rival.shiftDelay=rival.gearHold=0.;
         }
         c.confirm=.55;
         break;
@@ -1390,6 +1617,13 @@ void Race::UpdateShots() {
                     target.partner = owner;
                     source.confirm = .55;
                     target.impact = .40;
+                    if (target.gear>1) {
+                        target.gear-=1;
+                        target.recommended=target.gear;
+                        target.speed=std::min(target.speed,.74*Limit(target,target.gear));
+                        drivers_[j].recovering=true;
+                    }
+                    source.draft=target.draft=0.;
                     Contain(owner);
                     Contain(j);
                     Emit(Cue::Swap, owner, Item::Varita, j);

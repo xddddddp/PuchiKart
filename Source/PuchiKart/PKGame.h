@@ -6,6 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "Sim/Network.h"
 #include "PKPad.h"
+#include "PKRadio.h"
 #include "PKGame.generated.h"
 
 class UProceduralMeshComponent;
@@ -27,9 +28,9 @@ namespace PK {
     struct Vehicle { const TCHAR* Id; const TCHAR* Name; pk::Build Stats; double SeatX,SeatZ; };
     struct Pilot { const TCHAR* Id; const TCHAR* Name; int Bias; };
     struct Circuit { const TCHAR* Id; const TCHAR* Name; const TCHAR* Sky; };
-    extern const Vehicle Vehicles[7];
+    extern const Vehicle Vehicles[8];
     extern const Pilot Pilots[pk::PilotCount];
-    extern const Circuit Maps[7];
+    extern const Circuit Maps[9];
     extern const TCHAR* const Items[12];
     extern const TCHAR* const Rewards[12];
     extern const TCHAR* const Stations[4];
@@ -65,9 +66,23 @@ public:
     void RaceViewPK(float Dt,APKDriver& World);
     bool SplitPK=false;
     int PilotTwo=1,VehicleTwo=1,PortPK=7777;
-    int OldStation=3,HistoryPK[3]={-1,-1,-1};
+    int OldStation=3;
     float RadioCard=0;
-    double BroadcastStartPK[3]={};
+    FPKRadio RadioPK;
+    int GraphicsPK=3,VolumePK[3]={100,85,85};
+    float FXGainPK() const {return VolumePK[0]*VolumePK[2]*.0001f;}
+    float SongGainPK() const {return VolumePK[0]*VolumePK[1]*.0001f;}
+    int SettingsPK=0,OptionPK=0,InputColumnPK=0,ConnectedPK=0;
+    bool CapturePK=false;
+    static constexpr int ActionsPK=12;
+    FKey BindKeysPK[ActionsPK];
+    unsigned BindPadPK[ActionsPK]={};
+    FString BindingPK(int Action,int Column) const;
+    void SettingsKeysPK(int Vertical,int Horizontal,bool Accept,bool Back);
+    void DefaultKeysPK();
+    void LoadSettingsPK();
+    void SaveSettingsPK();
+    void ApplyQualityPK();
     UTexture2D* GraphicPK(const FString& Key);
     EPKPage Page=EPKPage::Garage;
     int Pilot=0,Vehicle=0,Map=0,Row=0,Round=0,Station=0,Song=0;
@@ -96,6 +111,8 @@ private:
     UPROPERTY() TObjectPtr<UAudioComponent> Music;
     UPROPERTY() TObjectPtr<UAudioComponent> RainPK;
     UPROPERTY() TObjectPtr<UAudioComponent> FadingPK;
+    UPROPERTY() TObjectPtr<UAudioComponent> AnnouncerPK;
+    float IdentLevelPK=0,IdentTimePK=0;
     FPKPad PadsPK[2];
     TSharedPtr<FPKStreetFX> StreetFX;
     void WorldEventsPK();
@@ -180,6 +197,7 @@ private:
     void Label(const FString& S,float X,float Y,float H,FLinearColor Color,float Align=0,bool Shadow=true,float Width=0,bool Title=false);
     void Photo(UTexture2D* T,float X,float Y,float W);
     void Route(APKDriver& D,float X,float Y,float W,float H,bool Live);
+    void OptionsPK(APKDriver& D);
     void Workshop(APKDriver& D);
     void Dashboard(APKDriver& D);
     void Results(APKDriver& D);

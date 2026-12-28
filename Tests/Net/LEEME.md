@@ -15,14 +15,14 @@ zig c++ -std=c++17 -O2 -fno-exceptions -fno-rtti -DPK_LOOPBACK_TEST Source/Puchi
 
 | Escenario | Resultado |
 |---|---|
-| Chavoltepec, dos participantes | Ambos completaron la misma carrera y recibieron 2.864 pasos de red. |
-| Meteoro, ocho participantes | Siete terminaron conectados tras la salida de un invitado. La IA completó su carrera. Las siete réplicas recibieron 4.143 pasos en el ensayo registrado. |
+| Chavoltepec, dos participantes | Ambos completaron la misma carrera y recibieron 2.869 pasos de red. |
+| Turnpike, ocho participantes | Siete terminaron conectados tras la salida de un invitado. La IA completó su carrera. Las siete réplicas recibieron 5.409 pasos en el ensayo registrado. |
 | Pantalla de espera | El inicio esperó a que cargara el último participante. Una conexión inactiva se retiró de la sala y pudo volver a entrar antes del inicio. |
 | Fallos | Pasaron los controles de dirección y puerto, el vencimiento del tiempo de carga, la sustitución por IA, el límite de pasos acumulados y la salida del anfitrión. |
 
-Los resultados de la tabla corresponden a V5. El ensayo actual usa el protocolo V7 y selecciona a emanem como anfitrión y a Tori como primera invitada. Comprueba los límites de mapa, piloto y vehículo y aplica los modificadores de cada piloto a una base de prueba común. Todos los participantes deben usar V7 para jugar con el elenco de 20 pilotos.
+Estas pruebas corresponden a la V6 con protocolo 8. El anfitrión usa a Tung Tung Tung Sahur con Bala. La prueba de Turnpike dirige los mandos simulados hacia huecos entre los carriles de tráfico. Se compararon los modelos, las distancias, los desplazamientos laterales y la reaparición de los conos. Se verificaron los límites de mapa, piloto y vehículo y se aplicaron los modificadores de cada piloto a una base de prueba común. Todas las PC deben usar el mismo protocolo.
 
-Cada cliente comparó la máscara y todas las entradas de todos los pasos con las del anfitrión. Al terminar coincidieron posición, tiempo, distancia, desplazamiento lateral, monedas, inventario y estado de los pilotos. El número total de pasos puede variar entre ensayos según el instante en que se reciben los comandos. La igualdad se exige entre todos los participantes de una misma partida.
+Cada cliente comparó la máscara y todas las entradas de todos los pasos con las del anfitrión. Al terminar coincidieron posición, tiempo, distancia, desplazamiento lateral, monedas, inventario, suspensión, rebufo, marcha, aturdimiento y estado de los pilotos. El número total de pasos puede variar entre ensayos según el instante en que se reciben los comandos. La igualdad se exige entre todos los participantes de una misma partida.
 
 ## Integración
 

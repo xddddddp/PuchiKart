@@ -265,6 +265,44 @@
       1.0171
     ]
   },
+  "Bala": {
+    "source": "minecraft_minecart_2nd",
+    "sizeBytes": 8248,
+    "triangles": 60,
+    "vertices": 120,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 524288,
+    "minimumMeters": [
+      -1.03,
+      -0.824,
+      0.0
+    ],
+    "maximumMeters": [
+      1.03,
+      0.824,
+      1.03
+    ]
+  },
+  "Bala_Low": {
+    "source": "minecraft_minecart_2nd",
+    "sizeBytes": 6833,
+    "triangles": 60,
+    "vertices": 120,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 32768,
+    "minimumMeters": [
+      -1.03,
+      -0.824,
+      0.0
+    ],
+    "maximumMeters": [
+      1.03,
+      0.824,
+      1.03
+    ]
+  },
   "Night": {
     "source": "sky-night.zip",
     "sizeBytes": 41656,
@@ -1082,6 +1120,63 @@
       0.8376
     ]
   },
+  "Sahur": {
+    "source": "tung_tung_tung_sahur",
+    "sizeBytes": 1398827,
+    "triangles": 35814,
+    "vertices": 21025,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.15,
+      -0.256,
+      -0.0968
+    ],
+    "maximumMeters": [
+      0.6197,
+      0.3113,
+      0.9787
+    ]
+  },
+  "Sahur_Low": {
+    "source": "tung_tung_tung_sahur",
+    "sizeBytes": 93160,
+    "triangles": 1267,
+    "vertices": 1517,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.1493,
+      -0.2376,
+      -0.0967
+    ],
+    "maximumMeters": [
+      0.6197,
+      0.2928,
+      0.9784
+    ]
+  },
+  "Cone": {
+    "source": "dystopian_bent_traffic_cone",
+    "sizeBytes": 348918,
+    "triangles": 190,
+    "vertices": 201,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.265,
+      -0.28,
+      0.0
+    ],
+    "maximumMeters": [
+      0.265,
+      0.28,
+      1.0524
+    ]
+  },
   "Garage": {
     "source": "nfs-no-limits-garage.zip",
     "sizeBytes": 5040826,
@@ -1386,6 +1481,63 @@
       0.3733
     ]
   },
+  "TrafficCar": {
+    "source": "old_rusty_car_2",
+    "sizeBytes": 888232,
+    "triangles": 2592,
+    "vertices": 2801,
+    "sections": 3,
+    "textures": 2,
+    "decodedTextureBytes": 2097152,
+    "minimumMeters": [
+      -2.05,
+      -0.95,
+      0.0
+    ],
+    "maximumMeters": [
+      2.05,
+      0.95,
+      1.34
+    ]
+  },
+  "TrafficVan": {
+    "source": "old_truck",
+    "sizeBytes": 837206,
+    "triangles": 2966,
+    "vertices": 2827,
+    "sections": 3,
+    "textures": 2,
+    "decodedTextureBytes": 2097152,
+    "minimumMeters": [
+      -2.6082,
+      -1.0,
+      0.0
+    ],
+    "maximumMeters": [
+      2.6,
+      1.0,
+      2.16
+    ]
+  },
+  "TrafficTruck": {
+    "source": "old_truck",
+    "sizeBytes": 837206,
+    "triangles": 2966,
+    "vertices": 2827,
+    "sections": 3,
+    "textures": 2,
+    "decodedTextureBytes": 2097152,
+    "minimumMeters": [
+      -3.4108,
+      -1.125,
+      0.0
+    ],
+    "maximumMeters": [
+      3.4,
+      1.125,
+      2.6
+    ]
+  },
   "Castle": {
     "source": "el_chavo_kart_mobile_castle",
     "sizeBytes": 6149111,
@@ -1525,5 +1677,45 @@
       65.9726
     ],
     "maxTrianglesInSection": 9349
+  },
+  "Turnpike": {
+    "source": "n64_toads_turnpike",
+    "sizeBytes": 325448,
+    "triangles": 3502,
+    "vertices": 7420,
+    "sections": 19,
+    "textures": 19,
+    "decodedTextureBytes": 122880,
+    "minimumMeters": [
+      -313.084,
+      -375.028,
+      -29.696
+    ],
+    "maximumMeters": [
+      432.68,
+      148.828,
+      13.108
+    ],
+    "maxTrianglesInSection": 896
+  },
+  "Banshee": {
+    "source": "n64_banshee_boardwalk",
+    "sizeBytes": 224287,
+    "triangles": 2464,
+    "vertices": 4629,
+    "sections": 22,
+    "textures": 22,
+    "decodedTextureBytes": 114688,
+    "minimumMeters": [
+      -574.574,
+      -383.474,
+      -14.5601
+    ],
+    "maximumMeters": [
+      27.846,
+      274.274,
+      40.04
+    ],
+    "maxTrianglesInSection": 489
   }
 }

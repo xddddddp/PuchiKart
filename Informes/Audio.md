@@ -1,21 +1,26 @@
-# Audio de carrera · V5
+# Audio de carrera · V6
 
-La carpeta `MediaSource` incluye 24 efectos mono a 32 kHz y 12 canciones estéreo a 44,1 kHz, todos en WAV PCM de 16 bits. El [inventario de cortes](Audio.json) recoge los nombres de origen, las duraciones y los picos de los archivos de entrada al editor. Las canciones conservan un pico de muestra de −18 dBFS. El volumen percibido depende además de las ganancias de reproducción.
+La carpeta `MediaSource` incluye 42 WAV PCM de 16 bits. Hay 24 efectos y tres identificaciones de emisora en mono a 32 kHz y 15 canciones estéreo a 44,1 kHz. Las canciones tienen un pico de muestra de −18 dBFS y los anuncios de −12 dBFS antes de aplicar los volúmenes de reproducción. El [inventario de audio](Audio.json) recoge el nombre, la duración, el pico y el formato de cada archivo.
 
-## Radio
+## Nuevas grabaciones
 
-Se midió cada WAV completo con el filtro `ebur128` de FFmpeg. En `PKGame.cpp`, la tabla `RadioMix` compensa la diferencia de sonoridad entre pistas con un objetivo de −23 LUFS integrados para la música. Ese valor describe la radio antes de sumar el motor y los efectos. El nivel final en Unreal depende de la importación y la salida de la PC.
+| Emisora | Temas | Tema añadido | Archivo | Identificación |
+|---|---:|---|---|---|
+| SupremaFM | 6 | RØZ, Natt Calma & Mau Moctezuma · CORA DE HIELO (M-AI Instrumental) | Radio0_5.wav | Ident0.wav · 3,63 s |
+| InvasoraFM | 5 | Pq Sigues Fingiendo | Radio1_4.wav | Ident1.wav · 4,80 s |
+| GordilcarFM | 4 | Laundry | Radio2_3.wav | Ident2.wav · 4,81 s |
 
-| Selección | Ejemplo de tema | Archivo | LUFS del WAV | Multiplicador |
-|---|---|---|---:|---:|
-| Predeterminada | Luca Maxim · Lie to me | `Radio0_4.wav` | −26,6 | 1,514 |
-| Siguiente emisora | Yeyo · BabyGirl | `Radio1_0.wav` | −28,2 | 1,820 |
+**Al abrir el juego**, SupremaFM comienza con *fakemink + feng type beat see ya* desde el principio. El vídeo de demostración de Turnpike emplea la selección musical solicitada para ese montaje y abre con *Lie to me* de Luca Maxim.
 
-SupremaFM es la predeterminada y usa la biblioteca Radio0 (5 temas) y el logo Radio3. InvasoraFM usa Radio1 (4 temas) y GordilcarFM, Radio2 (3 temas). Es la asignación de las tres esferas según los números de carpeta. Al cambiar gira la esfera, el tema saliente se desvanece en 0,46 s y el nuevo entra en 0,52 s. Se sortea cada canción, incluida la primera, evitando repetir el último tema de esa emisora. Al sintonizar cada emisora por primera vez, la reproducción comienza entre el 8 % y el 72 % del tema. Cada estación lleva su propio reloj. Al regresar se calcula el tiempo transcurrido y se avanza de canción cuando corresponde. La cuarta posición desactiva la música. La elección es local para cada PC.
+**Al cambiar de emisora**, se elige una canción de su biblioteca que sea distinta de la última escuchada en ella. Se entra entre el 8 % y el 72 % de la canción, con un fundido de salida de 0,54 s y de entrada de 0,62 s. Cuando una canción se acaba de forma natural, la siguiente comienza desde el principio. La cuarta posición apaga la radio. Cada PC controla su propia emisora.
+
+**Anunciantes.** Cada identificación suena como máximo una vez por visita. Al salir de una emisora que ha reproducido su anuncio, comienza una espera de 42 s para esa emisora. Si vuelves antes, puedes escuchar la música y la identificación queda en silencio. Salir durante la espera no la reinicia. Al cambiar de canción dentro de una emisora tampoco se repite el anuncio.
+
+La voz entra en 0,21 s y se desvanece en los últimos 0,72 s. La música se atenúa hasta un 22 % bajo la voz y recupera el nivel durante la salida. Las ganancias por canción y anuncio están en [PKGame.cpp](../Source/PuchiKart/PKGame.cpp). Los ajustes de volumen general y de música afectan a las dos capas. El de efectos controla también los motores y la lluvia. Los valores iniciales son 100 %, 85 % y 85 %, respectivamente.
 
 ## Clima y alertas
 
-- **Rain.wav** contiene 12 s de lluvia en bucle. Su volumen baja al pasar por los tramos cubiertos de Rocky Pass y Polvito. No afecta a la selección de emisora.
+- **Rain.wav** contiene 12 s de lluvia en bucle. Su volumen baja al pasar por los tramos cubiertos de Rocky Pass, Polvito y Turnpike. No afecta a la selección de emisora.
 - **Warning.wav** contiene cuatro pulsos en 0,5 s. El aviso se dirige al jugador amenazado. Si los dos pilotos comparten pantalla, se oye en la salida común. La simulación evita repetir el mismo aviso y separa los de amenazas simultáneas al menos 0,57 s por piloto. Un impacto a quemarropa puede llegar sin tiempo de aviso.
 
 Ambos efectos se generaron con [weather_audio.py](../Tools/weather_audio.py).
@@ -28,9 +33,9 @@ Los roces de carrocerías usan `Hit.wav`. El resto de pilotos puede oír el roce
 
 ## Prueba en Unreal 5.6.1
 
-1. Inicia una carrera con la emisora predeterminada. Comprueba que se oye una canción ya avanzada, el motor ruge al pasar al plano frontal y se oyen los tres pitidos.
-2. Avanza una emisora con la cruceta derecha o Re Pág. Comprueba el fundido, la identificación de la emisora y que se distingue el motor durante un derrape. Vuelve a la emisora anterior y verifica que la música ha avanzado.
-3. Desde el menú de desarrollo, prueba un ataque acertado, otro fallido y un contacto lateral. El golpe especial debe sonar una vez al acertar y también si te alcanza un objeto rival. Comprueba que dos rivales que se atacan cerca solo producen sus efectos ambientales.
-4. Recorre el túnel de Polvito con la radio desactivada para distinguir la lluvia. En una partida de dos jugadores lanza una Torta de Hígado desde el segundo puesto y comprueba el aviso en la PC del líder.
+1. Abre el juego en el taller. Comprueba que arranca *see ya* desde el comienzo, que la identificación de SupremaFM se distingue y que la música recupera su nivel al terminar la voz.
+2. Avanza a InvasoraFM y vuelve enseguida a SupremaFM. Debe sonar otro tema sin repetir el anuncio. Sal de SupremaFM y espera al menos 42 s. Al regresar debe oírse la identificación una sola vez. Deja que una canción termine para comprobar que la siguiente empieza sin anuncio.
+3. Ajusta los volúmenes desde F2. Comprueba los extremos de cada control. Baja el de música a cero para aislar la lluvia y los motores. Cruza un túnel de Polvito y compara con el exterior.
+4. En solitario, desde F3, prueba un ataque acertado, uno fallido y un roce lateral. El golpe especial debe sonar al acertar o recibir un impacto de objeto. En una partida de dos jugadores lanza una Torta de Hígado desde el segundo puesto para comprobar el aviso en la PC del líder.
 
-No hace falta regenerar los WAV para abrir el proyecto. Para rehacer los cortes de la V3 en la PC de edición, conserva `Radio1/Default` y `Sfxgolpe` junto a la carpeta del proyecto y ejecuta `python Tools/prepare_audio.py --v3-only` desde la carpeta de PuchiKart con NumPy y FFmpeg disponibles.
+La [prueba de radio](../Tests/Input/RadioTests.cpp) cubre la selección y las esperas. La mezcla final y la reproducción tras importar en Unreal quedan pendientes de escucha. Los WAV ya vienen preparados. Para regenerar los anuncios y completar las nuevas pistas de V6 con los originales, conserva Radio1/Default, Radio1/Radio1, Radio1/Radio2 y Radio1/Anunciantes junto al proyecto. Ejecuta `python Tools/prepare_audio.py --v6-only` desde PuchiKart con NumPy y FFmpeg disponibles.

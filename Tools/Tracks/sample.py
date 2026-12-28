@@ -83,7 +83,10 @@ def profile(s):
     ctrl,m=controls(s)
     road=Surface(s.t[m]*scale)
     p=sample(ctrl*scale)
-    if s.name=='Meteoro':
+    if s.name in ('Turnpike','Banshee'):
+        p=sample(gauss(p,2.35 if s.name=='Turnpike' else 3.8))
+        width=np.full(len(p),8./.78 if s.name=='Turnpike' else 5.5/.78)
+    elif s.name=='Meteoro':
         # Pista suspendida. No ajustar al tablero de otro nivel en los cruces.
         p=sample(gauss(p,2.8))
         width=7.3+.82*np.cos(np.arange(len(p))*2*np.pi*6/len(p))
@@ -107,7 +110,7 @@ def profile(s):
             p=gauss(p,1.9)
     # Minimizar estrechamientos, dejar distancia de seguridad a paredes y
     # evitar que se invierta el borde interior de la cinta en horquillas.
-    lo,hi={'Meteoro':(5.15,6.3),'Castle':(4.9,7.2),'Chavoltepec':(5.4,7.6),'Galaxy':(4.5,6.6),'Rocky':(5.15,6.25),'Misty':(5.1,6.4),'Canyon':(5.2,6.2)}[s.name]
+    lo,hi={'Turnpike':(8,8),'Banshee':(5.5,5.5),'Meteoro':(5.15,6.3),'Castle':(4.9,7.2),'Chavoltepec':(5.4,7.6),'Galaxy':(4.5,6.6),'Rocky':(5.15,6.25),'Misty':(5.1,6.4),'Canyon':(5.2,6.2)}[s.name]
     width=gauss(np.clip(width*.78,lo,hi),5)
     width=np.minimum(width,0.67/np.maximum(.01,abs(curvature(p))))
     width=gauss(width,2)

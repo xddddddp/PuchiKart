@@ -13,7 +13,7 @@ OUTPUT = Path(__file__).resolve().parents[2] / 'Content' / 'Puchi' / 'Models'
 MAPS = {'Castle':'el_chavo_kart_mobile_castle', 'Chavoltepec':'el_chavo_kart_mobile_-_chavoltepecchapultepec',
         'Canyon':'nfs_carbon_canyon_racer','Rocky':'nfs_iii_hot_pursuit_-_rocky_pass',
         'Misty':'play_misty_for_me','Galaxy':'super-star-kartz-ds-gallaxhars-spaceship.zip',
-        'Meteoro':'map_tkgcz'}
+        'Meteoro':'map_tkgcz','Turnpike':'n64_toads_turnpike','Banshee':'n64_banshee_boardwalk'}
 DRIVERS = {'DonRamon':'-_el_chavo_kart_2015__don_ramon', 'Barriga':'barriga_rig_el_chavo',
            'Chaves':'chaves', 'Chilindrina':'chilindrina_rig_mixamo_el_chavo', 'Diego':'Diego_vega_rig',
            'Florinda':'florinda_rig_el_chavo',
@@ -22,19 +22,20 @@ DRIVERS = {'DonRamon':'-_el_chavo_kart_2015__don_ramon', 'Barriga':'barriga_rig_
            'Alex':'super-star-kartz-alex.zip', 'Burro':'super-star-kartz-donkey.zip',
            'Nono':'el_chavo_kart_nono_junior', 'Mauricio':'super_mario_64_toad',
            'Fasu':'hermione_granger','Puchi':'Puchi12','Jenny':'jenny_ps2_version','Nermal':'nermal',
-           'Harry':'Harry','Tori':'tori','Emanem':'red_mms_over_wario'}
+           'Harry':'Harry','Tori':'tori','Emanem':'red_mms_over_wario','Sahur':'tung_tung_tung_sahur'}
 VEHICLES = {'HotRod':'boom_karts_hot_rod','WildWing':'mkt_wild_wing',
             'SpeedStar':'sonic_and_sega__all-stars_racing_-_speed_star','Moto':'motorcycle-lowpoly.zip',
             'Junior':'el_chavo_kart_nono_junior','Jon':'jon_arbuckles_kart_speed',
-            'MotoNew':'motorcycle'}
+            'MotoNew':'motorcycle','Bala':'minecraft_minecart_2nd'}
 SKIES = {'Night':'sky-night.zip','Stars':'skybox_of_constellations','Space':'sonic_colors_space'}
-PROPS = {'Garage':'nfs-no-limits-garage.zip','Farola':'puchi-kart-farola-nocturna-ps1',
+TRAFFIC = {'TrafficCar':'old_rusty_car_2','TrafficVan':'old_truck','TrafficTruck':'old_truck'}
+PROPS = {'Cone':'dystopian_bent_traffic_cone','Garage':'nfs-no-limits-garage.zip','Farola':'puchi-kart-farola-nocturna-ps1',
          'Start':'puchi-kart-manta','Box':'barril_-_ejercicio_6','Coin':'3_pesos',
          'Pill':'pill_capsule','Torta':'sandwich',
          'Burrito':'burrito','Burger':'cat_burger','Gorra':'don_ramon_gorra_el_chavo',
          'Pizza':'pizza_sub','Quico':'quico_gorro','Pina':'pina','Varita':'varita_magicamagical_wad-',
          'Escoba':'escoba','Explosion':'explosion_action_effect_part'}
-ASSETS = {**VEHICLES,**SKIES,**DRIVERS,**PROPS,**MAPS}
+ASSETS = {**VEHICLES,**SKIES,**DRIVERS,**PROPS,**TRAFFIC,**MAPS}
 DTYPES = {5120:'i1', 5121:'u1', 5122:'<i2', 5123:'<u2', 5125:'<u4', 5126:'<f4'}
 SIZES = {'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16,'SCALAR':1}
 

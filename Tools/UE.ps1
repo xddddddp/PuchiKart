@@ -5,7 +5,7 @@ param(
     [string] $Mode = 'Play',
     [string] $EngineRoot = '',
     [string] $SessionFlags = '',
-    [ValidateSet('Canyon','Meteoro','Polvito')]
+    [ValidateSet('Canyon','Meteoro','Polvito','Banshee','Turnpike')]
     [string] $DemoTrack = 'Canyon',
     [switch] $DetectOnly
 )
@@ -121,7 +121,7 @@ try {
         if ($causePK) {
             Write-Host $causePK.Line -ForegroundColor Red
             if ($causePK.Line -match 'C4458') {
-                Write-Host 'C4458: una declaracion local oculta un miembro. Conserva tambien la linea note del compilador. Si menciona Fps, comprueba que no hayas mezclado fuentes de V4 y V5.'
+                Write-Host 'C4458: una declaracion local oculta un miembro. Conserva tambien la linea note del compilador. Si menciona Fps, comprueba que no hayas mezclado fuentes de versiones anteriores con V6.'
             }
         }
         throw "Build.bat devolvio $exitPK. Detalles en $buildLogPK. Revisa el primer error antes de cambiar herramientas."

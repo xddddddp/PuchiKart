@@ -33,7 +33,7 @@ constexpr int MaxFrames = 300;
 constexpr double TickSeconds = 1./60.;
 constexpr double ReadyTimeout = 120.;
 constexpr double IdleTimeout = 10.;
-constexpr Byte Version = 7; // Both peers must recognize every selectable pilot.
+constexpr Byte Version = 8; // V6 traffic, builds and impact rules change deterministic simulation.
 enum class Code : Byte { Hello=1, Lobby, Setup, Loaded, Play, Command, Sync, Alive };
 using Packet = std::array<Byte,PacketSize>;
 

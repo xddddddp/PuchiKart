@@ -1,4 +1,5 @@
 #include "../../Source/PuchiKart/Sim/Network.h"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -89,13 +90,13 @@ void Loop(int players,const std::string& folder) {
     grid.seed=0x1234abcd;
     grid.map=TrackCount;
     Check(!host.Start(grid),"reject invalid track");
-    grid.map=players==8?6:0;
+    grid.map=players==8?8:0;
     grid.pilots[0]=PilotCount;
     Check(!host.Start(grid),"reject invalid pilot");
     grid.pilots[0]=PilotCount-1;
     grid.cars[0]=VehicleCount;
     Check(!host.Start(grid),"reject invalid vehicle");
-    grid.cars[0]=6;
+    grid.cars[0]=7;
     Check(host.Start(grid),"valid grid");
     for(int i=1;i<players;++i) {
         for(int k=0;k<5000 && !net[i].Started();++k) { poll(players); std::this_thread::yield(); }
@@ -105,17 +106,18 @@ void Loop(int players,const std::string& folder) {
             const Grid& g=net[j].Setup();
             if (net[j].Started())
                 Check(g.seed==grid.seed && g.map==grid.map && g.pilots[0]==grid.pilots[0] &&
-                    g.cars[0]==6 && g.pilots[slot]==PilotCount-1-i &&
+                    g.cars[0]==7 && g.pilots[slot]==PilotCount-1-i &&
                     g.cars[slot]==(i+5)%VehicleCount,"distributed lobby choices");
         }
     }
     std::array<Race,Drivers> races;
-    const std::string map=grid.map==6?"Meteoro":"Chavoltepec";
+    const std::string map=grid.map==8?"Turnpike":"Chavoltepec";
     const std::string route=Read(folder+"/"+map+".csv"), items=Read(folder+"/"+map+"_items.csv");
     Check(!route.empty() && !items.empty(),"missing assets");
     for(int j=0;j<players;++j) {
         Race& r=races[j];
         Check(r.LoadCsv(route.c_str(),items.c_str()),"load circuit");
+        r.trafficEnabled=grid.map==8;
         r.lapsToRun=1;
         std::array<Build,Drivers> builds{};
         for (int k=0;k<Drivers;++k) {
@@ -153,6 +155,13 @@ void Loop(int players,const std::string& folder) {
                 in.throttle=tick>=108?1.:0.;
                 in.brake=tick==480?.22:0.;
                 in.steer=.12*std::sin(tick*.03+j);
+                if (grid.map==8) {
+                    // Script a driver aiming for a gap between moving lanes.
+                    // Pure sinusoidal input can repeatedly hit every truck.
+                    const Car& c=races[j].cars[net[j].Slot()];
+                    const double lane=(j%2==0?3.9:-3.9);
+                    in.steer=std::clamp(in.steer+.19*(lane-c.lateral)-1.5*c.slip,-1.,1.);
+                }
                 in.drift=tick>260 && tick<350;
                 in.use=tick%53==0;
                 in.back=tick%2==0;
@@ -191,16 +200,29 @@ void Loop(int players,const std::string& folder) {
         }
         if (tick%10==0) std::this_thread::yield();
     }
+    if (!races[0].done || !races[0].cars[0].finished) {
+        std::fprintf(stderr,"Host %.3f / %.3f at %.3f s, rank %d, DNF %d\n",races[0].cars[0].distance,
+            races[0].length,races[0].time,races[0].cars[0].place,int(races[0].cars[0].dnf));
+    }
     Check(races[0].done && races[0].cars[0].finished,"finish");
     Check(recoveries==1,"recovery edge handled exactly once");
     if(players==8) Check(takeover && host.Count()==7 && races[0].cars[lost].finished,"disconnected driver completed under AI");
     for(int i=1;i<connected;++i) {
         Check(received[i]==received[0] && races[i].done,"all frames drained");
+        Check(races[i].traffic.size()==races[0].traffic.size() &&
+            races[i].traffic.empty()==(grid.map!=8),"same traffic mode");
+        for(std::size_t t=0;t<races[i].traffic.size();++t) {
+            const Traffic& a=races[0].traffic[t];
+            const Traffic& b=races[i].traffic[t];
+            Check(a.distance==b.distance && a.lateral==b.lateral && a.model==b.model &&
+                a.cooldown==b.cooldown,"traffic state mismatch");
+        }
         for(int k=0;k<Drivers;++k) {
             const Car& a=races[0].cars[k];
             const Car& b=races[i].cars[k];
             Check(a.place==b.place && a.finishTime==b.finishTime && a.dnf==b.dnf &&
                 a.distance==b.distance && a.lateral==b.lateral && a.coins==b.coins &&
+                a.springZ==b.springZ && a.draft==b.draft && a.stun==b.stun && a.gear==b.gear &&
                 a.item==b.item && a.reserve==b.reserve && a.dismounted==b.dismounted,
                 "final results mismatch");
         }
