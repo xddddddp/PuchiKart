@@ -10,7 +10,7 @@ M=P/'Content/Puchi/Models'
 T=P/'Content/Puchi/Tracks'
 A=P/'MediaSource'
 UI=P/'Content/Puchi/UI'
-PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal'.split()
+PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori'.split()
 TRACKS=('Castle','Chavoltepec','Rocky','Canyon','Misty','Galaxy','Meteoro')
 def ensure(ok,what):
     if not ok: raise RuntimeError(str(what))
@@ -66,7 +66,7 @@ def geometry(path):
         pos+=m*4
         total+=m//3
     ensure(pos==len(b),path)
-    return total,vertices,sections
+    return total,vertices,sections,count
 
 def clip(path,vertices):
     b=path.read_bytes()
@@ -93,11 +93,17 @@ def check_bridge():
     game=(src/'PKGame.cpp').read_text(encoding='utf8')
     world=(src/'PKWorld.cpp').read_text(encoding='utf8')
     display=(src/'PKDisplay.cpp').read_text(encoding='utf8')
-    for key,n in [('Vehicles',7),('Pilots',17),('Maps',7),('Items',12),('Rewards',12)]:
-        ensure(f'{key}[{n}]' in header,key+' declaration')
+    catalog={}
+    race=(src/'Sim/Race.h').read_text(encoding='utf8')
+    ensure(re.search(rf'\bPilotCount\s*=\s*{len(PILOTS)}\s*;',race),'pilot count')
+    for key,n in [('Vehicles',7),('Pilots',len(PILOTS)),('Maps',7),('Items',12),('Rewards',12)]:
+        count='pk::PilotCount' if key=='Pilots' else str(n)
+        ensure(f'{key}[{count}]' in header,key+' declaration')
         entries=game.split(key+'[]={',1)[1].split('};',1)[0]
-        actual=entries.count('TEXT(') if key in ('Items','Rewards') else entries.count('{TEXT(')
-        ensure(actual==n,key+' definition')
+        pattern=r'TEXT\("([^"]+)"\)' if key in ('Items','Rewards') else r'\{\s*TEXT\("([^"]+)"\)'
+        catalog[key]=re.findall(pattern,entries)
+        ensure(len(catalog[key])==n and len(set(catalog[key]))==n,key+' definition')
+    ensure(catalog['Pilots']==PILOTS,'driver model IDs and order')
     # Regression guard for the C4458 reported with UE's MSVC toolchain.
     for key in ('Fps','ClipFps','SampleRatePK','SmoothedFpsPK'):
         member=re.search(r'\b'+key+r'\b',header)
@@ -115,19 +121,25 @@ def check_bridge():
         blob=(P/row['name']).read_bytes()
         ensure(len(blob)==row['bytes'] and hashlib.sha256(blob).hexdigest()==row['sha256'],row['name'])
     print('OK: runtime catalog and C4458 regression,',len(expected),'content hashes')
+    return catalog
 def verify():
-    check_bridge()
+    catalog=check_bridge()
     desc=json.loads((P/'PuchiKart.uproject').read_text('utf-8'))
     ensure(desc['Modules'][0]['Name']=='PuchiKart','module')
     for f in (P/'Tools').rglob('*.py'):
         ast.parse(f.read_text('utf-8-sig'),filename=str(f))
     inventory=json.loads((P/'Tools/Models/inventory.json').read_text('utf-8'))
-    ensure(sum(x['textures'] for x in inventory.values())==200,'albedos')
-    ensure(len(inventory)==74 and set(inventory)=={x.stem for x in M.glob('*.pkm')},'model count')
-    ensure(sum(k.endswith('_Low') for k in inventory)==24 and 'Explosion' in inventory,'LOD and explosion')
+    vehicles_and_pilots=set(PILOTS+catalog['Vehicles'])
+    lods={name+'_Low' for name in vehicles_and_pilots}
+    expected_icons=vehicles_and_pilots|set(catalog['Items'])
+    expected_models=expected_icons|lods|set(TRACKS)|{'Start','Farola','Night','Stars','Space','Garage','Explosion'}
+    ensure(set(inventory)==expected_models=={p.stem for p in M.glob('*.pkm')},'model inventory')
     for k,item in inventory.items():
         file=M/(k+'.pkm')
-        ensure(geometry(file)==(item['triangles'],item['vertices'],item['sections']) and file.stat().st_size==item['sizeBytes'],file)
+        expected_geometry=(item['triangles'],item['vertices'],item['sections'],item['textures'])
+        ensure(geometry(file)==expected_geometry and file.stat().st_size==item['sizeBytes'],file)
+    albedos=sum(item['textures'] for item in inventory.values())
+    ensure(albedos>0,'missing albedos')
     keys={n+lod for n in PILOTS for lod in ('','_Low')}
     ensure(keys=={p.stem for p in M.glob('*.pkr')}=={p.stem for p in M.glob('*.pkd')},'driver rig count')
     for k in keys:
@@ -137,12 +149,12 @@ def verify():
         ensure(magic==b'PKR1' and len(data)==32+n*2 and n==inventory[k]['vertices'],k)
         ensure(all(math.isfinite(x) for x in pivots) and max(data[32::2])>180 and max(data[33::2])>180,k)
         clip(M/(k+'.pkd'),n)
-    print('OK: 34 PKR gestures and 34 PKD standing/dance/knockdown clips for 17 drivers')
+    print(f'OK: {len(keys)} PKR gestures and {len(keys)} PKD standing/dance/knockdown clips for {len(PILOTS)} drivers')
     icons=list((M/'Icons').glob('*.png'))
-    ensure(len(icons)==36 and set(PILOTS)<={p.stem for p in icons},'icon count')
+    ensure({p.stem for p in icons}==expected_icons,'model icons')
     for icon in icons:
         ensure(icon.stem in inventory and png(icon.read_bytes(),icon)==(192,192),icon)
-    print('OK: 74 meshes, including 24 LODs, 36 icons')
+    print(f'OK: {len(inventory)} meshes, including {len(lods)} LODs, {len(icons)} icons, {albedos} albedos')
     for k in TRACKS:
         ensure(k in inventory,k)
         hdr=A/'Probes'/(k+'.hdr')

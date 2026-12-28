@@ -165,6 +165,10 @@ def portrait(name,pieces):
             return render(pieces,16,2,focus=[0.,0.,high-.51],width=1.07)
         if name=='Nermal':
             return render(pieces,14,3,focus=[0.,0.,high-.388],width=.827)
+        if name=='Harry':
+            return render(pieces,14,3,focus=[.02,0.,high-.306],width=.692)
+        if name=='Tori':
+            return render(pieces,15,3,focus=[.012,0.,high-.233],width=.496)
         if name=='Jenny':
             return render(pieces,16,3,focus=[.02,0.,high-.288],width=.63)
         if name in ('Fasu','Puchi'):

@@ -2,13 +2,14 @@
 from pathlib import Path
 from io import BytesIO
 import json
+import os
 import struct
 import zipfile
 import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
-OUTPUT = ROOT / 'PuchiKart' / 'Content' / 'Puchi' / 'Models'
+OUTPUT = Path(__file__).resolve().parents[2] / 'Content' / 'Puchi' / 'Models'
 MAPS = {'Castle':'el_chavo_kart_mobile_castle', 'Chavoltepec':'el_chavo_kart_mobile_-_chavoltepecchapultepec',
         'Canyon':'nfs_carbon_canyon_racer','Rocky':'nfs_iii_hot_pursuit_-_rocky_pass',
         'Misty':'play_misty_for_me','Galaxy':'super-star-kartz-ds-gallaxhars-spaceship.zip',
@@ -20,7 +21,8 @@ DRIVERS = {'DonRamon':'-_el_chavo_kart_2015__don_ramon', 'Barriga':'barriga_rig_
            'Asuka':'neon_genesis_evangelion-asuka_langley_sohryurig',
            'Alex':'super-star-kartz-alex.zip', 'Burro':'super-star-kartz-donkey.zip',
            'Nono':'el_chavo_kart_nono_junior', 'Mauricio':'super_mario_64_toad',
-           'Fasu':'hermione_granger','Puchi':'Puchi12','Jenny':'jenny_ps2_version','Nermal':'nermal'}
+           'Fasu':'hermione_granger','Puchi':'Puchi12','Jenny':'jenny_ps2_version','Nermal':'nermal',
+           'Harry':'Harry','Tori':'tori'}
 VEHICLES = {'HotRod':'boom_karts_hot_rod','WildWing':'mkt_wild_wing',
             'SpeedStar':'sonic_and_sega__all-stars_racing_-_speed_star','Moto':'motorcycle-lowpoly.zip',
             'Junior':'el_chavo_kart_nono_junior','Jon':'jon_arbuckles_kart_speed',
@@ -59,7 +61,12 @@ class Scene:
         source = 'dance' if name=='Dance' else ASSETS[name]
         if not source.endswith('.zip'):
             source += '.glb'
-        self.path = sorted(ROOT.glob('*/'+source))[0]
+        folder = os.environ.get('PK_MODEL_SOURCE')
+        if folder:
+            self.path = Path(folder) / source
+        else:
+            matches = sorted(ROOT.glob('*/'+source))
+            self.path = matches[0] if matches else ROOT / source
         self.external = {}
         if source.endswith('.zip'):
             with zipfile.ZipFile(self.path) as z:
@@ -108,9 +115,9 @@ class Scene:
     def pieces(self):
         for idx,m in self.world.items():
             node = self.nodes[idx]
-            # The supplied Nermal export includes separate closed-eye lids
+            # The supplied cat exports include separate closed-eye lids
             # sitting over the open eyes. Keep one expression in every pass.
-            if self.name=='Nermal' and node.get('name','').startswith('o Eyelids_'):
+            if self.name in ('Nermal','Harry') and node.get('name','').startswith('o Eyelids_'):
                 continue
             if 'mesh' not in node:
                 continue

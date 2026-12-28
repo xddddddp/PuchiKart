@@ -28,7 +28,7 @@ namespace PK {
     struct Pilot { const TCHAR* Id; const TCHAR* Name; int Bias; };
     struct Circuit { const TCHAR* Id; const TCHAR* Name; const TCHAR* Sky; };
     extern const Vehicle Vehicles[7];
-    extern const Pilot Pilots[17];
+    extern const Pilot Pilots[pk::PilotCount];
     extern const Circuit Maps[7];
     extern const TCHAR* const Items[12];
     extern const TCHAR* const Rewards[12];

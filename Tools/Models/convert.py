@@ -371,6 +371,7 @@ def build(name,low=False):
             rgba = s.acc(attr['COLOR_0'])
             color[:,:rgba.shape[1]] *= rgba
         masked = (mat.get('alphaMode','OPAQUE') in ('BLEND','MASK') or
+                  (name=='Tori' and p.get('material')==6) or
                   (name=='Canyon' and p.get('material') in (1,2)))
         flags = 2 if name in SKIES or name in ('Box','Explosion') or max(mat.get('emissiveFactor',[0]))>.12 or mat.get('name')=='ventanas_glow' else 0
         if name=='Meteoro' and p.get('material')==15:flags=2

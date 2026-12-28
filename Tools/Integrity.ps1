@@ -19,7 +19,24 @@ function Test-PKImport {
     param([string]$GameRoot, [string]$LogFile)
     $report = Get-Content -LiteralPath (Join-Path $GameRoot 'Saved\PKMaterials.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $marker = Get-Content -LiteralPath (Join-Path $GameRoot 'Saved\PKReady.txt') -Raw -Encoding UTF8
-    if (!$report.complete -or $report.version -ne 5 -or $report.albedos -ne 200 -or $marker -notmatch '36 sounds \| 7 probes \| 8 materials') {
+    $inventory = Get-Content -LiteralPath (Join-Path $GameRoot 'Tools\Models\inventory.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $models = @(Get-ChildItem -LiteralPath (Join-Path $GameRoot 'Content\Puchi\Models') -Filter '*.pkm' -File)
+    if ($models.Count -ne @($inventory.PSObject.Properties).Count) { throw 'El inventario de modelos esta incompleto.' }
+    $expectedAlbedos = 0
+    foreach ($model in $models) {
+        $entry = $inventory.PSObject.Properties[$model.BaseName]
+        if (!$entry) { throw "Falta el modelo $($model.Name) en el inventario." }
+        $reader = [System.IO.BinaryReader]::new($model.OpenRead())
+        try {
+            $magic = [System.Text.Encoding]::ASCII.GetString($reader.ReadBytes(4))
+            $count = $reader.ReadUInt32()
+        } finally { $reader.Dispose() }
+        if ($magic -ne 'PKM1' -or $null -eq $entry.Value.textures -or $entry.Value.textures -ne $count) {
+            throw "Inventario de texturas incorrecto para $($model.Name)."
+        }
+        $expectedAlbedos += $count
+    }
+    if (!$report.complete -or $report.version -ne 5 -or $expectedAlbedos -le 0 -or $report.albedos -ne $expectedAlbedos -or $marker -notmatch '36 sounds \| 7 probes \| 8 materials') {
         throw "Importacion incompleta. Revisa $LogFile"
     }
     foreach ($key in @('Shell','Track','Road','Glow','Sky','Cutout','Haze','Shadow')) {
@@ -31,5 +48,5 @@ function Test-PKImport {
     if (Select-String -LiteralPath $LogFile -Pattern 'Failed to compile Material.*(PKGenerated|M_(Shell|Road|Track|Glow|Sky|Cutout|Haze|Shadow))|LogShaderCompilers: Error:' -Quiet) {
         throw "Fallo al compilar shaders. Revisa $LogFile"
     }
-    Write-Host 'Importacion OK | 8 materiales, 200 texturas, 7 sondas, 36 sonidos'
+    Write-Host "Importacion OK | 8 materiales, $expectedAlbedos texturas, 7 sondas, 36 sonidos"
 }

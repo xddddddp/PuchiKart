@@ -923,7 +923,7 @@ int main(int argc, char** argv) {
     Fairness();
     Combinations();
     NewItems();
-    std::puts("PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, 119 builds, 11 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection and fairness.");
+    std::printf("PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, %d builds, 11 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection and fairness.\n",pk::PilotCount*pk::VehicleCount);
     if (argc > 1) {
         ReferenceLap(argv[1],"Chavoltepec",29);
         ReferenceLap(argv[1],"Canyon",29);

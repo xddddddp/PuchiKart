@@ -37,7 +37,8 @@ const Pilot Pilots[]={
     {TEXT("Diego"),TEXT("pinneaplito"),1},{TEXT("Asuka"),TEXT("Asuka"),5},
     {TEXT("Alex"),TEXT("Alex"),3},{TEXT("Burro"),TEXT("Burro"),0},
     {TEXT("Mauricio"),TEXT("Mauricio"),0},{TEXT("Fasu"),TEXT("Fasu Sanches"),4},{TEXT("Puchi"),TEXT("puchi"),3},
-    {TEXT("Jenny"),TEXT("Jenny"),5},{TEXT("Nermal"),TEXT("Nermal"),1}
+    {TEXT("Jenny"),TEXT("Jenny"),5},{TEXT("Nermal"),TEXT("Nermal"),1},
+    {TEXT("Harry"),TEXT("Harry"),1},{TEXT("Tori"),TEXT("Tori"),5}
 };
 const Circuit Maps[]={
     {TEXT("Chavoltepec"),TEXT("Chavoltepec"),TEXT("Night")},
@@ -116,15 +117,28 @@ void APKDriver::BeginPlay() {
     if(FParse::Value(FCommandLine::Get(),TEXT("PKJoin="),JoinPK)) OpenPK(JoinPK,PortPK);
     else if(FParse::Param(FCommandLine::Get(),TEXT("PKHost"))) OpenPK(FString(),PortPK);
     else if(FParse::Param(FCommandLine::Get(),TEXT("PKLocal"))){SplitPK=true;Cup=false;}
-    if (!OnlinePK&&!SplitPK&&FParse::Param(FCommandLine::Get(),TEXT("PKTest"))) {
+    const bool TestRace=!OnlinePK&&!SplitPK&&FParse::Param(FCommandLine::Get(),TEXT("PKTest"));
+    if (TestRace) {
         Bot=true;Pilot=Vehicle=Round=0;Map=3;Cup=false;
         FString DemoPK;
         if(FParse::Value(FCommandLine::Get(),TEXT("PKDemo="),DemoPK)) {
             if(DemoPK==TEXT("Meteoro")){Map=6;Pilot=16;Vehicle=6;}
             if(DemoPK==TEXT("Polvito")){Map=5;Pilot=15;Vehicle=5;}
         }
-        BeginRace();
     }
+    FString PilotId;
+    if(FParse::Value(FCommandLine::Get(),TEXT("PKPilot="),PilotId)) {
+        bool Found=false;
+        for(int i=0;i<pk::PilotCount;++i) {
+            if(!PilotId.Equals(PK::Pilots[i].Id,ESearchCase::IgnoreCase))continue;
+            Pilot=i;
+            Found=true;
+            if(!TestRace)SwapPreview();
+            break;
+        }
+        if(!Found)UE_LOG(LogPuchi,Warning,TEXT("Unknown PKPilot: %s"),*PilotId);
+    }
+    if(TestRace)BeginRace();
 }
 void APKDriver::EndPlay(const EEndPlayReason::Type Reason) {
     if (Motor) Motor->Stop();
@@ -178,7 +192,7 @@ void APKDriver::StartPK() {
         pk::Grid Setup;
         Setup.map=Map;Setup.seed=uint32(FDateTime::UtcNow().GetTicks());
         for(int i=0;i<8;++i) {
-            Setup.pilots[i]=(Pilot+7*i)%17;
+            Setup.pilots[i]=(Pilot+7*i)%pk::PilotCount;
             Setup.cars[i]=(Vehicle+2*i)%7;
         }
         if(!SessionPK.Start(Setup)){NotifyPK(TEXT("Falta un rival en la sala"));return;}
@@ -199,7 +213,7 @@ void APKDriver::BeginRace(bool Restart) {
     if (Page==EPKPage::Garage) {
         Round=0;Seed=FParse::Param(FCommandLine::Get(),TEXT("PKTest"))?((!Cup&&Map==3)?195u:29u):uint32(FDateTime::UtcNow().GetTicks());
         for(int i=0;i<8;++i) {
-            Grid[i]=(Pilot+i*7)%17;Cars[i]=i==0?Vehicle:(Vehicle+2*i)%7;
+            Grid[i]=(Pilot+i*7)%pk::PilotCount;Cars[i]=i==0?Vehicle:(Vehicle+2*i)%7;
             Points[i]=Wins[i]=Last[i]=0;
         }
         if(OnlinePK) {
@@ -212,12 +226,12 @@ void APKDriver::BeginRace(bool Restart) {
                 bool Taken=true;
                 while(Taken) {
                     Taken=false;
-                    for(int j=0;j<i;++j)if(Grid[i]==Grid[j]){Grid[i]=(Grid[i]+1)%17;Taken=true;break;}
+                    for(int j=0;j<i;++j)if(Grid[i]==Grid[j]){Grid[i]=(Grid[i]+1)%pk::PilotCount;Taken=true;break;}
                 }
             }
         }
     }
-    if(Bot && !OnlinePK && !SplitPK && !Cup && (Map==5||Map==6)
+    if(Bot && !OnlinePK && !SplitPK && !Cup && ((Map==5&&Pilot==15)||(Map==6&&Pilot==16))
         && FParse::Param(FCommandLine::Get(),TEXT("PKTest"))) {
         const int DemoGridPK[]={16,15,5,14,0,1,7,2};
         const int DemoCarsPK[]={6,5,3,2,0,1,4,3};
@@ -272,6 +286,8 @@ void APKDriver::BeginRace(bool Restart) {
     View(0.f);
     if(Partner)Partner->RaceViewPK(0.f,*this);
     if(OnlinePK)SessionPK.Ready();
+    UE_LOG(LogPuchi,Log,TEXT("PK_DRIVER pilot=%s vehicle=%s slot=%d"),
+        PK::Pilots[Grid[LocalSlot]].Id,PK::Vehicles[Cars[LocalSlot]].Id,LocalSlot);
     Journal(Restart?TEXT("RESTART"):TEXT("GRID"),true);
 }
 int APKDriver::Overall(int Id) const {
@@ -364,7 +380,7 @@ void APKDriver::Keys(float Dt) {
         }
         if(SplitPK){
             const FPKPad& Other=PadCount==2?PadsPK[1]:EmptyPad;
-            PilotTwo=(PilotTwo+17+int(Edge(EKeys::K)||Other.Edge(FPKPad::Right))-int(Edge(EKeys::J)||Other.Edge(FPKPad::Left)))%17;
+            PilotTwo=(PilotTwo+pk::PilotCount+int(Edge(EKeys::K)||Other.Edge(FPKPad::Right))-int(Edge(EKeys::J)||Other.Edge(FPKPad::Left)))%pk::PilotCount;
             VehicleTwo=(VehicleTwo+7+int(Edge(EKeys::I)||Other.Edge(FPKPad::Up))-int(Edge(EKeys::U)||Other.Edge(FPKPad::Down)))%7;
         }
         Row=(Row+Y+6)%6;
@@ -372,7 +388,7 @@ void APKDriver::Keys(float Dt) {
         if(Dir) {
             const int N=Dir;
             switch(Row) {
-            case 0:Pilot=(Pilot+N+17)%17;SwapPreview();break;
+            case 0:Pilot=(Pilot+N+pk::PilotCount)%pk::PilotCount;SwapPreview();break;
             case 1:Vehicle=(Vehicle+N+7)%7;SwapPreview();break;
             case 2:if(!SplitPK&&!OnlinePK)Cup=!Cup;break;
             case 3:if(!OnlinePK||SessionPK.Server())Map=(Map+N+7)%7;Cup=false;break;

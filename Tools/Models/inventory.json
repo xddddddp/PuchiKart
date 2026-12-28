@@ -968,6 +968,82 @@
       0.8606
     ]
   },
+  "Harry": {
+    "source": "Harry",
+    "sizeBytes": 852111,
+    "triangles": 6348,
+    "vertices": 19044,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.1659,
+      -0.2833,
+      -0.0432
+    ],
+    "maximumMeters": [
+      0.6003,
+      0.2833,
+      1.0676
+    ]
+  },
+  "Harry_Low": {
+    "source": "Harry",
+    "sizeBytes": 82557,
+    "triangles": 1552,
+    "vertices": 1340,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 65536,
+    "minimumMeters": [
+      -0.1659,
+      -0.276,
+      -0.0432
+    ],
+    "maximumMeters": [
+      0.6003,
+      0.276,
+      1.0474
+    ]
+  },
+  "Tori": {
+    "source": "tori",
+    "sizeBytes": 1963237,
+    "triangles": 9213,
+    "vertices": 27639,
+    "sections": 2,
+    "textures": 2,
+    "decodedTextureBytes": 6356992,
+    "minimumMeters": [
+      -0.1512,
+      -0.2453,
+      -0.1436
+    ],
+    "maximumMeters": [
+      0.6806,
+      0.2452,
+      0.952
+    ]
+  },
+  "Tori_Low": {
+    "source": "tori",
+    "sizeBytes": 172036,
+    "triangles": 1480,
+    "vertices": 1611,
+    "sections": 2,
+    "textures": 2,
+    "decodedTextureBytes": 458752,
+    "minimumMeters": [
+      -0.1512,
+      -0.229,
+      -0.1345
+    ],
+    "maximumMeters": [
+      0.6534,
+      0.2288,
+      0.9447
+    ]
+  },
   "Garage": {
     "source": "nfs-no-limits-garage.zip",
     "sizeBytes": 5040826,

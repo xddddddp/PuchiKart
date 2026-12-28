@@ -3,10 +3,10 @@ import numpy as np
 from pose import align
 from scene import unit
 
-CUSTOM=('Mauricio','Fasu','Puchi','Jenny','Nermal')
+CUSTOM=('Mauricio','Fasu','Puchi','Jenny','Nermal','Harry','Tori')
 VIRTUAL=('Chaves','DonRamon',*CUSTOM)
 HEIGHT={'Chaves':1.45,'DonRamon':1.87,'Mauricio':1.16,'Fasu':1.65,'Puchi':1.74,
-        'Jenny':1.61,'Nermal':1.13}
+        'Jenny':1.61,'Nermal':1.13,'Harry':1.32,'Tori':1.68}
 # Hip, spine, head, 3 joints per arm, 3 joints per leg, left first.
 PARENTS=(-1,0,1,1,3,4,1,6,7,0,9,10,0,12,13)
 def blend(x):return np.clip(x,0.,1.)
@@ -61,6 +61,17 @@ def bind(s,v,n):
         leg=[(.117,hip,offset),(.117,.201,-.061),(.117,.138,-.069)]
         head=np.maximum(np.isin(node,[1,2,5,6]),
                         blend((y-.473)/.066)*blend((.345-np.abs(x))/.061))
+    elif name=='Harry':
+        hip,neck,offset=.248,.594,-.097
+        arm=[(.066,.513,-.126),(.223,.495,-.125),(.346,.477,-.117)]
+        leg=[(.071,hip,-.08),(.072,.164,-.081),(.073,.084,-.081)]
+        head=np.maximum(np.isin(node,[5,6]),blend((y-.542)/.066)*blend((.27-np.abs(x))/.05))
+    elif name=='Tori':
+        hip,neck,offset=.478,.816,.004
+        arm=[(.082,.781,-.008),(.208,.71,-.002),(.297,.645,.027)]
+        leg=[(.051,hip,.004),(.078,.279,-.009),(.106,.096,-.018)]
+        # Hair, face and lashes follow the same joint even below the shoulders.
+        head=np.maximum(np.isin(node,[12,14,16,32,34,36,38]),blend((y-.8)/.036))
     else:
         hip,neck,offset=(.315,.663,.007) if name=='Chaves' else (.475,.744,-.037)
         arm=[(.095,neck-.044,0.),(.222,neck-.119,.011),(.298,neck-.161,.035)]
@@ -111,6 +122,19 @@ def bind(s,v,n):
             elbow=blend((side*x-.277)/.065)
             wrist=blend((side*x-.38)/.062)
             foot=(node==3)*1.
+        elif name=='Harry':
+            arm_band=blend((y-.414)/.045)*blend((.56-y)/.032)
+            strength=(node==3)*blend((side*x-.049)/.057)*np.maximum(arm_band,blend((side*x-.28)/.04))
+            elbow=blend((side*x-.194)/.06)
+            wrist=blend((side*x-.32)/.047)
+            foot=(node==2)*1.
+        elif name=='Tori':
+            sleeve=(node==30)*blend((side*x-.063)/.052)*blend((y-.637)/.046)
+            strength=np.maximum(sleeve,np.isin(node,[8,18])&(side*x>0))
+            elbow=blend((side*x-.18)/.053)
+            wrist=blend((side*x-.277)/.04)
+            # Carry the continuous skirt along with the thighs while bending.
+            foot=blend((hip+.035-y)/.075)
         else:
             strength=blend(np.minimum.reduce([(side*x-.085)/.055,(y-.375)/.04,(neck+.026-y)/.04]))
             elbow=blend((side*x-.176)/.079);wrist=blend((side*x-.280)/.045)
@@ -121,10 +145,10 @@ def bind(s,v,n):
         ankle=blend((pivots[l+2,1]+.023-y)/.045)
         if name=='Mauricio':ankle=np.ones_like(y);knee=ankle
         amount=foot*blend((side*x+.022)/.044)*(1.-strength)
-        if name=='Nermal':
+        if name in ('Nermal','Harry'):
             # Keep each toe on its own side and the whole paw below the ankle.
             amount=foot*(side*x>0)
-            ankle=blend((.162-y)/.034)
+            ankle=blend((pivots[l+2,1]+.024-y)/.034)
         w[:,l]=amount*(1.-knee)
         w[:,l+1]=amount*knee*(1.-ankle)
         w[:,l+2]=amount*knee*ankle
@@ -140,7 +164,13 @@ def seated(s,v,n):
     for j,side in enumerate([1,-1]):
         a=3+3*j
         l=9+3*j
-        for k,target in [(a,[side*.28,-.76,.73]),(a+1,[-side*.16,.11,1]),
+        upper,forearm=[side*.28,-.76,.73],[-side*.16,.11,1]
+        if s.name=='Harry':
+            # His shoulders sit well below the wheel and the paws are broad.
+            upper,forearm=[side*.46,-.45,1.],[side*.08,.29,1.]
+        elif s.name=='Tori':
+            upper,forearm=[side*.28,-.69,.9],[-side*.1,.11,1.]
+        for k,target in [(a,upper),(a+1,forearm),
                          (l,[side*.12,.20,1.]),(l+1,[0,-.73,.63])]:
             mat[k]=align(p[k+1]-p[k],target)
         mat[a+2]=mat[a+1]

@@ -367,6 +367,36 @@
       "sha256": "9b3819ef3216c298fae2cda33ea0aa55eebc366a88bfc8be3aba4ba78ecf80d0"
     },
     {
+      "name": "Content/Puchi/Models/Harry.pkd",
+      "bytes": 805988,
+      "sha256": "77ee3e5a3a6d2e2e23610a58302d82ac9cf35b73567a233f856b532629beac52"
+    },
+    {
+      "name": "Content/Puchi/Models/Harry.pkm",
+      "bytes": 852111,
+      "sha256": "0d91c81c8d2bc7d5563b7db92053d44a38b2cf937b120f781b73c3b5d6f45bc6"
+    },
+    {
+      "name": "Content/Puchi/Models/Harry.pkr",
+      "bytes": 38120,
+      "sha256": "b0c39efe6efbd038c4625beee6ad2bf09764cc5b3161e246b61cad9109138617"
+    },
+    {
+      "name": "Content/Puchi/Models/Harry_Low.pkd",
+      "bytes": 239460,
+      "sha256": "4f096d9e597e0d34f1fbe152e81060eeee2f76d3de7049a8dce2aa28c4b58be2"
+    },
+    {
+      "name": "Content/Puchi/Models/Harry_Low.pkm",
+      "bytes": 82557,
+      "sha256": "24af1e8923a77ab0c419a7689cf4d315ed2e6ad19618a76b29d4393e0dcb5a4e"
+    },
+    {
+      "name": "Content/Puchi/Models/Harry_Low.pkr",
+      "bytes": 2712,
+      "sha256": "755de092fa7cd47cb5db5f51611afa9aca8a166d921bb8f0abab9ff2af1813a2"
+    },
+    {
       "name": "Content/Puchi/Models/HotRod.pkm",
       "bytes": 482894,
       "sha256": "18eb9e8e12cd6964df3c7732b92649bd7a6c004612592fe932b036f218237e6d"
@@ -457,6 +487,11 @@
       "sha256": "859d692e2a371221f9aefcd5fac9b563de9f8ab140c0e9af9ad2e082ca0e557e"
     },
     {
+      "name": "Content/Puchi/Models/Icons/Harry.png",
+      "bytes": 37760,
+      "sha256": "ff5effa96cffda46950f4dcda3278d40e25475f3cbad50474450e872fb810fe4"
+    },
+    {
       "name": "Content/Puchi/Models/Icons/HotRod.png",
       "bytes": 26934,
       "sha256": "d25e44072601af9e44beb9d6ad42b327e5ed13a3dd24622422f9c43421118bbc"
@@ -540,6 +575,11 @@
       "name": "Content/Puchi/Models/Icons/SpeedStar.png",
       "bytes": 27436,
       "sha256": "409b5fe272bd6a3a790c35884e04cef59a2ffe19073e8185c7f88796b72a962d"
+    },
+    {
+      "name": "Content/Puchi/Models/Icons/Tori.png",
+      "bytes": 46635,
+      "sha256": "7ac5c82e96546d0a2180b1acb523912d4076c5c7286c372df21a55f44b39acd6"
     },
     {
       "name": "Content/Puchi/Models/Icons/Torta.png",
@@ -870,6 +910,36 @@
       "name": "Content/Puchi/Models/Start.pkm",
       "bytes": 487285,
       "sha256": "e508889ae4af0aae0b29dd2839d57b9b22c34eea484c2cbf9dd2ae2e0ce2a852"
+    },
+    {
+      "name": "Content/Puchi/Models/Tori.pkd",
+      "bytes": 1081028,
+      "sha256": "8cf65b620e4c479a38a2302fa2a469d006f74219ed129cb77a5f51d8519e9fbb"
+    },
+    {
+      "name": "Content/Puchi/Models/Tori.pkm",
+      "bytes": 1963237,
+      "sha256": "04bb7013a8f7f44513f62b2a45d973af1cfc35f3458106e6bf0c0c570e0594e0"
+    },
+    {
+      "name": "Content/Puchi/Models/Tori.pkr",
+      "bytes": 55310,
+      "sha256": "3ca02705b843fcd10c0ee5a4ac44c623ca364046658cb3919182110980487384"
+    },
+    {
+      "name": "Content/Puchi/Models/Tori_Low.pkd",
+      "bytes": 248132,
+      "sha256": "4778b1e9147c6744ca9597a38076031fd5eb4e1143d908402862e8701d95da59"
+    },
+    {
+      "name": "Content/Puchi/Models/Tori_Low.pkm",
+      "bytes": 172036,
+      "sha256": "a2ed26300fa11a4bb8f140ced5a1bc92a4c5f08af8a7ac741dff5cf323f6e29d"
+    },
+    {
+      "name": "Content/Puchi/Models/Tori_Low.pkr",
+      "bytes": 3254,
+      "sha256": "bab51179a359085fbe59cfd688952b22e76e9c3d3caa05e01281c942de71403c"
     },
     {
       "name": "Content/Puchi/Models/Torta.pkm",

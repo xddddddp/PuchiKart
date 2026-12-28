@@ -72,7 +72,7 @@ void Loop(int players,const std::string& folder) {
         Check(net[i].Join("127.0.0.1",port) && !net[i].Server(),"join");
     auto poll=[&](int n,double dt=0.) {
         for(int j=0;j<n;++j) {
-            net[j].Poll(dt,16-j,(j+5)%VehicleCount);
+            net[j].Poll(dt,PilotCount-1-j,(j+5)%VehicleCount);
             Check(net[j].Active(),net[j].Error());
         }
     };
@@ -92,7 +92,7 @@ void Loop(int players,const std::string& folder) {
     grid.map=players==8?6:0;
     grid.pilots[0]=PilotCount;
     Check(!host.Start(grid),"reject invalid pilot");
-    grid.pilots[0]=16;
+    grid.pilots[0]=PilotCount-1;
     grid.cars[0]=VehicleCount;
     Check(!host.Start(grid),"reject invalid vehicle");
     grid.cars[0]=6;
@@ -104,7 +104,9 @@ void Loop(int players,const std::string& folder) {
         for(int j=0;j<players;++j) {
             const Grid& g=net[j].Setup();
             if (net[j].Started())
-                Check(g.seed==grid.seed && g.map==grid.map && g.pilots[0]==16 && g.cars[0]==6 && g.pilots[slot]==16-i && g.cars[slot]==(i+5)%VehicleCount,"distributed lobby choices");
+                Check(g.seed==grid.seed && g.map==grid.map && g.pilots[0]==grid.pilots[0] &&
+                    g.cars[0]==6 && g.pilots[slot]==PilotCount-1-i &&
+                    g.cars[slot]==(i+5)%VehicleCount,"distributed lobby choices");
         }
     }
     std::array<Race,Drivers> races;
@@ -164,7 +166,7 @@ void Loop(int players,const std::string& folder) {
         }
         for(int j=0;j<connected;++j) {
             if (j==0 && races[0].done) continue;
-            net[j].Poll(interval,16-j,(j+5)%VehicleCount);
+            net[j].Poll(interval,PilotCount-1-j,(j+5)%VehicleCount);
             Check(net[j].Active(),net[j].Error());
             Frame f;
             while(net[j].Next(f)) {

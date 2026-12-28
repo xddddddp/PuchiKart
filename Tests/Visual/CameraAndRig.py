@@ -272,11 +272,11 @@ def check_results(key):
 
 if __name__ == '__main__':
     check_framing()
-    assert len(DRIVERS) == 17 and len(VEHICLES)==7
+    assert len(DRIVERS) == 19 and {'Harry', 'Tori'}.issubset(DRIVERS) and len(VEHICLES)==7
     for driver in DRIVERS:
         for key in (driver, driver+'_Low'):
             check_driver(key)
             check_results(key)
-    print('OK 17 gesture, dance and run-over rigs at both detail levels')
+    print(f'OK {len(DRIVERS)} gesture, dance and run-over rigs at both detail levels')
     for name, shots in zip(MAPS, camera_table()):
         check_map(name, shots)

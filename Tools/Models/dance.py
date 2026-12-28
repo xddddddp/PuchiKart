@@ -1,4 +1,4 @@
-"""Retarget the supplied dance.glb to all driver meshes and both LODs.
+"""Retarget dance.glb or the supplied Nermal PKD clip to both driver LODs.
 
 The PKD stream uses the same vertex order as the seated PKM. No copies of
 textures or triangles. Only the authoring pass needs the original GLBs.
@@ -160,6 +160,36 @@ def rotate_z(a):
     c,s=np.cos(a),np.sin(a)
     return np.array([[c,-s,0],[s,c,0],[0,0,1]])
 
+def nermal_clip(target):
+    """Retarget the shipped standing, dance and reaction frames in glTF axes."""
+    _,keys,fps=load('Nermal')
+    if fps!=FPS:
+        raise ValueError(f'Nermal clip uses {fps} fps, expected {FPS}')
+    # Bind pivots of the shipped PKD, from virtual.py at the time it was baked.
+    # The mesh is centered on the hips in X/Z and uses the sole as its Y origin.
+    hip,neck,depth=.302,.53,-.059
+    reference=[[0.,hip,depth],[0.,hip+(neck-hip)*.36,depth],[0.,neck,depth]]
+    arms=[(.162,.461,-.061),(.31,.461,-.061),(.416,.461,-.061)]
+    legs=[(.117,hip,depth),(.117,.201,-.061),(.117,.138,-.069)]
+    for limb in (arms,legs):
+        for side in (1,-1):
+            reference.extend((side*x,y,z) for x,y,z in limb)
+    reference=(np.asarray(reference)-[0.,0.,depth])*1.13
+
+    rotations=FWD.T@keys[:,:,:,:3]@FWD
+    root_track=rotations[:,0]@reference[0]+keys[:,0,:,3]@FWD
+    travel=root_track-root_track[0]
+    # The donor's vertical offset was fitted to its own feet. ground() will
+    # find support on the target mesh for each frame and each LOD.
+    travel[:,1]=0.
+    correction=np.tile(np.eye(3),(N,1,1))
+    for j in (3,4,6,7,9,10,12,13):
+        correction[j]=align(target[j+1]-target[j],reference[j+1]-reference[j])
+    correction[5]=correction[4]
+    correction[8]=correction[7]
+    rotations[1:]=rotations[1:]@correction
+    return skin_matrices(target,rotations,target[0]+travel)
+
 def reaction():
     """A short startled arch, outstretched hands, tucked knees and recovery.
     The game handles world-space direction, fall, knockback and return to the road.
@@ -183,6 +213,8 @@ def reaction():
     return np.stack(keys)
 
 def matrices(name,p):
+    if name in ('Harry','Tori'):
+        return nermal_clip(p)
     rest,dance,travel=dance_source()
     correction=np.tile(np.eye(3),(N,1,1))
     for j in [3,4,6,7,9,10,12,13]:
@@ -195,6 +227,9 @@ def matrices(name,p):
     roots=np.tile(p[0],(len(mats),1))
     # Keep travel inside the finish lane while preserving the original steps.
     roots[1:1+len(travel),:]+=.29*np.tanh(travel*.69)
+    return skin_matrices(p,mats,roots)
+
+def skin_matrices(p,mats,roots):
     q=np.stack([propagate(p,m,root) for m,root in zip(mats,roots)])
     result=np.empty((len(mats),N,3,4))
     result[:,:,:,:3]=FWD@mats@FWD.T

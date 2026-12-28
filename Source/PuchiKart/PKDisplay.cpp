@@ -153,9 +153,9 @@ void APKDisplay::Workshop(APKDriver& D) {
         Label(FString::Printf(TEXT("P2  J/K %s    U/I %s    AUTO"),PK::Pilots[D.PilotTwo].Name,PK::Vehicles[D.VehicleTwo].Name),455,108,18,GoldPK,0,true,477);
     }else Label(D.UsePad?TEXT("Y  LOCAL 2P       X  CREAR SALA"):TEXT("L  LOCAL 2P     H  CREAR SALA     UNIRSE.CMD"),456,108,18,IcePK,0,true,477);
     const bool VehiclesTab=D.Row==1;
-    const int Num=VehiclesTab?7:17;
+    const int Num=VehiclesTab?pk::VehicleCount:pk::PilotCount;
     const int Selected=VehiclesTab?D.Vehicle:D.Pilot;
-    const float Width=VehiclesTab?92:47;
+    const float Width=FMath::Min(VehiclesTab?92.f:47.f,800.f/Num);
     const float X=841-Num*Width*.5f;
     for(int i=0;i<Num;++i) {
         const bool Hot=i==Selected;
