@@ -1766,10 +1766,10 @@ void APKDriver::WeatherPK(const FVector& Eye,const FRotator& Aim,double Cover,AP
         if(Viewer.LocalSlot==LocalSlot&&RainPK)RainPK->SetVolumeMultiplier(.22f*FXGainPK()*(1.f-.86f*float(Cover)));
         // Repeating volumes. Each layer is a single draw section, not a
         // particle component per drop. Keep the world vertical on inclines.
-        const int Layers=GraphicsPK>=4?3:GraphicsPK>=2?2:1;
+        const int RainLayerCount=GraphicsPK>=4?3:GraphicsPK>=2?2:1;
         for(int Index=0;Index<3;++Index) {
             auto*& Rain=Layer.Rain[Index];
-            if(Index>=Layers) {
+            if(Index>=RainLayerCount) {
                 if(Rain)Rain->SetVisibility(false);
                 continue;
             }

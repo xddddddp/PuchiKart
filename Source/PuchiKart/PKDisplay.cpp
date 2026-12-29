@@ -151,12 +151,16 @@ void APKDisplay::Workshop(APKDriver& D) {
     Label(ModePK.ToUpper(),457,48,21,WPK,0,true,480,true);
     StationPK(D,998,30);
     Rect(441,98,514,41,InkPK);
-    if(Lobby) {
+    if(D.InternetPendingPK) {
+        Label(D.InternetStatusPK,455,108,18,IcePK,0,true,477);
+    }else if(Lobby && D.InternetModePK) {
+        Label(FString::Printf(TEXT("PRIVADA EOS  %d/8  %s"),D.SessionPK.Count(),Guest?TEXT("ESC SALIR"):TEXT("C COPIAR CÓDIGO")),455,108,18,IcePK,0,true,477);
+    }else if(Lobby) {
         Label(FString::Printf(TEXT("%s    %d/8    TCP %d    B / ESC SALIR"),Guest?TEXT("INVITADO"):TEXT("ANFITRIÓN"),
             D.SessionPK.Count(),D.PortPK),455,108,18,IcePK,0,true,477);
     }else if(D.SplitPK){
         Label(FString::Printf(TEXT("P2  J/K %s    U/I %s    AUTO"),PK::Pilots[D.PilotTwo].Name,PK::Vehicles[D.VehicleTwo].Name),455,108,18,GoldPK,0,true,477);
-    }else Label(D.UsePad?TEXT("Y  LOCAL 2P       X  CREAR SALA"):TEXT("L  LOCAL 2P     H  CREAR SALA     UNIRSE.CMD"),456,108,18,IcePK,0,true,477);
+    }else Label(D.UsePad?TEXT("Y LOCAL 2P    X ONLINE    J UNIRSE"):TEXT("O ONLINE   J UNIRSE   H LAN   L LOCAL 2P"),456,108,18,IcePK,0,true,477);
     const bool VehiclesTab=D.Row==1;
     const int Num=VehiclesTab?pk::VehicleCount:pk::PilotCount;
     const int Selected=VehiclesTab?D.Vehicle:D.Pilot;

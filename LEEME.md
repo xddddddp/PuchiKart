@@ -4,6 +4,8 @@ Proyecto fuente **V6 para Windows x64 y Unreal Engine 5.6.1**. Los [ensayos de c
 
 ## Cómo probar la V6
 
+El modo de [online privado con EOS](Informes/Online.md) permite crear una sala con **O**, compartir el código copiado y entrar desde otra computadora con **J**. Los lanzadores Crear_online.cmd y Unirse_online.cmd hacen lo mismo al abrir el juego. Este modo requiere Config/DefaultOnline.ini con la configuración del producto EOS. Los controles **H** para LAN y **L** para pantalla dividida se conservan.
+
 | Prueba | Lanzador | Qué observar |
 |---|---|---|
 | Turnpike | `Probar_Turnpike.cmd` | Sahur con Bala, lluvia, tráfico, conos y rebufo |

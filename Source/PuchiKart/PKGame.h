@@ -20,6 +20,7 @@ class UPointLightComponent;
 class UMaterialInstanceDynamic;
 struct FPKModel;
 struct FPKStreetFX;
+namespace pk { class EOSRoom; }
 
 DECLARE_LOG_CATEGORY_EXTERN(LogPuchi, Log, All);
 
@@ -60,6 +61,12 @@ public:
 
     pk::Race Race;
     pk::Network SessionPK;
+    TSharedPtr<pk::EOSRoom> InternetPK;
+    void* EOSRuntimePK=nullptr;
+    bool InternetModePK=false,InternetPendingPK=false;
+    FString InternetStatusPK,RoomCodePK;
+    void OpenInternetPK(const FString& Code);
+    void TickInternetPK(float Dt);
     int LocalSlot=0;
     UPROPERTY() TObjectPtr<APKDriver> PrimaryPK;
     UPROPERTY() TObjectPtr<APKDriver> Partner;

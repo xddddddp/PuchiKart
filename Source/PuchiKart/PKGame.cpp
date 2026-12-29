@@ -1,4 +1,9 @@
 #include "PKGame.h"
+#include "Online/EOSRoom.h"
+#include "HAL/PlatformApplicationMisc.h"
+#include "HAL/PlatformProcess.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/Guid.h"
 
 #include "Camera/CameraActor.h"
 #include "Engine/GameInstance.h"
@@ -120,7 +125,9 @@ void APKDriver::BeginPlay() {
     Journal(TEXT("START"));
     FString JoinPK;
     FParse::Value(FCommandLine::Get(),TEXT("PKPort="),PortPK);
-    if(FParse::Value(FCommandLine::Get(),TEXT("PKJoin="),JoinPK)) OpenPK(JoinPK,PortPK);
+    if(FParse::Value(FCommandLine::Get(),TEXT("PKRoom="),JoinPK)) OpenInternetPK(JoinPK);
+    else if(FParse::Param(FCommandLine::Get(),TEXT("PKOnlineHost"))) OpenInternetPK(FString());
+    else if(FParse::Value(FCommandLine::Get(),TEXT("PKJoin="),JoinPK)) OpenPK(JoinPK,PortPK);
     else if(FParse::Param(FCommandLine::Get(),TEXT("PKHost"))) OpenPK(FString(),PortPK);
     else if(FParse::Param(FCommandLine::Get(),TEXT("PKLocal"))){SplitPK=true;Cup=false;}
     const bool TestRace=!OnlinePK&&!SplitPK&&FParse::Param(FCommandLine::Get(),TEXT("PKTest"));
@@ -156,6 +163,8 @@ void APKDriver::EndPlay(const EEndPlayReason::Type Reason) {
     if (Music) Music->Stop();
     if(FadingPK)FadingPK->Stop();
     SessionPK.Close();
+    if(InternetPK){InternetPK->Stop();InternetPK.Reset();}
+    if(EOSRuntimePK){FPlatformProcess::FreeDllHandle(EOSRuntimePK);EOSRuntimePK=nullptr;}
     if(!PrimaryPK)Journal(TEXT("CLOSE"));
     if(Cam && !Cam->IsActorBeingDestroyed()) Cam->Destroy();
     Super::EndPlay(Reason);
@@ -187,8 +196,67 @@ void APKDriver::RemoveSplitPK() {
 }
 void APKDriver::DisconnectPK() {
     SessionPK.Close();OnlinePK=false;CancelPK=0;LocalSlot=0;
+    if(InternetPK)InternetPK->Stop();
+    InternetModePK=InternetPendingPK=false;RoomCodePK.Reset();InternetStatusPK.Reset();
+}
+void APKDriver::OpenInternetPK(const FString& Code) {
+    DisconnectPK();
+    SplitPK=Cup=Bot=GodMode=false;
+    FConfigFile ConfigPK;
+    const FString ConfigPath=FPaths::ProjectConfigDir()/TEXT("DefaultOnline.ini");
+    if(!FPaths::FileExists(ConfigPath)){NotifyPK(TEXT("Falta Config/DefaultOnline.ini para conectar EOS."),8.f);return;}
+    ConfigPK.Read(ConfigPath);
+#if PLATFORM_WINDOWS
+    // EOSSDK is delay-loaded. The standalone executable must preload its
+    // staged runtime, just as the editor's EOS support does during startup.
+    if(!EOSRuntimePK) {
+        const FString RuntimePath=FPaths::ConvertRelativePathToFull(FPaths::EngineDir()/TEXT("Binaries/Win64/EOSSDK-Win64-Shipping.dll"));
+        EOSRuntimePK=FPlatformProcess::GetDllHandle(*RuntimePath);
+        if(!EOSRuntimePK){NotifyPK(TEXT("No se pudo cargar EOS. Extraé y conservá la carpeta completa del juego."),10.f);return;}
+    }
+#endif
+    const auto Setting=[&](const TCHAR* Key){FString Value;ConfigPK.GetString(TEXT("PuchiKart.Online"),Key,Value);return std::string(TCHAR_TO_UTF8(*Value));};
+    pk::EOSConfig Options;
+    Options.product=Setting(TEXT("ProductId"));Options.sandbox=Setting(TEXT("SandboxId"));
+    Options.deployment=Setting(TEXT("DeploymentId"));Options.client=Setting(TEXT("ClientId"));Options.secret=Setting(TEXT("ClientSecret"));
+    FString Cache=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("EOS"));
+    FParse::Value(FCommandLine::Get(),TEXT("PKEOSCache="),Cache);
+    IFileManager::Get().MakeDirectory(*Cache,true);
+    Options.cache=TCHAR_TO_UTF8(*Cache);
+    Options.forceRelay=FParse::Param(FCommandLine::Get(),TEXT("PKForceRelay"));
+    if(!InternetPK)InternetPK=MakeShared<pk::EOSRoom>();
+    const FString CleanCode=Code.TrimStartAndEnd();
+    const FString Nonce=FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower();
+    if(!InternetPK->Begin(Options,TCHAR_TO_UTF8(*CleanCode),TCHAR_TO_UTF8(*Nonce))){
+        NotifyPK(UTF8_TO_TCHAR(InternetPK->Error().c_str()),8.f);return;
+    }
+    InternetModePK=InternetPendingPK=true;
+    InternetStatusPK=TEXT("CONECTANDO CON EOS...");
+    NotifyPK(TEXT("Conectando con Epic Online Services"),3.f);
+}
+void APKDriver::TickInternetPK(float Dt) {
+    if(!InternetPK)return;
+    InternetPK->Tick(Dt);
+    if(!InternetModePK)return;
+    if(!InternetPK->Error().empty()){
+        const FString Error=UTF8_TO_TCHAR(InternetPK->Error().c_str());
+        Garage();NotifyPK(Error,10.f);return;
+    }
+    if(InternetPendingPK && InternetPK->Ready()){
+        InternetPendingPK=false;
+        OnlinePK=SessionPK.OpenOnline(*InternetPK);
+        if(!OnlinePK){const FString Error=UTF8_TO_TCHAR(SessionPK.Error());DisconnectPK();NotifyPK(Error,8.f);return;}
+        RoomCodePK=UTF8_TO_TCHAR(InternetPK->Invitation().c_str());
+        InternetStatusPK=InternetPK->Hosting()?TEXT("SALA PRIVADA LISTA"):TEXT("ESPERANDO AL ANFITRIÓN");
+        if(!RoomCodePK.IsEmpty()){
+            FPlatformApplicationMisc::ClipboardCopy(*RoomCodePK);
+            NotifyPK(TEXT("Sala creada. Código copiado. Compartilo con tus amigos."),10.f);
+        }else NotifyPK(TEXT("Conectando con la sala privada"),5.f);
+        Journal(InternetPK->Hosting()?TEXT("EOS_HOST"):TEXT("EOS_JOIN"));
+    }
 }
 void APKDriver::OpenPK(const FString& HostAddress,int Port) {
+    DisconnectPK();
     SplitPK=Cup=Bot=GodMode=false;
     PortPK=Port;
     const bool HostPK=HostAddress.IsEmpty();
@@ -197,6 +265,7 @@ void APKDriver::OpenPK(const FString& HostAddress,int Port) {
     else Journal(HostPK?TEXT("HOST"):TEXT("JOIN"));
 }
 void APKDriver::StartPK() {
+    if(InternetPendingPK){NotifyPK(TEXT("Esperá a que EOS termine de conectar."));return;}
     if(OnlinePK) {
         if(!SessionPK.Server()){NotifyPK(TEXT("Esperando al anfitrión"));return;}
         pk::Grid Setup;
@@ -414,8 +483,23 @@ void APKDriver::Keys(float Dt) {
     if(Page==EPKPage::Garage) {
         if(Edge(EKeys::F2)||Edge(EKeys::Gamepad_Special_Left)){SettingsPK=1;OptionPK=0;return;}
         if(!Failure.IsEmpty()){if(Back)UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);return;}
+        if(Edge(EKeys::O)) {
+            if(OnlinePK||InternetPendingPK)DisconnectPK();else OpenInternetPK(FString());
+            return;
+        }
+        if(!SplitPK && Edge(EKeys::J)) {
+            FString Code;FPlatformApplicationMisc::ClipboardPaste(Code);
+            Code=Code.TrimStartAndEnd();
+            if(Code.IsEmpty()){NotifyPK(TEXT("Copiá primero el código que te compartió el anfitrión."),6.f);return;}
+            OpenInternetPK(Code);return;
+        }
+        if(InternetModePK && Edge(EKeys::C)) {
+            if(!RoomCodePK.IsEmpty()){FPlatformApplicationMisc::ClipboardCopy(*RoomCodePK);NotifyPK(TEXT("Código de sala copiado."));}
+            return;
+        }
+        if(InternetPendingPK && Back){DisconnectPK();return;}
         if(Edge(EKeys::H)||Edge(EKeys::Gamepad_FaceButton_Left)) {
-            if(OnlinePK)DisconnectPK();else OpenPK(FString(),PortPK);
+            if(OnlinePK||InternetPendingPK)DisconnectPK();else if(Edge(EKeys::H))OpenPK(FString(),PortPK);else OpenInternetPK(FString());
             return;
         }
         if(!OnlinePK&&(Edge(EKeys::L)||Edge(EKeys::Gamepad_FaceButton_Top))) {
@@ -678,6 +762,7 @@ void APKDriver::Events() {
 void APKDriver::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
     if(!IsLocalController()||!Cam||PrimaryPK||!Stage)return;
+    TickInternetPK(Dt);
     // Drain the final synchronized frames even if another peer is still rendering the finish.
     if(OnlinePK&&Page==EPKPage::Results&&SessionPK.Server())SessionPK.Poll(Dt,Pilot,Vehicle);
     if(OnlinePK&&Page!=EPKPage::Results){

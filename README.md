@@ -21,6 +21,8 @@ El repositorio contiene el proyecto fuente. Extrae la carpeta completa en la PC 
 | Para jugar | Abre |
 |---|---|
 | Una carrera o un Gran Premio | `Preparar_y_jugar.cmd` |
+| Crear una sala privada por Internet con EOS | `Crear_online.cmd` |
+| Entrar con el código de sala copiado | `Unirse_online.cmd` |
 | Crear una sala TCP para 2 a 8 jugadores | `Crear_partida.cmd` |
 | Entrar con la IPv4 del anfitrión | `Unirse.cmd` |
 | Dos jugadores en pantalla dividida | `Local_2P.cmd` |

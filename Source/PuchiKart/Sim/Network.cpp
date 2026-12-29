@@ -106,6 +106,8 @@ bool Configure(SOCKET socketId) {
         setsockopt(socketId,IPPROTO_TCP,TCP_NODELAY,reinterpret_cast<const char*>(&yes),sizeof(yes))==0;
 }
 struct Peer {
+    PacketTransport* transport=nullptr;
+    int link=-1;
     SOCKET socketId=INVALID_SOCKET;
     int pilot=-1, vehicle=-1;
     bool loaded=false;
@@ -113,11 +115,17 @@ struct Peer {
     std::array<Byte,4096> incoming{};
     std::array<Byte,8192> outgoing{};
     int received=0, queued=0;
-    bool Present() const { return socketId!=INVALID_SOCKET; }
-    void Reset() { Drop(socketId); pilot=vehicle=-1; loaded=false; silence=0; received=queued=0; }
+    bool Present() const { return transport?link>=0:socketId!=INVALID_SOCKET; }
+    void Reset() {
+        if(transport && link>=0)transport->CloseLink(link);
+        transport=nullptr;link=-1;
+        Drop(socketId); pilot=vehicle=-1; loaded=false; silence=0; received=queued=0;
+    }
     bool Flush() {
         if (queued==0) return true;
-        const int n=send(socketId,reinterpret_cast<const char*>(outgoing.data()),queued,0);
+        const int n=transport?transport->Send(link,outgoing.data(),queued):
+            send(socketId,reinterpret_cast<const char*>(outgoing.data()),queued,0);
+        if(transport && n<=0)return n==0;
         if (n==SOCKET_ERROR) return PendingError(WSAGetLastError());
         if (n<=0) return false;
         queued-=n;
@@ -135,6 +143,7 @@ struct Peer {
 }
 
 struct Network::State {
+    PacketTransport* transport=nullptr;
     SOCKET listener=INVALID_SOCKET;
     Peer peers[Drivers];
     bool hosting=false, connecting=false, started=false, running=false, ready=false;
@@ -148,7 +157,7 @@ struct Network::State {
     ~State() {
         Drop(listener);
         for (Peer& p:peers) p.Reset();
-        WSACleanup();
+        if(!transport)WSACleanup();
     }
     void Detach(int i) {
         mask&=~(1u<<i);
@@ -228,9 +237,10 @@ struct Network::State {
         peer.silence+=dt;
         if (!peer.Flush()) return false;
         // One bounded read per poll. Preserve partial TCP records across calls.
-        const int n=recv(peer.socketId,reinterpret_cast<char*>(peer.incoming.data()+peer.received),
-            int(peer.incoming.size())-peer.received,0);
-        if (n==0 || (n==SOCKET_ERROR && !PendingError(WSAGetLastError()))) return false;
+        const int capacity=int(peer.incoming.size())-peer.received;
+        const int n=transport?transport->Receive(peer.link,peer.incoming.data()+peer.received,capacity):
+            recv(peer.socketId,reinterpret_cast<char*>(peer.incoming.data()+peer.received),capacity,0);
+        if (transport?n<0:(n==0 || (n==SOCKET_ERROR && !PendingError(WSAGetLastError())))) return false;
         if (n>0) peer.received+=n;
         int consumed=0;
         while (peer.received-consumed>=Header) {
@@ -247,7 +257,7 @@ struct Network::State {
         peer.received-=consumed;
         if (consumed && peer.received)
             std::memmove(peer.incoming.data(),peer.incoming.data()+consumed,peer.received);
-        return peer.silence<(started&&!running?ReadyTimeout:IdleTimeout);
+        return peer.silence<(started&&!running?ReadyTimeout:(transport?30.:IdleTimeout));
     }
 };
 
@@ -263,6 +273,16 @@ bool Network::Fail(const char* error) {
     return false;
 }
 bool Network::Host(int port) { return Open(port,nullptr); }
+bool Network::OpenOnline(PacketTransport& transport) {
+    Close();
+    if(!transport.Hosting() && transport.HostLink()<0)return Fail("Host connection unavailable.");
+    state_=new State;
+    State& s=*state_;
+    s.transport=&transport;s.hosting=transport.Hosting();
+    if(s.hosting){s.slot=0;s.mask=1;}
+    else {s.peers[0].transport=&transport;s.peers[0].link=transport.HostLink();}
+    return true;
+}
 bool Network::Join(const char* ipv4,int port) {
     if (!ipv4 || !*ipv4) return Fail("Enter the host IPv4 address.");
     return Open(port,ipv4);
@@ -311,6 +331,15 @@ void Network::Poll(double dt,int pilot,int vehicle) {
     if (s.hosting) {
         if (!s.started) {
             for (int k=1;k<Drivers;++k) {
+                if(s.transport) {
+                    const int incomingLink=s.transport->Accept();
+                    if(incomingLink<0)break;
+                    int available=1;
+                    while(available<Drivers && s.peers[available].Present())++available;
+                    if(available==Drivers)s.transport->CloseLink(incomingLink);
+                    else {s.peers[available].transport=s.transport;s.peers[available].link=incomingLink;}
+                    continue;
+                }
                 SOCKET incoming=accept(s.listener,nullptr,nullptr);
                 if (incoming==INVALID_SOCKET) {
                     if (!PendingError(WSAGetLastError()) && WSAGetLastError()!=WSAECONNRESET)
@@ -365,7 +394,7 @@ void Network::Poll(double dt,int pilot,int vehicle) {
         if (!host.Push(Message(Code::Alive))) { Fail("Connection lost."); return; }
         s.heartbeat=1.;
     }
-    if ((s.slot<0 && s.age>=IdleTimeout) || (s.started&&!s.running&&s.loading>ReadyTimeout+5.))
+    if ((s.slot<0 && s.age>=(s.transport?30.:IdleTimeout)) || (s.started&&!s.running&&s.loading>ReadyTimeout+5.))
         Fail("Lobby or loading timeout.");
 }
 bool Network::Start(Grid grid) {
@@ -386,6 +415,7 @@ bool Network::Start(Grid grid) {
         taken[id]=true;
     }
     Drop(s.listener);
+    if(s.transport)s.transport->Seal();
     for (int i=1;i<Drivers;++i) if (!(s.mask&(1u<<i))) s.Detach(i);
     s.setup=grid; s.started=true; s.loading=0;
     Packet out=Message(Code::Setup);

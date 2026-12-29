@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Race.h"
+#include "PacketTransport.h"
 
 namespace pk {
 
@@ -16,7 +17,7 @@ struct Frame {
     std::array<Input,Drivers> inputs{};
 };
 
-// Single-threaded LAN transport. Only the host commits ticks. Every participant,
+// Single-threaded TCP LAN or ordered external transport. Only the host commits ticks. Every participant,
 // including the host, uses the very same quantized commands in StepPlayers.
 // Call Poll once each render frame. When Started changes, load Setup and call
 // Ready. When Running, call Submit once, then drain Next at 1/60 s per frame.
@@ -28,6 +29,7 @@ public:
     Network& operator=(const Network&) = delete;
     bool Host(int port);
     bool Join(const char* ipv4,int port);
+    bool OpenOnline(PacketTransport& transport);
     void Poll(double dt,int pilot,int vehicle);
     bool Start(Grid grid);
     const Grid& Setup() const;

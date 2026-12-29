@@ -161,7 +161,7 @@ try {
             throw "No se encontro PuchiKart.exe en $archive. Revisa $log"
         }
         $exe = Get-ChildItem -LiteralPath $archive -Filter 'PuchiKart.exe' -File -Recurse | Sort-Object { $_.FullName.Length } | Select-Object -First 1
-        foreach ($launcher in @('Crear_partida.cmd','Unirse.cmd','Local_2P.cmd','Tools\Session.ps1','LEEME.md')) {
+        foreach ($launcher in @('Crear_partida.cmd','Unirse.cmd','Local_2P.cmd','Tools\Session.ps1','LEEME.md','Crear_online.cmd','Unirse_online.cmd','Tools\Online.ps1','Informes\Online.md')) {
             Copy-Item -LiteralPath (Join-Path $root $launcher) -Destination $exe.DirectoryName
         }
         Write-Host "Listo. Comparte la carpeta completa de $archive"
