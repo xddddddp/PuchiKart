@@ -132,7 +132,7 @@ void APKDriver::BeginPlay() {
     else if(FParse::Value(FCommandLine::Get(),TEXT("PKJoin="),JoinPK)) OpenPK(JoinPK,PortPK);
     else if(FParse::Param(FCommandLine::Get(),TEXT("PKHost"))) OpenPK(FString(),PortPK);
     else if(FParse::Param(FCommandLine::Get(),TEXT("PKLocal"))){SplitPK=true;Cup=false;}
-    const bool TestRace=!OnlinePK&&!SplitPK&&FParse::Param(FCommandLine::Get(),TEXT("PKTest"));
+    const bool TestRace=!OnlinePK&&!InternetPendingPK&&!SplitPK&&FParse::Param(FCommandLine::Get(),TEXT("PKTest"));
     if (TestRace) {
         Bot=true;Pilot=Vehicle=Round=0;Map=3;Cup=false;
         FString DemoPK;
@@ -280,27 +280,34 @@ void APKDriver::OpenPK(const FString& HostAddress,int Port) {
 void APKDriver::StartPK() {
     if(InternetPendingPK){NotifyPK(TEXT("Esperá a que EOS termine de conectar."));return;}
     if(OnlinePK) {
-        if(!SessionPK.Server()){NotifyPK(TEXT("Esperando al anfitrión"));return;}
+        if(!SessionPK.CanStart()){
+            if(!SessionPK.SetReady(!SessionPK.LocalReady())){NotifyPK(TEXT("Conectando a la sala..."));return;}
+            Audio(TEXT("Accept"));
+            Row=6;
+            return;
+        }
         pk::Grid Setup;
         Setup.map=Map;Setup.seed=uint32(FDateTime::UtcNow().GetTicks());
         for(int i=0;i<8;++i) {
             Setup.pilots[i]=(Pilot+8*i)%pk::PilotCount;
             Setup.cars[i]=(Vehicle+5*i)%pk::VehicleCount;
         }
-        if(!SessionPK.Start(Setup)){NotifyPK(TEXT("Falta un rival en la sala"));return;}
+        if(!SessionPK.Start(Setup)){NotifyPK(UTF8_TO_TCHAR(SessionPK.Error()));return;}
     }
     Audio(TEXT("Accept"));
     BeginRace();
 }
-void APKDriver::Garage() {
-    RemoveSplitPK();DisconnectPK();
+void APKDriver::Garage(bool KeepRoom) {
+    RemoveSplitPK();
+    if(!KeepRoom)DisconnectPK();
+    else {LocalSlot=0;CancelPK=0;NoticeLeft=0;}
     LookBack=false;Bot=GodMode=false;
     RainPK->Stop();Motor->Stop();
     SettingsPK=0; CapturePK=false;
     IntroLeft=FinishAge=0;
-    Round=0; Row=0; Page=EPKPage::Garage; Dev=false;
+    Round=0; Row=KeepRoom?6:0; Page=EPKPage::Garage; Dev=false;
     Scene(false);
-    Journal(TEXT("GARAGE"));
+    Journal(KeepRoom?TEXT("BACK_TO_ROOM"):TEXT("GARAGE"));
 }
 void APKDriver::BeginRace(bool Restart) {
     if (Page==EPKPage::Garage) {
@@ -363,7 +370,7 @@ void APKDriver::BeginRace(bool Restart) {
     Page=EPKPage::Race;Dev=false;CameraCut=true;LookBack=false;
     NoticeLeft=ShiftWarn=BrakeTimer=WindTimer=ContactTimer=CameraJolt=0;Sector=-1;
     FinishAge=ItemHitTimer=0.f;
-    IntroLeft=6.f;IntroTicksPK=360;CancelPK=0;
+    IntroLeft=6.f;IntroTicksPK=360;CancelPK=0;ExitArmedPK=false;
     Scene(true);
     if(!Sky||Bodies.Num()!=pk::Drivers||!Cam||(Partner&&!Partner->Cam)||!Failure.IsEmpty()){
         if(Failure.IsEmpty())Failure=TEXT("No se pudo preparar la escena o la cámara. Revisa Saved/Logs.");
@@ -407,8 +414,17 @@ void APKDriver::Finish() {
     }
     RemoveSplitPK();
     Page=EPKPage::Results;Dev=false;Motor->Stop();Journal(TEXT("FINISH"),true);
+    if(OnlinePK) {
+        ResultsDelayPK=10.f;
+        SessionPK.EndRace();
+    }
 }
 void APKDriver::Advance() {
+    if(OnlinePK && Page==EPKPage::Results) {
+        ResultsDelayPK=0;
+        if(!SessionPK.Started())Garage(true);
+        return;
+    }
     if (Page==EPKPage::Results && Cup) {
         if(Round<3) {++Round;BeginRace();}
         else { Page=EPKPage::Cup; Journal(TEXT("CUP_END"),true); }
@@ -494,13 +510,21 @@ void APKDriver::Keys(float Dt) {
     }
     if(SettingsPK){SettingsKeysPK(Y,Dir,Yes,Back);return;}
     if(Page==EPKPage::Garage) {
-        if(Edge(EKeys::F2)||Edge(EKeys::Gamepad_Special_Left)){SettingsPK=1;OptionPK=0;return;}
+        if(Edge(EKeys::F2)||Edge(EKeys::Gamepad_Special_Left)){
+            if(SessionPK.LocalReady())SessionPK.SetReady(false);
+            SettingsPK=1;OptionPK=0;return;
+        }
         if(!Failure.IsEmpty()){if(Back)UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);return;}
-        if(Edge(EKeys::O)) {
-            if(OnlinePK||InternetPendingPK)DisconnectPK();else OpenInternetPK(FString());
+        if(Back&&(OnlinePK||InternetPendingPK)) {
+            if(SessionPK.LocalReady())SessionPK.SetReady(false);
+            else {DisconnectPK();NoticeLeft=0;}
             return;
         }
-        if(!SplitPK && Edge(EKeys::J)) {
+        if(InternetPendingPK)return;
+        if(!OnlinePK && (Edge(EKeys::O)||Edge(EKeys::Gamepad_FaceButton_Left))) {
+            OpenInternetPK(FString());return;
+        }
+        if(!OnlinePK && !SplitPK && Edge(EKeys::J)) {
             FString Code;FPlatformApplicationMisc::ClipboardPaste(Code);
             Code=Code.TrimStartAndEnd();
             if(Code.IsEmpty()){NotifyPK(TEXT("Copiá primero el código que te compartió el anfitrión."),6.f);return;}
@@ -510,11 +534,7 @@ void APKDriver::Keys(float Dt) {
             if(!RoomCodePK.IsEmpty()){FPlatformApplicationMisc::ClipboardCopy(*RoomCodePK);NotifyPK(TEXT("Código de sala copiado."));}
             return;
         }
-        if(InternetPendingPK && Back){DisconnectPK();return;}
-        if(Edge(EKeys::H)||Edge(EKeys::Gamepad_FaceButton_Left)) {
-            if(OnlinePK||InternetPendingPK)DisconnectPK();else if(Edge(EKeys::H))OpenPK(FString(),PortPK);else OpenInternetPK(FString());
-            return;
-        }
+        if(!OnlinePK&&Edge(EKeys::H)){OpenPK(FString(),PortPK);return;}
         if(!OnlinePK&&(Edge(EKeys::L)||Edge(EKeys::Gamepad_FaceButton_Top))) {
             SplitPK=!SplitPK;Cup=false;return;
         }
@@ -535,19 +555,25 @@ void APKDriver::Keys(float Dt) {
             case 4:Auto=!Auto;break;
             case 5:break;
             }
+            if(OnlinePK && (Row==0||Row==1||Row==4||(Row==3&&SessionPK.Server()))) {
+                if(SessionPK.LocalReady())SessionPK.SetReady(false);
+                return;
+            }
         }
-        if(Yes&&Row==5){SettingsPK=1;OptionPK=0;return;}
+        if(Yes&&Row==5){
+            if(SessionPK.LocalReady())SessionPK.SetReady(false);
+            SettingsPK=1;OptionPK=0;return;
+        }
         if(Yes&&Row==6){StartPK();return;}
         if(Yes){Audio(TEXT("Click"));Row=(Row+1)%7;}
         if(Edge(EKeys::SpaceBar)||Edge(EKeys::Gamepad_Special_Right)){StartPK();return;}
         if(Edge(EKeys::PageUp)||Edge(EKeys::Gamepad_RightShoulder))Tune(1);
         if(Edge(EKeys::PageDown)||Edge(EKeys::Gamepad_LeftShoulder))Tune(-1);
-        if(Back&&OnlinePK){DisconnectPK();return;}
         if(Back) UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
         return;
     }
     if(Page==EPKPage::Results||Page==EPKPage::Cup) {
-        if(Yes||Edge(EKeys::Gamepad_Special_Right))Advance();
+        if(Yes||Edge(EKeys::Gamepad_Special_Right)||(OnlinePK&&Back))Advance();
         else if(Back)Garage();
         return;
     }
@@ -568,7 +594,10 @@ void APKDriver::Keys(float Dt) {
 #endif
     if(Dev){ if(Back) Dev=false;else DevKeys(Y,Yes);return;}
     if(OnlinePK) {
-        CancelPK=(Held(EKeys::Escape)||Held(EKeys::Gamepad_Special_Right))?CancelPK+Dt:0.f;
+        // Holding Start across a slow scene load must not close the room.
+        const bool ExitHeldPK=Held(EKeys::Escape)||Held(EKeys::Gamepad_Special_Right);
+        if(!ExitHeldPK)ExitArmedPK=true;
+        CancelPK=ExitArmedPK&&ExitHeldPK?CancelPK+Dt:0.f;
         if(CancelPK>=1.5f){Garage();return;}
         if(CancelPK>.15f)NotifyPK(TEXT("Mantén para salir de la sala"),.25f);
         if(!SessionPK.Running())return;
@@ -776,15 +805,22 @@ void APKDriver::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
     if(!IsLocalController()||!Cam||PrimaryPK||!Stage)return;
     TickInternetPK(Dt);
-    // Drain the final synchronized frames even if another peer is still rendering the finish.
-    if(OnlinePK&&Page==EPKPage::Results&&SessionPK.Server())SessionPK.Poll(Dt,Pilot,Vehicle);
-    if(OnlinePK&&Page!=EPKPage::Results){
-        SessionPK.Poll(Dt,Pilot,Vehicle);
+    // Continue servicing both sides while the scoreboard is on screen.
+    if(OnlinePK){
+        SessionPK.Poll(Dt,Pilot,Vehicle,Map);
         if(!SessionPK.Active()){
             const FString ErrorPK=UTF8_TO_TCHAR(SessionPK.Error());
             Garage();NotifyPK(ErrorPK,5.f);return;
         }
-        if(Page==EPKPage::Garage&&SessionPK.Started()){BeginRace();return;}
+        if(Page==EPKPage::Results){
+            ResultsDelayPK=FMath::Max(0.f,ResultsDelayPK-Dt);
+            if(ResultsDelayPK<=0.f&&!SessionPK.Started()){Garage(true);return;}
+        }else if(Page==EPKPage::Race&&!SessionPK.Started()){
+            Garage(true);NotifyPK(TEXT("El anfitrión cerró la carrera. Seguís en la sala."),5.f);return;
+        }else if(Page==EPKPage::Garage){
+            if(SessionPK.Started()){BeginRace();return;}
+            if(!SessionPK.Server()&&SessionPK.Slot()>0)Map=SessionPK.Setup().map;
+        }
     }
     SmoothedFpsPK=FMath::Lerp(SmoothedFpsPK,1.f/FMath::Max(.001f,Dt),.065f);
     Clock+=Dt;NoticeLeft-=Dt;ShiftWarn-=Dt;BrakeTimer-=Dt;WindTimer-=Dt;

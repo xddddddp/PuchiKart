@@ -32,6 +32,7 @@ __pycache__/
 *.zip
 *.mp4
 !/Media/Turnpike-V6.mp4
+!/Media/Canon-lluvia-PK10.mp4
 Thumbs.db
 .DS_Store
 

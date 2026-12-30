@@ -287,12 +287,13 @@ Race::Point Race::Interpolate(double s) const {
 Pose Race::Sample(double distance, double lateral) const {
     if (length <= 0 || points_.empty() || !std::isfinite(distance) || !std::isfinite(lateral)) return {};
     const Point p = Interpolate(distance);
-    const double d = Bound(lateral, -p.width, p.width);
+    const double d = lateral;
     return {p.x - std::sin(p.yaw) * d, p.y + std::cos(p.yaw) * d, p.z, p.yaw, p.pitch, p.width};
 }
 bool Race::Start(const std::array<Build, Drivers>& builds, std::uint32_t seed) {
     ready_ = false;
     if (!PrepareTrack()) return false;
+    surfaces.Identify(points_[0].x,points_[0].y,points_[0].z);
     lapsToRun = std::clamp(lapsToRun, 1, Laps);
     time = remainder_ = pillTimer_ = 0;
     countdown = 3;
@@ -359,6 +360,7 @@ bool Race::Start(const std::array<Build, Drivers>& builds, std::uint32_t seed) {
             std::min(1.6, LaneLimit(c, Interpolate(c.distance).width) * 0.5);
         c.place = slot + 1;
         Driver& d = drivers_[i];
+        PlaceOnGround(i);
         d.sustainedPlace = c.place;
         d.drawSeed = Mix(seed ^ (0x41ab9271u + i));
         d.brainSeed = Mix(seed ^ (0x2b2ade61u + i));
@@ -643,14 +645,9 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
         c.speed = Bound(c.speed + force * StepSeconds, 0.0, 6.0);
         c.rpm = c.speed / 6.0;
         c.steer = Blend(c.steer, blocked ? 0 : input.steer, StepSeconds * 8.0);
-        c.yaw = Blend(c.yaw, c.steer * 0.49, StepSeconds * 9.0);
-        c.slip = Blend(c.slip, c.yaw, StepSeconds * 8.0);
         c.lean = Blend(c.lean, 0, StepSeconds * 9.0);
-        c.distance = std::max(-55.0, c.distance - c.speed * std::cos(c.slip) * StepSeconds);
-        if (c.distance <= -55.0) c.speed = c.rpm = 0;
-        c.lateral -= c.speed * std::sin(c.slip) * StepSeconds;
         d.stalling = Unit(d.stalling + StepSeconds * 0.70);
-        Contain(i);
+        Travel(i,true,0.);
         if (c.speed <= 0 && !wantsReverse) {
             c.reverse = false;
             Emit(Cue::Shift, i);
@@ -659,17 +656,14 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     }
     if (input.use && !blocked) Use(i, input.back);
     const Point road = Interpolate(c.distance);
-    const double grip = 0.8 + 0.04 * c.build.grip;
-    const double maxLateral = LaneLimit(c, road.width);
-    const double verge = Unit((std::abs(c.lateral) - maxLateral * 0.83) /
-        std::max(0.1, maxLateral * 0.17));
+    const double verge=Unit(1.-d.terrainGrip);
     double steeringRate = c.build.bike ? 10.0 : 7.7;
     steeringRate *= (1.0 - 0.041 * (c.build.weight - 5));
     c.steer = Blend(c.steer, c.stick, steeringRate * StepSeconds);
     const bool canDrift = !blocked && input.drift && c.speed > 10.0 && brake < 0.85;
     // One hop per button press. The side is selected by the thumbstick, but
     // the slide only begins on landing. A tap still completes the arc.
-    if (canDrift && !d.driftLatch && !c.drifting && d.hopTime <= 0 &&
+    if (canDrift && c.grounded && !d.driftLatch && !c.drifting && d.hopTime <= 0 &&
         std::abs(c.stick) >= .20 && d.driftDelay <= 0) {
         d.driftSide = c.stick < 0 ? -1 : 1;
         d.driftLatch = true;
@@ -707,14 +701,14 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     if (c.driftBlend < .001) c.driftBlend = 0;
     if (c.drifting) {
         const double load = d.neutralTime > 0 ? 0 : Unit(.46 + std::abs(c.steer) * .79 + std::abs(road.curvature) * 7.0);
-        const double chargeRate = load * Unit(c.speed / 19.0) * (1.0 - verge) *
+        const double chargeRate = load * Unit(c.speed / 19.0) * (1.0 - verge) * c.gripBlend *
             (1.13 + 0.045 * c.build.miniTurbo);
         c.driftCharge = std::min(3.0, c.driftCharge + chargeRate * StepSeconds);
     }
 
     const int current = c.gear;
     const double cap = Limit(c, current);
-    const double ideal = targetSpeed * (c.drifting ? 1.09 : 1.0);
+    const double ideal = human && gas>.55 && brake<.1 ? Limit(c,4) : targetSpeed * (c.drifting ? 1.09 : 1.0);
     // Dead band between third and fourth: hold a gear through short bends.
     // Require a sustained slowdown, not just a tight bend in the look-ahead.
     if (c.speed>=.83*cap && !blocked) d.recovering=false;
@@ -772,7 +766,7 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
         * (1.0 - 0.018 * (c.build.weight - 5.0)) * (c.build.bike ? 1.035 : 1.0);
     const double engine = acceleration * (1.0 - 0.26 * c.rpm * c.rpm)
         * (d.shiftDelay > 0.135 ? 0.32 : 1.0) * (labour ? 0.62 : 1.0);
-    const double loss = (1 - gas) * (1.9 + c.speed * 0.046) + brake * 24.0 + verge * 6.0 / grip;
+    const double loss = (1 - gas) * (1.9 + c.speed * 0.046) + brake * 24.0 + d.terrainDrag * Unit(c.speed/41.67);
     const bool pushing=c.mini<=0 && c.boost>0 && c.engineBrake<=0;
     // Drag grows with v^2. In a full wake a 13% drag reduction raises
     // terminal speed by 1/sqrt(.87), without extending the first three gears.
@@ -780,40 +774,13 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     const double boostCap = pushing ? std::max(freeCap, Limit(c, 4) * (1.0 + d.boostPower)) : freeCap;
     const double thrust = c.penalty > 0 ? 0.18 * gas * engine - 5.0 :
         gas * (engine*d.pace + .00055*c.speed*c.speed*c.draft) + (pushing ? 17.0 + d.boostPower * 36 : 0);
-    const double downhill = -3.8 * std::sin(road.pitch);
+    const double downhill = -3.8 * std::sin(c.bodyPitch)*c.gripBlend;
     if (c.stall > 0) c.speed=0;
+    else if (!c.grounded) c.speed=std::max(0.,c.speed*(1.-.018*StepSeconds));
     else if (c.speed > boostCap) c.speed = std::max(boostCap, c.speed - ((c.engineBrake>0?21.5:10.0) + loss) * StepSeconds);
     else c.speed = Bound(c.speed + (thrust + downhill - loss) * StepSeconds, 0.0, boostCap);
 
-    // Karts on this spline follow the general bearing of the road. Cornering
-    // load produces an outward slip, and steering counters it. A drift rotates
-    // the body before the velocity aligns, retaining a wider sliding arc.
-    const double bendLoad = road.curvature * c.speed * c.speed / (34.0 * grip);
-    const double angleRange = (c.build.bike ? 0.48 : 0.43) / (1.0 + c.speed * 0.014);
-    const double slide = c.driftBlend * d.driftSide;
-    const double turn = c.steer * d.driftSide;
-    const double angle = c.steer * angleRange * Unit(c.speed / 4.0);
-    const double outward = Bound(bendLoad * (.15 - .028*c.driftBlend), -.40, .40);
-    // Bala reacts quickly at the nose while its momentum takes longer
-    // to follow. Counter-steering still cancels the slide at low speed.
-    const double glide=c.build.glider?Unit(c.speed/24.):0.;
-    const double heading = angle*(1.+.38*glide) + slide * (.305 + .068*turn+.082*glide);
-    const double velocity = angle - outward + slide*(.009 + .032*turn);
-    // Compression and rebound alter the glider's lateral response, without
-    // feeding cosmetic pitch, the hop or an impact animation back into yaw.
-    const double support=c.build.glider?Bound(1.+.32*d.springVelocity,.86,1.08):1.;
-    const double traction = grip * support * (11.5 - 6.7*c.driftBlend) * (1.0 - 0.21 * verge)
-        * (1.-.42*glide) * (1.-.02*(c.build.weight-5.));
-    c.yaw = Blend(c.yaw, heading, StepSeconds * 9.0);
-    c.slip = Blend(c.slip, velocity, StepSeconds * traction);
-    c.lean = Blend(c.lean, c.yaw * (c.build.bike ? 1.03 : -0.16), StepSeconds * 7.6);
-    const double overload = std::max(0.0, std::abs(bendLoad) - (c.drifting ? 1.5 : 1.13));
-    c.speed *= 1.0 - StepSeconds * std::min(1.2, 0.32 * overload);
-    const double radiusAdjust = Bound(1.0 - c.lateral * road.curvature, 0.88, 1.12);
-    c.distance += c.speed * std::cos(c.slip) / radiusAdjust * StepSeconds;
-    c.lateral += (c.speed * std::sin(c.slip) + d.bumper) * StepSeconds;
-    d.bumper *= 1.0 - StepSeconds * 5.9;
-    Contain(i);
+    Travel(i,human,gas);
 
     // Better places count straight away. A worse position must be sustained.
     d.sustainedPlace = std::min<double>(c.place,
@@ -822,24 +789,233 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
         (gas < 0.28 || brake > 0.7);
     d.stalling = Unit(d.stalling + StepSeconds * (hangingBack ? 0.70 : -0.075));
 }
+Pose Race::CarPose(int i) const {
+    if (!ValidDriver(i) || length<=0.) return {};
+    const Car& c=cars[i];
+    Pose p=Sample(c.distance,c.lateral);
+    const double error=drivers_[i].residual;
+    p.x+=error*std::cos(p.yaw);
+    p.y+=error*std::sin(p.yaw);
+    p.z=c.bodyZ;
+    p.pitch=c.bodyPitch;
+    p.yaw=Angle(p.yaw+c.yaw);
+    return p;
+}
+void Race::PlaceOnGround(int i) {
+    Car& c=cars[i];
+    Driver& d=drivers_[i];
+    const Pose p=Sample(c.distance,c.lateral);
+    const auto h=surfaces.Query(p.x,p.y,p.z,Wrap(c.distance),c.lateral,p.z,p.halfWidth);
+    c.heading=p.yaw;
+    c.grounded=h.solid;
+    c.bodyZ=c.groundZ=h.solid?h.z:p.z;
+    c.bodyPitch=p.pitch;
+    c.verticalSpeed=h.solid?c.speed*std::sin(p.pitch):0.;
+    c.gripBlend=h.solid?1.:0.;
+    c.compression=c.airTime=0.;
+    c.surfaceKind=h.kind;
+    c.wetness=wetOverride<0?surfaces.WaterFilm(Wrap(c.distance)/length):Unit(wetOverride);
+    d.terrainGrip=h.grip;
+    d.terrainDrag=h.drag;
+    d.residual=d.turnRate=d.bodySlip=d.timeOutside=d.stuck=d.rampTime=d.rebound=d.runUp=0.;
+    d.missed=false;
+    d.station=c.distance; d.lane=c.lateral;
+    d.safeDistance=c.distance;
+}
+void Race::Travel(int i, bool player, double gas) {
+    Car& c=cars[i];
+    Driver& d=drivers_[i];
+    const Point road=Interpolate(c.distance);
+    const double dt=StepSeconds;
+    const double glide=c.build.glider?Unit(c.speed/24.):0.;
+    // Filter the water film in simulation time so peers agree even on low
+    // graphics settings. Tyres carry moisture into tunnels and across jumps.
+    if (c.grounded) {
+        const double film=wetOverride<0?surfaces.WaterFilm(road.s/length):Unit(wetOverride);
+        c.wetness=Blend(c.wetness,film,dt*(film>c.wetness?3.4:1.8));
+    }
+    const double speedLoad=Unit((c.speed-9.)/33.);
+    const double slick=c.wetness*speedLoad*speedLoad*(3.-2.*speedLoad)
+        *c.gripBlend*(1.-.32*c.driftBlend)*(1.-.28*glide);
+    const double grip=(.85+.03*c.build.grip)*d.terrainGrip;
+    const double direction=c.reverse?-1.:1.;
+    const double signedSpeed=direction*c.speed;
+    const double steer=c.steer*Unit(c.speed/3.);
+    const double slide=c.driftBlend*d.driftSide;
+    // Front wheel authority at low speed, lateral load budget at high speed.
+    // The accelerator has its own limit. No scripted braking at an apex.
+    const double authority=std::min(1.82,c.speed*.155);
+    const double lock=std::min(authority,(66.+c.build.grip*3.)/std::max(7.,c.speed));
+    const double response=(c.build.bike?1.09:1.)*(1.-.021*(c.build.weight-5.));
+    double request=direction*lock*response*grip*(steer*(.60+.40*std::abs(steer)+.08*c.driftBlend)+slide*.065);
+    if (!player) {
+        // AI drives by heading error and curvature feed-forward. A human with
+        // neutral stick keeps the world bearing even as the road curves away.
+        const Point look=Interpolate(c.distance+std::max(1.,c.speed*.085));
+        const double bearing=road.yaw+Bound(c.stick*.31-road.curvature*c.speed*c.speed*.003,-.34,.34);
+        request=Bound(look.curvature*c.speed+Angle(bearing-c.heading)*9.,-2.85,2.85);
+    }
+    const double rate=(player?13.:24.)*(1.-.33*c.driftBlend)*(1.-.51*glide);
+    // A slightly wider arc and a longer decay when the stick is released.
+    // Countersteering recovers grip sooner. No downforce or top-speed changes.
+    const bool correcting=request*d.turnRate<0.;
+    const double responseLoss=correcting?.062:.15;
+    d.turnRate=Blend(d.turnRate,request*(1.-.012*slick),
+                     Unit(dt*rate*(1.-responseLoss*slick)));
+    const double delta=d.turnRate*dt*c.gripBlend;
+    const double mid=c.heading+.5*delta;
+    const double x=road.x-std::sin(road.yaw)*c.lateral+std::cos(road.yaw)*d.residual
+        +dt*(signedSpeed*std::cos(mid)-std::sin(road.yaw)*d.bumper);
+    const double y=road.y+std::cos(road.yaw)*c.lateral+std::sin(road.yaw)*d.residual
+        +dt*(signedSpeed*std::sin(mid)+std::cos(road.yaw)*d.bumper);
+    c.heading=Angle(c.heading+delta);
+    d.bumper*=1.-dt*(c.grounded?5.9*(1.-.08*slick):1.25);
+    // Local inverse road coordinates. Keep the longitudinal residual so the
+    // projection cannot pull the vehicle along a bend or onto another deck.
+    const double start=c.distance, step=dt*(c.speed+std::abs(d.bumper));
+    Point p=road;
+    for(int pass=0;pass<3;++pass) {
+        const double along=(x-p.x)*std::cos(p.yaw)+(y-p.y)*std::sin(p.yaw);
+        if (std::abs(along)<.00001) break;
+        const double scale=Bound(std::cos(p.pitch)-p.curvature*c.lateral,.42,1.8);
+        c.distance=Bound(c.distance+along/scale,start-step*2.5,start+step*2.5);
+        p=Interpolate(c.distance);
+    }
+    if (c.distance< -55.) {
+        c.distance=-55.; c.speed=c.rpm=0.; p=Interpolate(c.distance); d.residual=0.;
+    } else d.residual=(x-p.x)*std::cos(p.yaw)+(y-p.y)*std::sin(p.yaw);
+    c.lateral=(y-p.y)*std::cos(p.yaw)-(x-p.x)*std::sin(p.yaw);
+    c.slip=Angle(c.heading-p.yaw);
+    const double nose=steer*(.11+.22*glide)+slide*(.34+.12*steer*d.driftSide+.09*glide+.22*std::min(0.,steer*d.driftSide));
+    const double tyreSlip=Bound(.047*slick*d.turnRate,-.063,.063);
+    d.bodySlip=Blend(d.bodySlip,nose+tyreSlip,dt*12.);
+    c.yaw=Angle(c.slip+d.bodySlip);
+    c.lean=Blend(c.lean,(steer*.29+slide*.25)*(c.build.bike?1.03:-.16),dt*7.6);
+    Contain(i);
+    Support(i,gas);
+}
 void Race::Contain(int i) {
-    Car& c = cars[i];
-    const double edge = LaneLimit(c, Interpolate(c.distance).width);
-    if (std::abs(c.lateral) <= edge) return;
-    const double side = c.lateral > 0 ? 1 : -1;
-    c.lateral = side * edge;
-    const double approach=side*(c.speed*std::sin(c.slip)+drivers_[i].bumper);
-    if (approach>3. && drivers_[i].railDelay<=0 && !c.finished) {
-        drivers_[i].railDelay=.55;
+    Car& c=cars[i];
+    Driver& d=drivers_[i];
+    const Pose p=Sample(c.distance,c.lateral);
+    const double side=c.lateral>=0?1.:-1.;
+    const double width=surfaces.Obstacle(Wrap(c.distance),int(side),p.halfWidth,c.lateral,c.bodyZ-p.z);
+    if (width<=0.) return;
+    const double edge=LaneLimit(c,width);
+    if (std::abs(c.lateral)<=edge) return;
+    c.lateral=side*edge;
+    const double normal=side*std::sin(c.slip)*(c.reverse?-1.:1.);
+    const double approach=c.speed*normal+side*d.bumper;
+    if (approach>3. && d.railDelay<=0 && !c.finished) {
+        d.railDelay=.55;
         c.contactSide=side;
         c.impact=.40;
-        c.speed*=1.-Bound(.006*approach,.02,.105);
         Emit(Cue::Contact,i);
     }
-    if (c.slip * side > 0) c.slip *= -0.16;
-    if (drivers_[i].bumper * side > 0) drivers_[i].bumper = 0;
-    c.speed *= 1.0 - StepSeconds * 0.33;
+    if (normal>0.) {
+        // Remove only the velocity into the guard, without a pinball bounce.
+        const double tangent=std::cos(c.slip);
+        c.speed*=std::abs(tangent);
+        c.slip=tangent>=0.?0.:.5*FullTurn;
+        c.heading=Angle(p.yaw+c.slip);
+        c.yaw=Angle(c.slip+d.bodySlip);
+    }
+    if (d.bumper*side>0.) d.bumper=0.;
 }
+void Race::Support(int i,double gas) {
+    Car& c=cars[i]; Driver& d=drivers_[i];
+    const double dt=StepSeconds;
+    const Pose p=Sample(c.distance,c.lateral);
+    const Pose body=CarPose(i);
+    const auto h=surfaces.Query(body.x,body.y,c.bodyZ,Wrap(c.distance),c.lateral,p.z,p.halfWidth);
+    const double prior=c.groundZ;
+    const double along=std::cos(c.slip);
+    // Sample both axles in world space. Exclude the far bank of a gap
+    // and other decks even if a front tyre is already over one.
+    double fore[2]={0.,0.}, sideHeight[2]={0.,0.};
+    const double halfBase=.37*c.build.length*MiniScale(c), halfAxle=.38*c.build.width*MiniScale(c);
+    const double fx=std::cos(body.yaw), fy=std::sin(body.yaw);
+    const double inLane=std::cos(c.yaw), across=std::sin(c.yaw);
+    if (h.solid && !c.build.glider) {
+        for(int a=0;a<2;++a) for(int b=0;b<2;++b) {
+            const double forward=a?halfBase:-halfBase, right=b?halfAxle:-halfAxle;
+            const double ds=forward*inLane-right*across;
+            const double lateral=c.lateral+forward*across+right*inLane;
+            const Point axle=Interpolate(c.distance+ds);
+            const auto wheel=surfaces.Query(body.x+forward*fx-right*fy,body.y+forward*fy+right*fx,
+                c.bodyZ,axle.s,lateral,axle.z,axle.width);
+            const double difference=wheel.z-h.z;
+            const double dz=wheel.solid && std::abs(difference)<.45 ? difference : 0.;
+            fore[a]+=.5*dz; sideHeight[b]+=.5*dz;
+        }
+        const double bank=std::atan2(sideHeight[0]-sideHeight[1],2.*halfAxle);
+        c.springRoll=Blend(c.springRoll,c.grounded?Bound(bank,-.21,.21):0.,dt*15.);
+    }
+    const double axlePitch=std::atan2(fore[1]-fore[0],2.*halfBase);
+    const double slope=h.custom?h.gx*std::cos(c.heading)+h.gy*std::sin(c.heading):std::tan(p.pitch)*along;
+    const double floorSpeed=Bound(slope*c.speed*(c.reverse?-1.:1.),-18.,13.);
+    const bool wasDown=c.grounded;
+    const double gravity=34.;
+    if (h.solid) c.groundZ=h.z;
+    // Jump pads are one-way lips, not an upward force on the entire ramp.
+    // Partition the existing speed once, preserving the horizontal component.
+    if (wasDown && d.rampTime>0. && (!h.solid || h.z<prior-.35) && c.speed>8. && !c.reverse) {
+        const double lift=Bound(c.speed*.061,0.,3.1);
+        c.verticalSpeed=lift;
+        c.speed=std::sqrt(std::max(0.,c.speed*c.speed-lift*lift));
+    }
+    d.runUp=(h.ramp || (h.custom && h.kind==3))?2.:std::max(0.,d.runUp-dt);
+    d.rampTime=h.ramp && wasDown?.065:std::max(0.,d.rampTime-dt);
+    // Continuous free flight. A platform approached below its lip cannot
+    // teleport the kart upward. Dampen the contact over four substeps.
+    if (!wasDown && h.solid && c.bodyZ<h.z-.42 && c.verticalSpeed<=0.) d.missed=true;
+    const bool support=h.solid && !d.missed && (!wasDown || h.z>=prior-.32);
+    const double stiffness=1850./(1.+.035*(c.build.weight-5.));
+    const double damping=1.72*std::sqrt(stiffness);
+    const double step=.25*dt;
+    c.grounded=false;
+    for (int k=1;k<=4;++k) {
+        const double z=wasDown?Blend(prior,c.groundZ,.25*k):c.groundZ;
+        const double compression=z-c.bodyZ;
+        double normal=0.;
+        if (support && compression>=-.026 && c.verticalSpeed-floorSpeed<1.15) {
+            normal=std::max(0.,gravity+stiffness*compression+damping*(floorSpeed-c.verticalSpeed));
+            c.grounded=c.grounded || normal>.1;
+            if (!wasDown && normal>0.) d.rebound=std::max(d.rebound,Unit((floorSpeed-c.verticalSpeed)/11.));
+        }
+        c.verticalSpeed+=(normal-gravity)*step;
+        c.bodyZ+=c.verticalSpeed*step;
+        if (support && c.bodyZ<z-.12) {
+            c.bodyZ=z-.12;
+            c.verticalSpeed=std::max(c.verticalSpeed,floorSpeed-1.2);
+            c.grounded=true;
+        }
+    }
+    c.surfaceKind=c.grounded?h.kind:0;
+    d.terrainDrag=c.grounded?h.drag:0.;
+    d.terrainGrip=c.grounded?h.grip:1.;
+    c.airTime=c.grounded?0.:c.airTime+dt;
+    c.gripBlend=c.grounded?std::min(1.,c.gripBlend+dt*6.5):0.;
+    c.compression=d.rebound;
+    d.rebound=std::max(0.,d.rebound-4.6*dt);
+    const double targetPitch=c.grounded?Blend(std::atan(slope),axlePitch,c.build.glider?0.:.55):std::atan2(c.verticalSpeed,std::max(12.,c.speed))*.62;
+    c.bodyPitch=Blend(c.bodyPitch,Bound(targetPitch,-.48,.48),dt*(c.grounded?17.:6.3));
+    // Keep the run-up available even if a pilot stalls just before a gap.
+    if (c.grounded && !h.ramp && !h.custom && std::abs(c.lateral)<p.halfWidth*.77 &&
+        std::abs(c.slip)<.8 && c.speed>4. && !c.reverse) d.safeDistance=c.distance;
+    const bool outside=d.missed || c.bodyZ<p.z-13. || (!h.solid && c.bodyZ<c.groundZ-5.) || c.airTime>1.45 ||
+        std::abs(d.residual)>42. || std::abs(c.lateral)>p.halfWidth+43.;
+    d.timeOutside=outside?d.timeOutside+dt:0.;
+    d.stuck=(gas>.48 && !c.reverse && !c.stall && !c.stun && c.speed<.72 && !c.boost)?
+        d.stuck+dt:0.;
+    if (d.timeOutside>.30 || d.stuck>1.26 || c.airTime>1.85 || std::abs(c.lateral)>p.halfWidth+44.) {
+        // Forced recovery must also work when hit on the way down.
+        c.stun=0.;
+        ResetCar(i);
+    }
+}
+
+
 void Race::Contacts() {
     // Project both oriented footprints into the same road frame. Nearby s
     // values on the inside of a hairpin need more clearance than on a straight.
@@ -853,11 +1029,14 @@ void Race::Contacts() {
             if (a.finished || b.finished) continue;
             const double ds=Gap(a.distance,b.distance);
             bool& touching = drivers_[i].touching[j];
-            if (std::abs(ds)>8.0 || std::abs(a.lateral-b.lateral)>5.0) {
+            if (std::abs(ds)>8.0 || std::abs(a.lateral-b.lateral)>5.0 ||
+                std::abs((a.bodyZ+a.hop)-(b.bodyZ+b.hop))>1.05) {
                 touching=false;
                 continue;
             }
-            const Pose pa=Sample(a.distance,a.lateral), pb=Sample(b.distance,b.lateral);
+            Pose pa=Sample(a.distance,a.lateral), pb=Sample(b.distance,b.lateral);
+            pa.x+=drivers_[i].residual*std::cos(pa.yaw); pa.y+=drivers_[i].residual*std::sin(pa.yaw);
+            pb.x+=drivers_[j].residual*std::cos(pb.yaw); pb.y+=drivers_[j].residual*std::sin(pb.yaw);
             const double yaw=pa.yaw + 0.5*Angle(pb.yaw-pa.yaw);
             const double cs=std::cos(yaw), sn=std::sin(yaw);
             const double dx=(pa.x-pb.x)*cs+(pa.y-pb.y)*sn;
@@ -878,8 +1057,11 @@ void Race::Contacts() {
             }
             const double side=dy>=0?1.0:-1.0;
             const double along=ds>=0?1.0:-1.0;
-            const double roomA=std::max(0.0,LaneLimit(a,pa.halfWidth)-side*a.lateral);
-            const double roomB=std::max(0.0,LaneLimit(b,pb.halfWidth)+side*b.lateral);
+            const auto room=[this](const Car& car,const Pose& pose,double sign) {
+                const double width=surfaces.Obstacle(Wrap(car.distance),int(sign),pose.halfWidth,car.lateral,car.bodyZ-pose.z);
+                return width<=0.?100.:std::max(0.,LaneLimit(car,width)-sign*car.lateral);
+            };
+            const double roomA=room(a,pa,side), roomB=room(b,pb,-side);
             const bool powerA=a.mini<=0 && a.boostItem!=Item::None, powerB=b.mini<=0 && b.boostItem!=Item::None;
             const double massA=sa*(2.0+a.build.weight)*(powerA?3.1:1.0);
             const double massB=sb*(2.0+b.build.weight)*(powerB?3.1:1.0);
@@ -1090,7 +1272,7 @@ void Race::Airflow() {
             for (const Car& ahead:cars) {
                 if (&ahead==&c || ahead.finished || ahead.reverse || ahead.speed<17.) continue;
                 const double gap=Gap(ahead.distance,c.distance);
-                if (gap<1.5 || gap>26.) continue;
+                if (gap<1.5 || gap>26. || std::abs(c.bodyZ-ahead.bodyZ)>3.5 || std::abs(Angle(c.heading-ahead.heading))>1.) continue;
                 const double overlap=Unit(1.-std::abs(c.lateral-ahead.lateral)/(1.25+.027*gap));
                 wake=std::max(wake,overlap*Unit((26.-gap)/15.)*MiniScale(ahead));
             }
@@ -1149,7 +1331,7 @@ void Race::TrafficContacts() {
         const double halfX=.5*MiniScale(c)*(c.build.length*std::abs(std::cos(c.yaw))+
             c.build.width*std::abs(std::sin(c.yaw)));
         for (Traffic& t:traffic) {
-            if (t.cooldown>0 || std::abs(c.lateral-t.lateral)>halfY+.5*t.width) continue;
+            if (t.cooldown>0 || std::abs(c.lateral-t.lateral)>halfY+.5*t.width || c.bodyZ-c.groundZ>(t.model?1.7:.6)) continue;
             const double gap=Gap(t.distance,c.distance);
             const double reach=halfX+.5*t.length;
             if (std::abs(gap)>reach) continue;
@@ -1189,6 +1371,7 @@ void Race::Tick() {
         Decay(c.engineBrake); Decay(c.startBoost); Decay(c.stun); Decay(drivers_[i].railDelay);
         if (c.roulette<=0) c.rouletteSlot=-1;
         Driver& driver = drivers_[i];
+        if (c.finished || driver.station!=c.distance || driver.lane!=c.lateral) PlaceOnGround(i);
         driver.previousDistance=c.distance;
         Decay(driver.spinTime);
         if (driver.spinTime > 0) {
@@ -1197,7 +1380,7 @@ void Race::Tick() {
         } else c.hitSpin = 0;
         if (c.impact <= 0) c.contactSide = 0;
         for (double& t : drivers_[i].contactDelay) Decay(t);
-        if (c.finished) Coast(i);
+        if (c.finished) { Coast(i); PlaceOnGround(i); }
     }
     for (Pickup& p : pickups) {
         if (p.cooldown > 0) Decay(p.cooldown);
@@ -1234,6 +1417,10 @@ void Race::Tick() {
     for (int i = 0; i < Drivers; ++i) if (!cars[i].finished) Collect(i);
     for (int i=0;i<Drivers;++i) if (cars[i].build.glider) Suspension(i);
     PostFinish();
+    for (int i=0;i<Drivers;++i) {
+        drivers_[i].station=cars[i].distance;
+        drivers_[i].lane=cars[i].lateral;
+    }
 }
 
 DrawContext Race::DrawState(int i) const {
@@ -1291,6 +1478,25 @@ void Race::Give(int i, Item item) {
 void Race::ResetCar(int i) {
     if (!ready_ || !ValidDriver(i) || cars[i].finished || cars[i].stun>0) return;
     Car& c = cars[i];
+    Driver& state=drivers_[i];
+    if (surfaces.Active() && (!c.grounded || state.timeOutside>0. || state.rampTime>0. || state.stuck>0.)) {
+        // Rewind to a verified solid stretch, leaving space to accelerate.
+        const double origin=std::min(c.distance,state.safeDistance);
+        for(int back=state.runUp>0.?55:7;back<240;back+=5) {
+            const double s=std::max(-20.,origin-back);
+            const Pose p=Sample(s);
+            const auto h=surfaces.Query(p.x,p.y,p.z,Wrap(s),0.,p.z,p.halfWidth);
+            if (h.solid && !h.ramp && !h.custom) {
+                c.distance=s;
+                bool clear=true;
+                for (const auto& other:cars)
+                    if (&other!=&c && !other.finished && std::abs(Gap(other.distance,s))<3. &&
+                        std::abs(other.lateral)<2.) clear=false;
+                if (clear) break;
+            }
+        }
+    }
+    ++c.recoveries;
     c.lateral = c.steer = c.yaw = c.slip = c.lean = c.stun = 0;
     c.speed = c.rpm = c.boost = c.driftCharge = 0;
     c.boostItem = Item::None;
@@ -1307,11 +1513,12 @@ void Race::ResetCar(int i) {
     d.recovering=false;
     c.draft=d.springVelocity=c.springPitch=c.springRoll=0.;
     c.springZ=c.build.glider?.17:0.;
+    PlaceOnGround(i);
 }
 void Race::Collect(int i) {
     Car& c = cars[i];
     Driver& d = drivers_[i];
-    if (c.distance < 0 || c.stun > 0 || c.reverse || c.distance < d.reclaimAfter) return;
+    if ((!c.grounded && c.bodyZ>c.groundZ+1.) || c.distance < 0 || c.stun > 0 || c.reverse || c.distance < d.reclaimAfter) return;
     for (Pickup& p : pickups) {
         if (p.cooldown > 0) continue;
         const double dx = std::abs(Gap(p.distance, c.distance));
@@ -1613,6 +1820,7 @@ void Race::UpdateShots() {
                     !(Selected(humanMask_,j) && god)) {
                     std::swap(source.distance, target.distance);
                     std::swap(source.lateral, target.lateral);
+                    PlaceOnGround(owner); PlaceOnGround(j);
                     source.invincible = target.invincible = 1.2;
                     source.swap = target.swap = .70;
                     source.partner = j;

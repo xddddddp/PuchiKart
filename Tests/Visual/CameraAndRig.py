@@ -7,7 +7,6 @@ or cover post-processing, screen-space overlays or moving scenery.
 import ast
 import math
 import re
-from bisect import bisect_right
 import struct
 import sys
 from pathlib import Path
@@ -244,14 +243,13 @@ def check_bake():
     script=PROJ/'Tools/import_ue.py'
     tree=ast.parse(script.read_text('utf8'))
     fn=next(f for f in tree.body if isinstance(f,ast.FunctionDef) and f.name=='static_bounce')
-    scope={'struct':struct, 'math':math, 'bisect_right':bisect_right}
+    scope={'struct':struct, 'math':math}
     exec(compile(ast.Module(body=[fn],type_ignores=[]),str(script),'exec'),scope)
     total=0
+    sockets=(PROJ/'Tools/Tracks/LampBake.csv').read_text('utf8')
     for name in MAPS:
         model=(OUTPUT/(name+'.pkm')).read_bytes()
-        route=(OUTPUT.parent/'Tracks'/(name+'.csv')).read_text('utf8')
-        roofs=(OUTPUT.parent/'Tracks'/(name+'_ceiling.csv')).read_text('utf8')
-        table=scope['static_bounce'](name,model,route,roofs)
+        table=scope['static_bounce'](name,model,sockets)
         magic,size,count=struct.unpack_from('<4sII',table)
         assert magic==b'PKL1' and size==len(model) and len(table)==12+4*count
         assert count==sum(len(v) for v,*_ in decode(name))
@@ -270,7 +268,13 @@ def check_vehicle_lights_and_traffic():
     coords=re.findall(r'\{([0-9.\-,]+)\}', bulbs)
     lens=np.array([[float(v) for v in row.split(',')] for row in coords])*.01
     assert lens.shape==(len(VEHICLES),3)
+    # StreetLights.cpp measures clearance from the usable shoulder to the mast.
+    # Test all headings by enclosing the actual vehicle geometry in a circle.
+    race_scale=float(re.search(r'constexpr double RaceScale=([.\d]+);',cpp).group(1))
     for suffix in ('','_Low'):
+        for vehicle in VEHICLES:
+            chassis=np.vstack([v[:,:2] for v,*_ in decode(vehicle+suffix)])
+            assert np.linalg.norm(chassis,axis=1).max()*race_scale<1.16, vehicle
         vertices=np.vstack([v[:,:3] for v,*_ in decode('MotoNew'+suffix)])
         assert np.linalg.norm(vertices-lens[6],axis=1).min()<.034
         face=np.vstack([v[:,:3] for v,*_ in decode('Bala'+suffix)])

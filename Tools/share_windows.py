@@ -22,7 +22,7 @@ if not list(source.rglob('SDL3.dll')):
 if not list(source.rglob('*.ucas')) or not list(source.rglob('*.utoc')):
     raise SystemExit('The cooked game containers are missing')
 
-readme = '''PUCHI KART - PRUEBA ONLINE PRIVADA - WINDOWS 64 BITS
+readme = '''PUCHI KART - PK10 - PRUEBA ONLINE PRIVADA - WINDOWS 64 BITS
 
 1. Extrae todo el ZIP en una carpeta local. Conserva todas sus subcarpetas.
 2. Abre PuchiKart.exe. Esta entrega no necesita Unreal ni Visual Studio.
@@ -37,12 +37,21 @@ va a probar contigo. C permite copiarlo otra vez.
 ENTRAR A LA PARTIDA
 El invitado abre esta misma version del juego, copia el codigo completo y pulsa
 J en el taller. Tambien puede copiar el codigo y ejecutar Unirse_online.cmd.
-El anfitrion espera a que el contador muestre 2/8 o mas y pulsa Espacio.
-
 Tambien puedes abrir Crear_online.cmd para crear una sala al iniciar el juego.
-Las partidas admiten hasta ocho jugadores. Los puestos vacios los ocupa la IA.
-No se puede entrar despues del comienzo. Si el anfitrion sale, la conexion termina.
-Al volver al taller se cierra esa sala. Crea una nueva para la siguiente carrera.
+Usa un codigo PK10. Los codigos de versiones anteriores son incompatibles.
+
+SALA DE ESPERA
+Entre dos y ocho pilotos pueden correr juntos. Cada uno elige piloto, vehiculo
+y cambio. Todos, incluido el anfitrion, pulsan Espacio o Start para marcar LISTO.
+Esc o B cancela la confirmacion. Cambiar el circuito borra todas las confirmaciones.
+Una vez listos todos, el anfitrion pulsa Espacio o Start para INICIAR CARRERA.
+Los puestos vacios los ocupa la IA. Los nuevos invitados entran entre carreras.
+
+REVANCHA
+Desde resultados pulsa Intro o A, o espera diez segundos. Tras sincronizar,
+todos vuelven a la misma sala con el mismo codigo y vuelven a marcar LISTO.
+En la sala, Esc o B sin estar listo permite salir. En carrera, manten Esc o
+Start durante 1,5 s. Si se va el anfitrion, se cierra la sala.
 
 CONTROLES BASICOS
 Flechas para elegir, Intro para confirmar, Espacio para empezar, Esc para salir.
@@ -55,9 +64,9 @@ Cada uno necesita conexion a Internet. EOS permite conectar mediante relay
 cuando no puede establecer una conexion directa. No se requiere cuenta de Epic
 para este modo de identidad de dispositivo.
 
-Se han probado autenticacion y creacion de sala contra EOS, la compilacion y
-las pruebas del protocolo con dos y ocho participantes simulados. El objetivo
-de esta entrega es comprobar una carrera real entre dos computadoras.
+El protocolo se ha probado localmente con dos y ocho participantes.
+Para probar EOS, corre dos carreras en pistas distintas usando el mismo
+codigo y confirma que ambos equipos vuelvan a la misma sala.
 
 Si falla, anota el mensaje y si ocurrio al crear, unirse o empezar la carrera.
 Las instrucciones tecnicas adicionales estan en Online.md.

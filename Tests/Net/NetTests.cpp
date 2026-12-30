@@ -47,7 +47,11 @@ void Timeouts() {
         guest.Poll(0,16,6);
         std::this_thread::yield();
     }
-    Check(guest.Count()==2 && host.Start({}),"reconnected participant");
+    Check(guest.Count()==2 && host.SetReady(true) && guest.SetReady(true),"reconnected participant");
+    for(int k=0;k<5000 && !host.CanStart();++k) {
+        host.Poll(0,0,0);guest.Poll(0,16,6);std::this_thread::yield();
+    }
+    Check(host.Start({}),"start after rejoin");
     host.Ready();
     for(int n=0;n<121;++n) host.Poll(1.,0,0);
     Check(host.Count()==1 && host.Running(),"loading deadline and AI replacement");
@@ -69,11 +73,12 @@ void Loop(int players,const std::string& folder) {
     Network& host=net[0];
     const int port=Open(host);
     Check(host.Server() && host.Slot()==0 && !host.Start({}),"host waits for peers");
+    const int selectedMap=players==8?8:0;
     for(int i=1;i<players;++i)
         Check(net[i].Join("127.0.0.1",port) && !net[i].Server(),"join");
     auto poll=[&](int n,double dt=0.) {
         for(int j=0;j<n;++j) {
-            net[j].Poll(dt,PilotCount-1-j,(j+5)%VehicleCount);
+            net[j].Poll(dt,PilotCount-1-j,j==0?7:(j+5)%VehicleCount,selectedMap);
             Check(net[j].Active(),net[j].Error());
         }
     };
@@ -87,10 +92,13 @@ void Loop(int players,const std::string& folder) {
         std::this_thread::yield();
     }
     Grid grid;
+    for(int j=0;j<players;++j)Check(net[j].SetReady(true),"ready vote");
+    for(int k=0;k<5000&&!host.CanStart();++k) {poll(players);std::this_thread::yield();}
+    Check(host.CanStart(),"all ready");
     grid.seed=0x1234abcd;
     grid.map=TrackCount;
     Check(!host.Start(grid),"reject invalid track");
-    grid.map=players==8?8:0;
+    grid.map=selectedMap;
     grid.pilots[0]=PilotCount;
     Check(!host.Start(grid),"reject invalid pilot");
     grid.pilots[0]=PilotCount-1;
@@ -98,6 +106,12 @@ void Loop(int players,const std::string& folder) {
     Check(!host.Start(grid),"reject invalid vehicle");
     grid.cars[0]=7;
     Check(host.Start(grid),"valid grid");
+    Network late;
+    Check(late.Join("127.0.0.1",port),"attempt to join locked lobby");
+    for(int k=0;k<5000&&late.Active();++k) {
+        poll(players);late.Poll(.005,2,1);std::this_thread::yield();
+    }
+    Check(!late.Active()&&host.Count()==players,"new admissions blocked during race");
     for(int i=1;i<players;++i) {
         for(int k=0;k<5000 && !net[i].Started();++k) { poll(players); std::this_thread::yield(); }
         Check(net[i].Started() && net[i].Slot()>0 && net[i].Count()==players,"client setup");
@@ -154,14 +168,14 @@ void Loop(int players,const std::string& folder) {
                 in.assisted=true;
                 in.throttle=tick>=108?1.:0.;
                 in.brake=tick==480?.22:0.;
-                in.steer=.12*std::sin(tick*.03+j);
-                if (grid.map==8) {
-                    // Script a driver aiming for a gap between moving lanes.
-                    // Pure sinusoidal input can repeatedly hit every truck.
-                    const Car& c=races[j].cars[net[j].Slot()];
-                    const double lane=(j%2==0?3.9:-3.9);
-                    in.steer=std::clamp(in.steer+.19*(lane-c.lateral)-1.5*c.slip,-1.,1.);
-                }
+                // A neutral stick now keeps the world bearing. Drive each
+                // human with a short preview of the local bend and lane.
+                const Car& c=races[j].cars[net[j].Slot()];
+                const double lane=grid.map==8?(j%2==0?3.9:-3.9):0.;
+                const Pose turn=races[j].Sample(c.distance+std::max(3.,c.speed*.29));
+                const double error=std::remainder(turn.yaw-c.heading,6.283185307179586);
+                in.steer=std::clamp(.09*(lane-c.lateral)+2.3*error,-1.,1.);
+                if (std::abs(error)>.4 && c.speed>27.)in.brake=.6;
                 in.drift=tick>260 && tick<350;
                 in.use=tick%53==0;
                 in.back=tick%2==0;
@@ -175,7 +189,7 @@ void Loop(int players,const std::string& folder) {
         }
         for(int j=0;j<connected;++j) {
             if (j==0 && races[0].done) continue;
-            net[j].Poll(interval,PilotCount-1-j,(j+5)%VehicleCount);
+            net[j].Poll(interval,PilotCount-1-j,j==0?7:(j+5)%VehicleCount,selectedMap);
             Check(net[j].Active(),net[j].Error());
             Frame f;
             while(net[j].Next(f)) {
@@ -220,8 +234,11 @@ void Loop(int players,const std::string& folder) {
         for(int k=0;k<Drivers;++k) {
             const Car& a=races[0].cars[k];
             const Car& b=races[i].cars[k];
+            const Pose p=races[0].CarPose(k), q=races[i].CarPose(k);
             Check(a.place==b.place && a.finishTime==b.finishTime && a.dnf==b.dnf &&
                 a.distance==b.distance && a.lateral==b.lateral && a.coins==b.coins &&
+                a.wetness==b.wetness && a.speed==b.speed && a.heading==b.heading && a.groundZ==b.groundZ && a.verticalSpeed==b.verticalSpeed &&
+                a.grounded==b.grounded && p.x==q.x && p.y==q.y && p.z==q.z && p.yaw==q.yaw && p.pitch==q.pitch &&
                 a.springZ==b.springZ && a.draft==b.draft && a.stun==b.stun && a.gear==b.gear &&
                 a.item==b.item && a.reserve==b.reserve && a.dismounted==b.dismounted,
                 "final results mismatch");
@@ -229,6 +246,18 @@ void Loop(int players,const std::string& folder) {
     }
     std::printf("PASS TCP 127.0.0.1 %s %d participants: %d shared frames, %d connected, equal results.\n",
         map.c_str(),players,received[0],host.Count());
+    for(int i=0;i<connected;++i)net[i].EndRace();
+    for(int k=0;k<5000&&net[1].Started();++k){poll(connected);std::this_thread::yield();}
+    for(int k=0;k<180;++k)poll(connected,.1);
+    Check(host.Count()==connected&&!host.Started()&&!host.LocalReady(),"links survive scoreboard idle");
+    for(int i=0;i<connected;++i)Check(!net[i].Started()&&!net[i].LocalReady(),"back to unready lobby");
+    Network newcomer;
+    Check(newcomer.Join("127.0.0.1",port),"join on same port after race");
+    for(int k=0;k<5000&&newcomer.Count()!=connected+1;++k) {
+        poll(connected);newcomer.Poll(0,2,1);std::this_thread::yield();
+    }
+    Check(newcomer.Count()==connected+1 && host.Count()==connected+1,"new pilot can join persistent lobby");
+    std::puts("PASS Same host, reopened TCP lobby and new participant after 18 s on scoreboard.");
     host.Close();
     for(int k=0;k<1000 && net[1].Active();++k) { net[1].Poll(.02,7,1); std::this_thread::yield(); }
     Check(!net[1].Active() && net[1].Error()[0],"host loss");

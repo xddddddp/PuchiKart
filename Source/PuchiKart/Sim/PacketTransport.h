@@ -14,5 +14,6 @@ public:
     virtual int Receive(int link, unsigned char* data, int capacity) = 0;
     virtual void CloseLink(int link) = 0;
     virtual void Seal() = 0;
+    virtual void Reopen() = 0; // Same room and links, between heats.
 };
 }

@@ -115,24 +115,27 @@ void APKDisplay::DrawHUD() {
     else Dashboard(*D);
     Overlay(*D);
     if(D->Page==EPKPage::Garage&&D->NoticeLeft>0.f) {
-        Rect(438,462,796,53,InkPK);Label(D->Notice,836,476,22,GoldPK,.5f,true,765);
+        Rect(438,515,796,36,InkPK);Label(D->Notice,836,522,19,GoldPK,.5f,true,765);
     }
 }
 void APKDisplay::Workshop(APKDriver& D) {
     Rect(30,30,382,610,InkPK);Rect(30,30,6,610,IcePK);
     Rect(44,30,368,6,GoldPK);
     Label(TEXT("PUCHI"),59,50,51,WPK);Label(TEXT("KART"),216,50,51,IcePK);
-    Label(TEXT("TALLER  /  COPA DE MEDIANOCHE"),61,110,16,GoldPK,0,true,315,true);
     const bool Lobby=D.SessionPK.Active();
     const bool Guest=Lobby&&!D.SessionPK.Server();
-    const TCHAR* Fields[]={TEXT("Piloto"),TEXT("Vehículo"),TEXT("Modo"),TEXT("Circuito"),TEXT("Cambio"),TEXT("Configuración"),Guest?TEXT("ESPERANDO AL HOST"):TEXT("SALIR A PISTA")};
+    const bool Voted=D.SessionPK.LocalReady();
+    const TCHAR* ActionPK=!Lobby?TEXT("SALIR A PISTA"):D.SessionPK.Slot()<0?TEXT("CONECTANDO..."):
+        D.SessionPK.CanStart()?TEXT("INICIAR CARRERA"):Voted?TEXT("CANCELAR LISTO"):TEXT("LISTO");
+    Label(Lobby?TEXT("SALA DE ESPERA  /  PK10"):TEXT("TALLER  /  COPA DE MEDIANOCHE"),61,110,16,GoldPK,0,true,315,true);
+    const TCHAR* Fields[]={TEXT("Piloto"),TEXT("Vehículo"),TEXT("Modo"),TEXT("Circuito"),TEXT("Cambio"),TEXT("Configuración"),ActionPK};
     const TCHAR* Choices[]={PK::Pilots[D.Pilot].Name,PK::Vehicles[D.Vehicle].Name,Lobby?TEXT("Online"):D.SplitPK?TEXT("Local 2P"):D.Cup?TEXT("Gran Premio"):TEXT("Carrera libre"),
-        Guest?TEXT("Elige el host"):D.Cup?TEXT("4 circuitos"):PK::Maps[D.Map].Name,D.Auto?TEXT("Asistido"):TEXT("Manual"),D.UsePad?TEXT("View"):TEXT("F2"),TEXT("")};
+        Guest&&D.SessionPK.Slot()<0?TEXT("Esperando"):D.Cup?TEXT("4 circuitos"):PK::Maps[D.Map].Name,D.Auto?TEXT("Asistido"):TEXT("Manual"),D.UsePad?TEXT("View"):TEXT("F2"),TEXT("")};
     for(int i=0;i<7;++i) {
         const float Y=148+47*i;const bool Hot=D.Row==i;
         Rect(53,Y,342,41,Hot?IcePK:(i==6?GoldPK:SlatePK));
         const bool Accent=Hot||i==6;
-        Label(Fields[i],i==6?224:67,Y+9,i==6?23:19,Accent?InkPK:FogPK,i==6?.5f:0,false);
+        Label(Fields[i],i==6?224:67,Y+9,i==6?23:19,Accent?InkPK:FogPK,i==6?.5f:0,false,310);
         if(i!=6) {
             Label(Choices[i],363,Y+9,22,Hot?InkPK:WPK,1,false,181);
             if(Hot)Label(TEXT(">"),385,Y+9,21,InkPK,1,false);
@@ -147,20 +150,47 @@ void APKDisplay::Workshop(APKDriver& D) {
     }
     Rect(441,30,514,60,InkPK);
     const FString ModePK=D.Cup?TEXT("GP   /   4 CARRERAS   /   150 CC"):
-        Guest?TEXT("INVITADO   /   150 CC"):FString::Printf(TEXT("%s  /  %d VUELTAS  /  150 CC"),PK::Maps[D.Map].Name,D.Map==2?2:3);
+        Guest&&D.SessionPK.Slot()<0?TEXT("INVITADO   /   150 CC"):FString::Printf(TEXT("%s  /  %d VUELTAS  /  150 CC"),PK::Maps[D.Map].Name,D.Map==2?2:3);
     Label(ModePK.ToUpper(),457,48,21,WPK,0,true,480,true);
     StationPK(D,998,30);
     Rect(441,98,514,41,InkPK);
     if(D.InternetPendingPK) {
         Label(D.InternetStatusPK,455,108,18,IcePK,0,true,477);
     }else if(Lobby && D.InternetModePK) {
-        Label(FString::Printf(TEXT("PRIVADA EOS  %d/8  %s"),D.SessionPK.Count(),Guest?TEXT("ESC SALIR"):TEXT("C COPIAR CÓDIGO")),455,108,18,IcePK,0,true,477);
+        Label(FString::Printf(TEXT("PRIVADA EOS  %d/8  %s"),D.SessionPK.Count(),Guest?TEXT("INVITADO"):TEXT("C COPIAR CÓDIGO")),455,108,18,IcePK,0,true,477);
     }else if(Lobby) {
-        Label(FString::Printf(TEXT("%s    %d/8    TCP %d    B / ESC SALIR"),Guest?TEXT("INVITADO"):TEXT("ANFITRIÓN"),
+        Label(FString::Printf(TEXT("%s    %d/8    TCP %d"),Guest?TEXT("INVITADO"):TEXT("ANFITRIÓN"),
             D.SessionPK.Count(),D.PortPK),455,108,18,IcePK,0,true,477);
     }else if(D.SplitPK){
         Label(FString::Printf(TEXT("P2  J/K %s    U/I %s    AUTO"),PK::Pilots[D.PilotTwo].Name,PK::Vehicles[D.VehicleTwo].Name),455,108,18,GoldPK,0,true,477);
     }else Label(D.UsePad?TEXT("Y LOCAL 2P    X ONLINE    J UNIRSE"):TEXT("O ONLINE   J UNIRSE   H LAN   L LOCAL 2P"),456,108,18,IcePK,0,true,477);
+    if(Lobby) {
+        const auto& RoomPK=D.SessionPK;
+        const auto& SeatsPK=RoomPK.Setup();
+        int VotesPK=0;
+        Rect(805,150,436,356,InkPK);Rect(805,150,436,3,IcePK);
+        Label(TEXT("PARRILLA"),823,162,20,WPK,0,true,205,true);
+        for(int i=0;i<pk::Drivers;++i) {
+            const float TopPK=193.f+i*34.f;
+            const bool SelfPK=i==RoomPK.Slot();
+            const bool ReadyPK=RoomPK.IsReady(i);
+            VotesPK+=int(ReadyPK);
+            if(SelfPK){Rect(810,TopPK,426,32,SlatePK);Rect(810,TopPK,3,32,IcePK);}
+            Label(FString::FromInt(i+1),822,TopPK+7,16,SelfPK?IcePK:FogPK);
+            if(!RoomPK.Occupied(i)){Label(TEXT("Libre"),877,TopPK+7,16,FogPK);continue;}
+            const auto& PickPK=PK::Pilots[SeatsPK.pilots[i]];
+            Photo(D.Icon(PickPK.Id),842,TopPK,31);
+            Label(PickPK.Name,877,TopPK+6,17,WPK,0,true,119);
+            Label(PK::Vehicles[SeatsPK.cars[i]].Name,1003,TopPK+7,15,FogPK,0,true,94);
+            Label(SelfPK?TEXT("TÚ"):i==0?TEXT("HOST"):TEXT(""),1145,TopPK+8,13,GoldPK,1,true,43);
+            Label(ReadyPK?TEXT("Listo"):TEXT("Espera"),1224,TopPK+6,17,ReadyPK?IcePK:FogPK,1,true,71);
+        }
+        Label(FString::Printf(TEXT("%d / %d  LISTOS"),VotesPK,RoomPK.Count()),1224,163,17,IcePK,1);
+        const TCHAR* HintPK=RoomPK.Slot()<0?TEXT("Conectando con el anfitrión..."):RoomPK.Count()<2?TEXT("Esperando a otro piloto"):
+            RoomPK.CanStart()?TEXT("¡Todos listos! Inicia la carrera"):!Voted?TEXT("Elige tu vehículo y confirma"):
+            Guest?TEXT("El anfitrión dará la salida"):TEXT("Faltan pilotos por confirmar");
+        Label(HintPK,823,475,17,GoldPK,0,true,399);
+    }
     const bool VehiclesTab=D.Row==1;
     const int Num=VehiclesTab?pk::VehicleCount:pk::PilotCount;
     const int Selected=VehiclesTab?D.Vehicle:D.Pilot;
@@ -175,8 +205,14 @@ void APKDisplay::Workshop(APKDriver& D) {
         Photo(D.Icon(VehiclesTab?PK::Vehicles[i].Id:PK::Pilots[i].Id),L+(Width-4-Size)*.5f,594-Size*.5f,Size);
     }
     Rect(30,656,1219,42,InkPK);
-    Label(D.UsePad?TEXT("Cruceta   Elegir       A   Confirmar       LB / RB   Radio       B   Salir"):TEXT("Flechas   Elegir       Intro   Confirmar       Re Pág / Av Pág   Radio       Esc   Salir"),50,668,17,WPK,0,true,856);
-    if(!Guest)Label(D.UsePad?TEXT("START   CORRER  >"):TEXT("ESPACIO   CORRER  >"),1225,665,22,GoldPK,1);
+    if(Lobby) {
+        Label(FString::Printf(TEXT("%s    %s"),D.UsePad?TEXT("Cruceta   Elegir    A   Confirmar    B"):TEXT("Flechas   Elegir    Intro   Confirmar    Esc"),
+            Voted?TEXT("Cancelar listo"):Guest?TEXT("Salir de la sala"):TEXT("Cerrar sala")),50,668,17,WPK,0,true,770);
+        Label(FString::Printf(TEXT("%s   %s"),D.UsePad?TEXT("START"):TEXT("ESPACIO"),ActionPK),1225,665,21,GoldPK,1,true,387);
+    } else {
+        Label(D.UsePad?TEXT("Cruceta   Elegir       A   Confirmar       LB / RB   Radio       B   Salir"):TEXT("Flechas   Elegir       Intro   Confirmar       Re Pág / Av Pág   Radio       Esc   Salir"),50,668,17,WPK,0,true,856);
+        Label(D.UsePad?TEXT("START   CORRER  >"):TEXT("ESPACIO   CORRER  >"),1225,665,22,GoldPK,1);
+    }
 }
 void APKDisplay::Route(APKDriver& D,float X,float Y,float W,float H,bool Live) {
     const int N=D.Outline.Num();if(N<2||D.Race.length<=0)return;
@@ -193,15 +229,13 @@ void APKDisplay::Route(APKDriver& D,float X,float Y,float W,float H,bool Live) {
     for(int RowPK=0;RowPK<3;++RowPK)for(int ColPK=0;ColPK<4;++ColPK)
         Rect(FlagX+2+ColPK*4,FlagY-25+RowPK*4,4,4,(RowPK+ColPK)%2?InkPK:WPK);
     if(!Live)return;
-    auto ProjectPK=[&](double S,double Offset) {
-        const auto Pose=D.Race.Sample(S,Offset);
+    auto ProjectPK=[&](const pk::Pose& Pose) {
         return FVector2D(X,Y)+(FVector2D(Pose.x,Pose.y)-D.MapCenterPK)*(FMath::Min(W,H)/D.MapSizePK);
     };
     // Keep the player fixed. Separate tightly packed rivals just enough to count them.
     FVector2D Marks[pk::Drivers];
     for(int i=0;i<pk::Drivers;++i){
-        const auto& C=D.Race.cars[(i+ViewerPK)%pk::Drivers];
-        const auto Anchor=ProjectPK(C.distance,C.lateral);
+        const auto Anchor=ProjectPK(D.Race.CarPose((i+ViewerPK)%pk::Drivers));
         Marks[i]=Anchor;
         for(int j=0;j<32;++j){
             bool Free=true;
@@ -217,7 +251,7 @@ void APKDisplay::Route(APKDriver& D,float X,float Y,float W,float H,bool Live) {
         Disk(P.X,P.Y,i?2.9f:5.6f,i?GoldPK:FLinearColor(0.f,.88f,1.f));
     }
     for(const auto& Shot:D.Race.shots){
-        const auto P=ProjectPK(Shot.distance,Shot.lateral);
+        const auto P=ProjectPK(D.Race.Sample(Shot.distance,Shot.lateral));
         const auto Hue=Shot.item==pk::Item::Varita?FLinearColor(.68f,.23f,1.f):RosePK;
         const float R=5.6f+float(FMath::Sin(Shot.age*22.));
         for(int A:{-1,1})for(int B:{-1,1}){
@@ -332,7 +366,7 @@ void APKDisplay::Results(APKDriver& D) {
     if(!End)OX-=235.f*K;
     Bar(312,119,966,119,2,IcePK);
     Label(End?TEXT("COPA DE MEDIANOCHE"):D.RaceName(),312,65,40,WPK,0,true,480,true);
-    Label(End?TEXT("GENERAL"):D.Cup?FString::Printf(TEXT("GP   %d / 4"),D.Round+1):TEXT("LIBRE"),970,80,19,GoldPK,1);
+    Label(End?TEXT("GENERAL"):D.Cup?FString::Printf(TEXT("GP   %d / 4"),D.Round+1):D.SessionPK.Active()?TEXT("ONLINE"):TEXT("LIBRE"),970,80,19,GoldPK,1);
     Label(TEXT("POS."),318,136,16,FogPK);Label(TEXT("PILOTO"),439,136,16,FogPK);
     Label(End?TEXT("VICTORIAS"):TEXT("TIEMPO"),820,136,16,FogPK,1);
     if(!End)Label(TEXT("PTS"),884,136,16,FogPK,1);
@@ -351,7 +385,13 @@ void APKDisplay::Results(APKDriver& D) {
         Label(FString::FromInt(D.Points[i]),952,Y+10,24,i==ViewerPK?IcePK:GoldPK,1,true);
     }
     FString Next=End||!D.Cup?TEXT("Taller"):D.Round==3?TEXT("Ver campeón"):TEXT("Próxima carrera");
-    Label((D.UsePad?FString(TEXT("A    ")):FString(TEXT("INTRO    ")))+Next,640,611,23,GoldPK,.5f);
+    if(D.SessionPK.Active()) {
+        Next=FString::Printf(TEXT("Volver a la sala  /  %d s"),FMath::CeilToInt(D.ResultsDelayPK));
+        if(D.ResultsDelayPK<=0.f)Next=TEXT("Sincronizando resultados...");
+        Label(TEXT("La sala se mantiene abierta"),640,651,17,IcePK,.5f);
+    }
+    const FString PrefixPK=D.SessionPK.Active()&&D.ResultsDelayPK<=0.f?FString():FString(D.UsePad?TEXT("A    "):TEXT("INTRO    "));
+    Label(PrefixPK+Next,640,611,23,GoldPK,.5f,true,610);
     OX=Center;
 }
 void APKDisplay::Overlay(APKDriver& D) {

@@ -33,15 +33,18 @@ constexpr int MaxFrames = 300;
 constexpr double TickSeconds = 1./60.;
 constexpr double ReadyTimeout = 120.;
 constexpr double IdleTimeout = 10.;
-constexpr Byte Version = 9; // Subaru, Bart and Bullet Bike change the available builds.
-enum class Code : Byte { Hello=1, Lobby, Setup, Loaded, Play, Command, Sync, Alive };
+constexpr Byte Version = 10;
+enum class Code : Byte { Hello=1, Lobby, Setup, Loaded, Play, Command, Sync, Alive, Finished, Reopen };
 using Packet = std::array<Byte,PacketSize>;
+static_assert(Drivers<=8 && 8+2*Drivers<=PacketSize-Header);
 
 int Payload(Code type) {
     switch (type) {
-    case Code::Hello: case Code::Lobby: return 2;
+    case Code::Hello: return 7;
+    case Code::Lobby: return 8+2*Drivers;
     case Code::Setup: return 5+Drivers*2;
-    case Code::Loaded: case Code::Play: case Code::Alive: return 0;
+    case Code::Loaded: case Code::Play: case Code::Alive:
+    case Code::Finished: case Code::Reopen: return 0;
     case Code::Command: return CommandSize;
     case Code::Sync: return 5+Drivers*CommandSize;
     }
@@ -109,7 +112,6 @@ struct Peer {
     PacketTransport* transport=nullptr;
     int link=-1;
     SOCKET socketId=INVALID_SOCKET;
-    int pilot=-1, vehicle=-1;
     bool loaded=false;
     double silence=0;
     std::array<Byte,4096> incoming{};
@@ -119,7 +121,7 @@ struct Peer {
     void Reset() {
         if(transport && link>=0)transport->CloseLink(link);
         transport=nullptr;link=-1;
-        Drop(socketId); pilot=vehicle=-1; loaded=false; silence=0; received=queued=0;
+        Drop(socketId); loaded=false; silence=0; received=queued=0;
     }
     bool Flush() {
         if (queued==0) return true;
@@ -147,8 +149,9 @@ struct Network::State {
     SOCKET listener=INVALID_SOCKET;
     Peer peers[Drivers];
     bool hosting=false, connecting=false, started=false, running=false, ready=false;
+    bool localVote=false, dirty=true, finished=false;
     int slot=-1, pilot=-1, vehicle=-1;
-    unsigned mask=0, sequence=0;
+    unsigned mask=0, sequence=0, votes=0, revision=0, results=0;
     double age=0, heartbeat=0, accumulator=0, loading=0;
     Grid setup{};
     std::array<Input,Drivers> pending{};
@@ -161,6 +164,9 @@ struct Network::State {
     }
     void Detach(int i) {
         mask&=~(1u<<i);
+        votes&=mask;
+        results&=mask;
+        dirty=true;
         peers[i].Reset();
         pending[i]={};
     }
@@ -168,12 +174,49 @@ struct Network::State {
         for (int i=1;i<Drivers;++i)
             if ((mask&(1u<<i)) && !peers[i].Push(p)) Detach(i);
     }
+    void ChoiceAt(int index,int driver,int car,bool vote) {
+        const unsigned bit=1u<<index;
+        if (!(mask&bit) || setup.pilots[index]!=driver || setup.cars[index]!=car ||
+            bool(votes&bit)!=vote) dirty=true;
+        mask|=bit;
+        setup.pilots[index]=driver; setup.cars[index]=car;
+        votes=vote ? (votes|bit) : (votes&~bit);
+    }
+    bool Hello() {
+        Packet out=Message(Code::Hello);
+        out[4]=Byte(pilot); out[5]=Byte(vehicle); out[6]=Byte(localVote);
+        Pack32(out.data()+7,revision);
+        return peers[0].Push(out);
+    }
     void Lobby() {
         Packet out=Message(Code::Lobby);
+        dirty=false;
+        out[7]=Byte(setup.map);
+        Pack32(out.data()+8,revision);
+        for (int i=0;i<Drivers;++i) {
+            out[12+i*2]=Byte(setup.pilots[i]);
+            out[13+i*2]=Byte(setup.cars[i]);
+        }
         for (int i=1;i<Drivers;++i) if (mask&(1u<<i)) {
-            out[4]=Byte(i); out[5]=Byte(mask);
+            out[4]=Byte(i); out[5]=Byte(mask); out[6]=Byte(votes);
             if (!peers[i].Push(out)) Detach(i);
         }
+    }
+    void Reopen() {
+        // Keep each wire buffer. The final tick and reset packet can both
+        // still be fragmented in an ordered stream.
+        if (hosting) {
+            Broadcast(Message(Code::Reopen));
+            if (transport) transport->Reopen();
+        }
+        ++revision;
+        started=running=ready=finished=localVote=false;
+        results=sequence=votes=0;
+        heartbeat=loading=accumulator=0;
+        readIndex=count=0;
+        pending={};
+        for (Peer& member:peers) member.loaded=false;
+        dirty=true;
     }
     void Barrier() {
         if (!hosting || !started || running || !ready) return;
@@ -186,28 +229,37 @@ struct Network::State {
         Peer& peer=peers[i];
         if (type==Code::Alive) return true;
         if (hosting) {
-            if (type==Code::Hello && Choice(p[0],p[1])) {
+            if (type==Code::Hello && Choice(p[0],p[1]) && p[2]<=1) {
                 // The hello may have been sent before the setup packet arrived.
-                if (!started) {
-                    peer.pilot=p[0]; peer.vehicle=p[1]; mask|=1u<<i;
-                }
+                // Never count a vote cast before the host changed tracks.
+                if (!started) ChoiceAt(i,p[0],p[1],p[2] && Unpack32(p+3)==revision);
                 return true;
             }
             if (type==Code::Loaded && started && !running) {
                 peer.loaded=true;
                 return true;
             }
-            if (type==Code::Command && running) {
+            if (type==Code::Finished) {
+                if (running) results|=1u<<i;
+                return true;
+            }
+            if (type==Code::Command) {
                 Input sample;
                 if (!ReadCommand(p,sample)) return false;
-                Merge(pending[i],sample);
+                if (running && !finished) Merge(pending[i],sample);
                 return true;
             }
             return false;
         }
+        if (type==Code::Reopen && started) { Reopen(); return true; }
         if (type==Code::Lobby && !started) {
-            if (p[0]<1 || p[0]>=Drivers || !(p[1]&1) || !(p[1]&(1u<<p[0]))) return false;
-            slot=p[0]; mask=p[1]; return true;
+            if (p[0]<1 || p[0]>=Drivers || !(p[1]&1) || !(p[1]&(1u<<p[0])) || (p[2]&~p[1])) return false;
+            slot=p[0]; mask=p[1]; votes=p[2]; setup.map=p[3];
+            if (revision!=Unpack32(p+4)) { revision=Unpack32(p+4); localVote=false; }
+            for (int k=0;k<Drivers;++k) {
+                setup.pilots[k]=p[8+2*k]; setup.cars[k]=p[9+2*k];
+            }
+            return Legal(setup);
         }
         if (type==Code::Setup && !started && slot>=1) {
             setup.map=p[0]; setup.seed=Unpack32(p+1);
@@ -221,13 +273,16 @@ struct Network::State {
         if (type==Code::Play && ready && !running) {
             running=true; return true;
         }
-        if (type==Code::Sync && running && count<MaxFrames) {
+        if (type==Code::Sync && running && (finished || count<MaxFrames)) {
             if (Unpack32(p)!=sequence || !(p[4]&1) || !(p[4]&(1u<<slot))) return false;
             Frame& f=frames[(readIndex+count)%MaxFrames];
             f.mask=mask=p[4];
             for (int k=0;k<Drivers;++k)
                 if (!ReadCommand(p+5+k*CommandSize,f.inputs[k])) return false;
-            ++sequence; ++count;
+            ++sequence;
+            // A client which reached its results early must still drain
+            // the stream instead of filling the frame ring while waiting.
+            if (!finished) ++count;
             return true;
         }
         return false;
@@ -322,14 +377,29 @@ bool Network::Open(int port,const char* ipv4) {
     }
     return true;
 }
-void Network::Poll(double dt,int pilot,int vehicle) {
+void Network::Poll(double dt,int pilot,int vehicle,int map) {
     if (!state_ || !std::isfinite(dt) || dt<0) return;
     State& s=*state_;
     s.age+=dt;
     s.heartbeat-=dt;
-    if (s.started && !s.running) s.loading+=dt;
+    if (s.started && (!s.running || s.finished)) s.loading+=dt;
+    const bool changed=!s.started && (s.pilot!=pilot || s.vehicle!=vehicle);
+    if (changed) {
+        if (!Choice(pilot,vehicle)) { Fail("Invalid pilot or kart."); return; }
+        s.pilot=pilot; s.vehicle=vehicle; s.localVote=false;
+    }
     if (s.hosting) {
         if (!s.started) {
+            if (map<0 || map>=TrackCount) { Fail("Invalid track."); return; }
+            if (map!=s.setup.map) {
+                s.setup.map=map; ++s.revision;
+                s.votes=0; s.localVote=false; s.dirty=true;
+            }
+            s.ChoiceAt(0,pilot,vehicle,s.localVote);
+        }
+        // Keep the listening socket through every race, but reject attempts
+        // to join in progress. EOS applies the same gate at the transport.
+        if (!s.started || !s.transport) {
             for (int k=1;k<Drivers;++k) {
                 if(s.transport) {
                     const int incomingLink=s.transport->Accept();
@@ -348,25 +418,27 @@ void Network::Poll(double dt,int pilot,int vehicle) {
                 }
                 int freeIndex=1;
                 while (freeIndex<Drivers && s.peers[freeIndex].Present()) ++freeIndex;
-                if (freeIndex==Drivers || !Configure(incoming)) Drop(incoming);
+                if (s.started || freeIndex==Drivers || !Configure(incoming)) Drop(incoming);
                 else s.peers[freeIndex].socketId=incoming;
             }
             if (!state_) return;
         }
-        const unsigned previous=s.mask;
         for (int i=1;i<Drivers;++i) {
             Peer& p=s.peers[i];
             if (!p.Present()) continue;
             if (!s.Receive(i,dt) || (s.started && !s.running && !p.loaded && s.loading>=ReadyTimeout))
                 s.Detach(i);
         }
-        if (!s.started && (previous!=s.mask || s.heartbeat<=0)) {
+        // Do not let a slow renderer lose the last frames. A still-connected
+        // peer with a divergent simulation can recover at the next lobby.
+        if (s.finished && (s.results==s.mask || s.loading>=30.)) s.Reopen();
+        if (!s.started && (s.dirty || s.heartbeat<=0)) {
             s.Lobby(); s.heartbeat=1.;
         } else if (s.heartbeat<=0) {
             s.Broadcast(Message(Code::Alive)); s.heartbeat=1.;
         }
         s.Barrier();
-        if (s.running) s.accumulator=std::min(.25,s.accumulator+dt);
+        if (s.running && !s.finished) s.accumulator=std::min(.25,s.accumulator+dt);
         return;
     }
     Peer& host=s.peers[0];
@@ -383,12 +455,8 @@ void Network::Poll(double dt,int pilot,int vehicle) {
         s.connecting=false;
     }
     if (!s.Receive(0,dt)) { Fail("Host disconnected, timed out or incompatible."); return; }
-    if (!s.started && (s.heartbeat<=0 || s.pilot!=pilot || s.vehicle!=vehicle)) {
-        if (!Choice(pilot,vehicle)) { Fail("Invalid pilot or kart."); return; }
-        Packet hello=Message(Code::Hello);
-        hello[4]=Byte(pilot); hello[5]=Byte(vehicle);
-        if (!host.Push(hello)) { Fail("Cannot join lobby."); return; }
-        s.pilot=pilot; s.vehicle=vehicle;
+    if (!s.started && (s.heartbeat<=0 || changed)) {
+        if (!s.Hello()) { Fail("Cannot join lobby."); return; }
         s.heartbeat=1.;
     } else if (s.heartbeat<=0) {
         if (!host.Push(Message(Code::Alive))) { Fail("Connection lost."); return; }
@@ -397,12 +465,33 @@ void Network::Poll(double dt,int pilot,int vehicle) {
     if ((s.slot<0 && s.age>=(s.transport?30.:IdleTimeout)) || (s.started&&!s.running&&s.loading>ReadyTimeout+5.))
         Fail("Lobby or loading timeout.");
 }
-bool Network::Start(Grid grid) {
-    if (!Server() || Started() || Count()<2) { error_="Wait for another player."; return false; }
+bool Network::SetReady(bool value) {
+    if (Slot()<0 || Started() || !Choice(state_->pilot,state_->vehicle)) return false;
     State& s=*state_;
+    s.localVote=value;
+    if (s.hosting) s.ChoiceAt(0,s.pilot,s.vehicle,value);
+    else if (!s.Hello()) return Fail("No se pudo confirmar en la sala.");
+    return true;
+}
+bool Network::LocalReady() const { return state_ && !Started() && state_->localVote; }
+bool Network::Occupied(int slot) const {
+    return state_ && slot>=0 && slot<Drivers && (state_->mask&(1u<<slot));
+}
+bool Network::IsReady(int slot) const {
+    return Occupied(slot) && !Started() && (state_->votes&(1u<<slot));
+}
+bool Network::CanStart() const {
+    return Server() && !Started() && Count()>=2 && state_->votes==state_->mask;
+}
+bool Network::Start(Grid grid) {
+    if (!CanStart()) { error_="Faltan pilotos por confirmar."; return false; }
+    State& s=*state_;
+    if (grid.map!=s.setup.map || grid.pilots[0]!=s.pilot || grid.cars[0]!=s.vehicle) {
+        error_="La selección cambió. Confirma otra vez."; return false;
+    }
     for (int i=1;i<Drivers;++i) if (s.mask&(1u<<i)) {
-        grid.pilots[i]=s.peers[i].pilot;
-        grid.cars[i]=s.peers[i].vehicle;
+        grid.pilots[i]=s.setup.pilots[i];
+        grid.cars[i]=s.setup.cars[i];
     }
     if (!Legal(grid)) { error_="Invalid track or starting grid."; return false; }
     // Two humans may intentionally pick the same driver. Bots fill only
@@ -414,7 +503,6 @@ bool Network::Start(Grid grid) {
         while (taken[id]) id=(id+1)%PilotCount;
         taken[id]=true;
     }
-    Drop(s.listener);
     if(s.transport)s.transport->Seal();
     for (int i=1;i<Drivers;++i) if (!(s.mask&(1u<<i))) s.Detach(i);
     s.setup=grid; s.started=true; s.loading=0;
@@ -426,7 +514,11 @@ bool Network::Start(Grid grid) {
         out[10+2*i]=Byte(grid.cars[i]);
     }
     s.Broadcast(out);
-    if (Count()<2) return Fail("Players disconnected before start.");
+    if (Count()<2) {
+        s.Reopen();
+        error_="Se desconectaron los invitados. La sala sigue abierta.";
+        return false;
+    }
     error_="";
     return true;
 }
@@ -476,10 +568,17 @@ bool Network::Next(Frame& frame) {
     s.Broadcast(out);
     return true;
 }
+void Network::EndRace() {
+    if (!Running()) return;
+    State& s=*state_;
+    s.finished=true; s.loading=0;
+    if (s.hosting) s.results|=1;
+    else if (!s.peers[0].Push(Message(Code::Finished))) Fail("No se pudo confirmar el resultado.");
+}
 bool Network::Active() const { return state_!=nullptr; }
 bool Network::Server() const { return state_ && state_->hosting; }
 bool Network::Started() const { return state_ && state_->started; }
-bool Network::Running() const { return state_ && state_->running; }
+bool Network::Running() const { return state_ && state_->running && !state_->finished; }
 int Network::Slot() const { return state_?state_->slot:-1; }
 int Network::Count() const {
     int count=0;

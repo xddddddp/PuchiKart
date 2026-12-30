@@ -1,8 +1,12 @@
 # Puchi Kart · Copa de medianoche
 
-Proyecto fuente **V6 para Windows x64 y Unreal Engine 5.6.1**. Los [ensayos de carrera](Tests/Sim/Resultados.txt) cubren 918 carreras en nueve pistas y 207 combinaciones de piloto y vehículo. Las [pruebas TCP](Tests/Net/LEEME.md) incluyeron dos y ocho participantes en un solo equipo. La compilación del editor y la importación en Unreal 5.6.1 pasaron. Quedan pendientes las pruebas con botones físicos y la conexión entre equipos. Esta incorporación también se compiló y probó en un ejecutable de Windows con creación de sala EOS.
+Proyecto fuente **PK10 para Windows x64 y Unreal Engine 5.6.1**. Las [pruebas de red](Tests/Net/LEEME.md) cubren dos y ocho participantes en una misma PC, dos procesos independientes y el regreso a la sala entre carreras. La comprobación de la versión anterior en Unreal y EOS corresponde a PK9. Queda pendiente compilar PK10 en UE 5.6.1 y probar el juego y las invitaciones entre equipos.
 
-## Cómo probar la V6
+## Cómo probar PK10
+
+Para compilar en otra PC, arrastra la carpeta extraída de PK9 sobre `Preparar_online_PK10.cmd` si aún no tienes la configuración privada de EOS en el proyecto. Después usa `Empaquetar.cmd` con UE 5.6.1 para generar una distribución de Windows. Conserva las dos versiones en carpetas distintas. Todos los participantes deben abrir PK10.
+
+Consulta las [nuevas rutas y rampas](Informes/Terrenos.md) y la [guía de pruebas de conducción](Informes/PK10.md).
 
 El modo de [online privado con EOS](Informes/Online.md) permite crear una sala con **O**, compartir el código copiado y entrar desde otra computadora con **J**. Los lanzadores Crear_online.cmd y Unirse_online.cmd hacen lo mismo al abrir el juego. Este modo requiere Config/DefaultOnline.ini con la configuración del producto EOS. Los controles **H** para LAN y **L** para pantalla dividida se conservan.
 
@@ -42,12 +46,13 @@ El escenario se crea al pulsar Play en tiempo de ejecución, sobre el nivel de e
 
 ## Jugadores en red
 
-1. Usa la misma versión y los mismos datos en cada PC. La V6 requiere protocolo de red 8 en todas las PC. Para jugar por Internet, conecta los equipos a una red privada virtual de confianza en la que se alcance la IPv4 del anfitrión. En una LAN usa su IPv4 local.
-2. El anfitrión ejecuta **Crear_partida.cmd** o pulsa **H** o **X de Xbox** en el taller. Elige circuito, piloto, vehículo y cambio. El contador de sala debe indicar un participante.
-3. Los demás abren **Unirse.cmd**, escriben la IPv4, eligen piloto, vehículo y cambio. El anfitrión espera hasta que aparezcan todos y le confirmen su selección. Inicia con Start o Espacio.
-4. El juego espera a que las otras PC carguen antes de iniciar la presentación y la cuenta atrás. Mantén Esc o Start durante 1,5 s para abandonar. Si un invitado se va, la IA lo sustituye. Si el anfitrión sale, se cierra la sala. Crea una nueva para la revancha.
+1. Usen la misma compilación y los mismos recursos. Las invitaciones empiezan por **PK10.** y son incompatibles con PK9. Por Internet, el anfitrión pulsa **O** o **X de Xbox**, comparte el código y los invitados lo copian y pulsan **J**. En LAN se crea con **H** o **Crear_partida.cmd** y se entra con **Unirse.cmd** y la IPv4 del anfitrión.
+2. En la sala aparecen las ocho plazas, el piloto, el vehículo y el estado de cada participante. El anfitrión elige el circuito. Cada participante, incluido el anfitrión, marca **Listo** con **Espacio / Start** o con **Intro / A** en la última fila. **Esc / B** cancela la confirmación. Cambiar de piloto, vehículo o tipo de cambio también la cancela. Cambiar el circuito borra todas las confirmaciones.
+3. Con dos a ocho personas confirmadas, el anfitrión pulsa **Iniciar carrera**. La IA cubre los puestos vacíos. Se espera a que cada PC cargue el circuito antes de iniciar la presentación. Durante la carrera se bloquean las incorporaciones. Mantener **Esc / Start** durante 1,5 s abandona la sala.
+4. Al terminar, pulsa **Intro / A** para volver a la misma sala o espera diez segundos. El juego sincroniza los últimos resultados antes de reabrirla. Se conserva el anfitrión, el código y las plazas ocupadas. Pueden entrar nuevos jugadores. Para la siguiente carrera todos vuelven a marcar **Listo**.
+5. En la sala, **Esc / B** sin estar listo sale de la sesión. Si se va un invitado en carrera, lo sustituye la IA. Si se va el anfitrión, la sala se cierra.
 
-Se admiten dos a ocho personas en carrera libre, una por PC y pilotos de IA hasta llenar la parrilla. El anfitrión ordena y comparte entradas a 60 Hz. Cada equipo avanza la física a 120 Hz. La latencia de red afecta a la respuesta de los mandos. Cada PC controla su cámara y emisora. No hay búsqueda de salas, retransmisor, predicción de entrada ni migración del anfitrión. Se necesita conectividad TCP en el puerto 7777. Usa una red de confianza, ya que el protocolo carece de cifrado y autenticación. El juego no altera la configuración de red.
+Se admite una persona por PC. El anfitrión comparte entradas a 60 Hz y la física avanza a 120 Hz. Cada PC controla la cámara y la emisora. La latencia afecta a la respuesta. EOS admite retransmisión cuando hace falta. La opción LAN usa TCP 7777 sin cifrado ni autenticación y requiere una red de confianza. El juego no cambia la configuración de red.
 
 Los lanzadores se copian junto al ejecutable de Windows durante el empaquetado. Para usar otro puerto, ambos extremos pueden iniciar el ejecutable con las opciones siguientes. Sustituye la IP de ejemplo por la del anfitrión.
 
@@ -72,7 +77,9 @@ En el taller elige **Configuración** o pulsa **F2** o **View**. En una carrera 
 |---|---|---|
 | Recorrer el taller | Cruceta o stick izquierdo | Flechas o WASD |
 | Aceptar y pasar a la fila siguiente | A / cruz | Intro |
-| Salir a pista desde cualquier fila | Start / Options | Espacio |
+| Salir a pista o confirmar en sala | Start / Options | Espacio |
+| Cancelar listo o salir de la sala | B / círculo | Esc |
+| Volver a la sala desde resultados | A / cruz | Intro |
 | Acelerar | RT / R2 | W o flecha arriba |
 | Frenar y, estando parado, retroceder | LT / L2 | S o flecha abajo |
 | Girar | Stick izquierdo o cruceta horizontal | A y D o flechas |

@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <vector>
+#include "Surface.h"
 
 namespace pk {
 constexpr int Drivers = 8;
@@ -63,6 +64,12 @@ struct Car {
     double stick = 0, hop = 0, driftBlend = 0, hitSpin = 0, contactSide = 0;
     // Airflow, and visual chassis pose relative to the road, in m/rad.
     double draft = 0, springZ = 0, springRoll = 0, springPitch = 0;
+    // Motion is in world space. Progress along the course is used for timing.
+    double heading = 0, groundZ = 0, verticalSpeed = 0, gripBlend = 1;
+    double wetness = 0; // Tyre water film, [0,1]. Independent of visual quality.
+    double bodyZ = 0, bodyPitch = 0, compression = 0, airTime = 0;
+    bool grounded = true;
+    int surfaceKind = 1, recoveries = 0;
     Build build;
     double invincible = 0, rpm = 0, slip = 0;
     double impact = 0, cast = 0, confirm = 0, swap = 0, penalty = 0, kick = 0;
@@ -133,6 +140,9 @@ public:
     // Each set bit selects a human pilot, with the same slot in the input
     // array. Others use AI. Pass the exact same mask and inputs on each peer.
     void StepPlayers(double dt, const std::array<Input, Drivers>& inputs, unsigned humanMask);
+    SurfaceMap surfaces;
+    int wetOverride = -1; // Offline A/B tests only. Gameplay derives conditions from the course.
+    Pose CarPose(int i) const;
     Pose Sample(double distance, double lateral = 0) const;
     // Queue up to two items. None clears both slots, for the development menu.
     void Give(int car, Item item);
@@ -152,6 +162,10 @@ private:
         double gridPress = 0, aiGridPress = 0, parkDistance = 0, parkLateral = 0;
         double crossDistance = 0, crossLateral = 0, crossSpeed = 0;
         double previousDistance = 0;
+        double residual = 0, turnRate = 0, bodySlip = 0, safeDistance = 0;
+        double terrainGrip = 1, terrainDrag = 0, stuck = 0, timeOutside = 0;
+        double station = 0, lane = 0, rampTime = 0, rebound = 0, runUp = 0;
+        bool missed = false;
         double pace = 1, springVelocity = 0, railDelay = 0;
         bool recovering = false;
         bool pressedEarly = false;
@@ -187,6 +201,9 @@ private:
     void PostFinish();
     void Drive(int i, const Input& input, double targetSpeed);
     void Contain(int i);
+    void PlaceOnGround(int i);
+    void Travel(int i, bool player, double gas);
+    void Support(int i, double gas);
     void Contacts();
     void Airflow();
     void Suspension(int i);

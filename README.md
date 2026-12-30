@@ -1,25 +1,25 @@
 # Puchi Kart · Copa de medianoche
 
-**V6 para Windows x64 y Unreal Engine 5.6.1.** Hay 23 pilotos, nueve vehículos y nueve circuitos nocturnos. Cada carrera reúne a ocho pilotos a 150 cc. La IA ocupa las plazas libres.
+**PK10 para Windows x64 y Unreal Engine 5.6.1.** Hay 23 pilotos, nueve vehículos y nueve circuitos nocturnos. Cada carrera reúne a ocho pilotos a 150 cc. La IA ocupa las plazas libres.
 
-[![Sahur en Bala con la parrilla de salida de Turnpike bajo la lluvia](Media/Turnpike-V6.jpg)](Media/Turnpike-V6.mp4)
+[Ver Cañón y lluvia · MP4 de 60 s](Media/Canon-lluvia-PK10.mp4) · [Pruebas y mediciones](Informes/PK10.md). El vídeo reconstruye las trayectorias del simulador C++ fuera de Unreal.
 
-[Ver la demostración de Turnpike en MP4](Media/Turnpike-V6.mp4) · [Controles y configuración](LEEME.md) · [Circuitos](Informes/Circuitos.md) · [Audio](Informes/Audio.md)
+## Cambios de PK10
 
-El vídeo de 64 segundos es una simulación externa a 1080p y 60 fps, con el código de carrera y los modelos del proyecto. Empieza con *Lie to me*. A los 17,7 s se ve el choque contra el tráfico y la caída a segunda. A los 24 s suena InvasoraFM con *Pq Sigues Fingiendo*. La llegada comienza a los 56,9 s. En el juego, SupremaFM abre con *fakemink + feng type beat see ya*. Las tres emisoras suman 15 canciones y tienen anuncios propios.
+- Cañón queda sin barandillas de contención. El lado abierto permite caer. El pie de roca de la ladera izquierda y las paredes de la galería de Rocky Pass tienen contacto lateral.
+- En Polvito, Rocky Pass y Turnpike cuesta un poco más cerrar la curva a alta velocidad y el giro tarda más en disiparse. Bajo techo se recupera el agarre gradualmente.
+- El acelerador mantiene el empuje al derrapar. La dirección controla la trayectoria incluso si te alejas de la calzada. Al soltar el derrape con carga obtienes un miniturbo.
+- Hay [rutas y terrenos nuevos en los nueve mapas](Informes/Terrenos.md). Para tomar el muelle de Polvito entra por la izquierda desde el metro 868, alinea el kart antes del primer hueco y prepara la salida a la derecha antes del tercero.
+- En la [sala de espera](Informes/Online.md), pulsa **Espacio o Start** para marcarte listo. El anfitrión inicia la carrera al reunir las confirmaciones. En resultados, **Intro o A** vuelve a la misma sala. También se vuelve automáticamente tras diez segundos, una vez sincronizada la carrera.
+- Se conservan los 23 pilotos de PK9, incluidos Subaru y Bart, y sus nueve vehículos, incluida la Bullet Bike. PK9 y PK10 usan protocolos de red diferentes.
 
-## Para probar los cambios
-
-Subaru y Bart Simpson están al final de la selección de pilotos. Bart conserva el traje de Bartman del FBX proporcionado. Bullet Bike es el noveno vehículo y se elige en la fila de vehículos del taller. Incluyen retratos, dos niveles de detalle, gestos, baile y reacción al choque. Esta incorporación se probó desde Unreal y en una distribución ejecutable para Windows.
-
-
-- En **Carrera libre**, elige **Turnpike** y prueba a **Tung Tung Tung Sahur** en **Bala**. La vagoneta gira antes de que su trayectoria termine de cambiar. Aprovecha el rebufo de otro piloto y sal de su línea antes de llegar al tráfico. Un choque contra un vehículo de carretera te deja parado en segunda durante dos segundos.
-- Prueba **Banshee Boardwalk** con niebla densa. Cambia entre los cinco perfiles de gráficos desde **F2** o **View** en el taller. El mismo menú permite ajustar los volúmenes y reasignar controles.
-- Se conservan Harry, Tori y emanem, junto con las estadísticas especiales de Nermal en Vórtice. El resto de la parrilla tiene velocidades más próximas y conserva diferencias de masa, agarre y aceleración.
+Consulta la [guía de física y validación](Informes/PK10.md) y los [controles](LEEME.md). La demostración Turnpike-V6 en la carpeta Media corresponde a una entrega anterior.
 
 ## Primera ejecución
 
-El repositorio contiene el proyecto fuente. Extrae la carpeta completa en la PC con Unreal, cierra el editor y ejecuta **Preparar_y_jugar.cmd**. Necesitas Visual Studio 2022 con desarrollo de juegos con C++, MSVC y el SDK de Windows. El lanzador verifica los archivos, compila el módulo y prepara texturas, ocho materiales, nueve sondas HDR y 42 sonidos. Espera a que se abra el taller.
+El repositorio contiene el proyecto fuente. Para jugar por Internet conserva la configuración privada del producto EOS. Si aún no tienes `Config/DefaultOnline.ini`, arrastra la carpeta de la distribución PK9 sobre `Preparar_online_PK10.cmd` antes de compilar. El asistente comprueba los campos y conserva la configuración local existente. El archivo de credenciales se excluye del ZIP fuente y de Git.
+
+Extrae la carpeta completa en la PC con Unreal, cierra el editor y ejecuta **Preparar_y_jugar.cmd**. Necesitas Visual Studio 2022 con desarrollo de juegos con C++, MSVC y el SDK de Windows. El lanzador verifica los archivos, compila el módulo y prepara texturas, ocho materiales, nueve sondas HDR y 42 sonidos. Espera a que se abra el taller.
 
 | Para jugar | Abre |
 |---|---|
@@ -36,10 +36,10 @@ El repositorio contiene el proyecto fuente. Extrae la carpeta completa en la PC 
 | Probar Cañón con conducción automática | `Probar_en_UE.cmd` |
 | Generar la distribución de Windows | `Empaquetar.cmd` |
 
-Las salas de Internet usan EOS y códigos de invitación `PK9`. Todos los participantes deben usar esta misma versión del proyecto. El modo LAN por TCP 7777 permanece disponible para una red de confianza o una VPN compartida.
+Las salas de Internet usan EOS y códigos de invitación `PK10`. Todos los participantes deben usar esta misma versión del proyecto. El modo LAN por TCP 7777 permanece disponible para una red de confianza o una VPN compartida.
 
 ## Verificación
 
-Pasaron [918 carreras del simulador C++](Tests/Sim/Resultados.txt), con las 207 combinaciones de piloto y vehículo repartidas entre las pruebas de cada pista, y [dos ensayos TCP locales](Tests/Net/LEEME.md) de dos y ocho participantes. Se detectó un mando USB en la PC de desarrollo. La compilación del editor y la importación en Unreal 5.6.1 pasaron. Se revisaron Subaru, Bart y Bullet Bike en el taller. El paquete de Windows se compiló y se comprobó que abre, completa una vuelta y crea una sala privada de EOS. Quedan pendientes las pulsaciones con mandos físicos y las partidas entre equipos.
+Pasaron [108 carreras completas del simulador y tres vueltas de referencia](Tests/Sim/Resultados.txt), [pruebas de terreno](Tests/Sim/Terrenos.txt), [15 recorridos del muelle](Tests/Sim/Muelle.txt) y [ensayos locales de la sala](Tests/Net/LEEME.md). El código de esta revisión se ha probado fuera del motor. Falta compilar en UE 5.6.1, comprobar la cámara dentro del juego y verificar una sesión real de EOS entre dos PC.
 
 [Guía de diagnóstico](LEEME.md) · [Poses de conducción](Tools/Models/Referencia-poses.jpg) · [Recursos](Informes/Recursos.md)

@@ -11,3 +11,4 @@
 *.mp4 binary
 *.uasset binary
 *.umap binary
+*.cmd whitespace=cr-at-eol

@@ -60,11 +60,13 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
     pk::Race Race;
-    pk::Network SessionPK;
     TSharedPtr<pk::EOSRoom> InternetPK;
+    // SessionPK holds non-owning links into InternetPK and must close first.
+    pk::Network SessionPK;
     void* EOSRuntimePK=nullptr;
     bool InternetModePK=false,InternetPendingPK=false;
     FString InternetStatusPK,RoomCodePK;
+    float ResultsDelayPK=0;
     void OpenInternetPK(const FString& Code);
     void TickInternetPK(float Dt);
     int LocalSlot=0;
@@ -130,7 +132,7 @@ private:
     void StartPK();
     void RemoveSplitPK();
     void StepPK(double Dt,const std::array<pk::Input,8>& Inputs,unsigned Mask);
-    bool OnlinePK=false;
+    bool OnlinePK=false,ExitArmedPK=false;
     float CancelPK=0;
     int IntroTicksPK=0;
     TMap<FString,TSharedPtr<FPKModel>> Models;
@@ -159,7 +161,7 @@ private:
     FRotator ViewRotationPK=FRotator::ZeroRotator;
     int Sector=-1;
     bool Bot=false,GodMode=false,LookBack=false,WasIdle=true;
-    void Garage();
+    void Garage(bool KeepRoom=false);
     void BeginRace(bool Restart=false);
     void Advance();
     void Finish();

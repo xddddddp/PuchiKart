@@ -57,7 +57,7 @@ struct EOSRoom::Impl {
     unsigned generation=0;
     int nextLink=0;
     int destructions=0;
-    bool sdk=false,active=false,ready=false,hosting=false,sealed=false,sessionCreated=false;
+    bool sdk=false,active=false,ready=false,hosting=false,sealed=false,sessionCreated=false,sessionStarted=false;
     double age=0;
 
     Operation* Op(int link=-1,bool refresh=false) {
@@ -90,7 +90,7 @@ struct EOSRoom::Impl {
     }
     void Stop() {
         const bool wasActive=active;
-        active=ready=false;sealed=true;++generation;
+        active=ready=sessionStarted=false;sealed=true;++generation;
         if(incoming!=EOS_INVALID_NOTIFICATIONID)EOS_P2P_RemoveNotifyPeerConnectionRequest(p2p,incoming);
         if(closed!=EOS_INVALID_NOTIFICATIONID)EOS_P2P_RemoveNotifyPeerConnectionClosed(p2p,closed);
         if(expiry!=EOS_INVALID_NOTIFICATIONID)EOS_Connect_RemoveNotifyAuthExpiration(connect,expiry);
@@ -130,7 +130,7 @@ struct EOSRoom::Impl {
         config=value;
         if(!sdk && !SDKUsers) {
             EOS_InitializeOptions options{};options.ApiVersion=EOS_INITIALIZE_API_LATEST;
-            options.ProductName="Puchi Kart";options.ProductVersion="0.6.0-online2";
+            options.ProductName="Puchi Kart";options.ProductVersion="0.6.0-pk10";
             const auto result=EOS_Initialize(&options);
             if(result!=EOS_EResult::EOS_Success && result!=EOS_EResult::EOS_AlreadyConfigured){error="No se pudo iniciar EOS.";return false;}
             OwnSDK=result==EOS_EResult::EOS_Success;
@@ -204,7 +204,7 @@ struct EOSRoom::Impl {
         }
         EOS_Sessions_CreateSessionModificationOptions options{};
         options.ApiVersion=EOS_SESSIONS_CREATESESSIONMODIFICATION_API_LATEST;options.SessionName=sessionName.c_str();
-        options.BucketId="PuchiKart-V6-p9";options.MaxPlayers=Slots;options.LocalUserId=user;options.bSanctionsEnabled=EOS_TRUE;
+        options.BucketId="PuchiKart-V6-p10";options.MaxPlayers=Slots;options.LocalUserId=user;options.bSanctionsEnabled=EOS_TRUE;
         EOS_HSessionModification modification=nullptr;
         auto result=EOS_Sessions_CreateSessionModification(sessions,&options,&modification);
         if(result!=EOS_EResult::EOS_Success){Fail("Crear sala",result);return;}
@@ -212,7 +212,9 @@ struct EOSRoom::Impl {
         privacy.ApiVersion=EOS_SESSIONMODIFICATION_SETPERMISSIONLEVEL_API_LATEST;privacy.PermissionLevel=EOS_EOnlineSessionPermissionLevel::EOS_OSPF_InviteOnly;
         result=EOS_SessionModification_SetPermissionLevel(modification,&privacy);
         EOS_SessionModification_SetJoinInProgressAllowedOptions joining{};
-        joining.ApiVersion=EOS_SESSIONMODIFICATION_SETJOININPROGRESSALLOWED_API_LATEST;joining.bAllowJoinInProgress=EOS_FALSE;
+        // One private EOS session spans all races. Incoming gates admission
+        // by socket, seat count and the per-race seal, including on re-entry.
+        joining.ApiVersion=EOS_SESSIONMODIFICATION_SETJOININPROGRESSALLOWED_API_LATEST;joining.bAllowJoinInProgress=EOS_TRUE;
         if(result==EOS_EResult::EOS_Success)result=EOS_SessionModification_SetJoinInProgressAllowed(modification,&joining);
         if(result==EOS_EResult::EOS_Success) {
             EOS_Sessions_UpdateSessionOptions update{};update.ApiVersion=EOS_SESSIONS_UPDATESESSION_API_LATEST;
@@ -238,7 +240,7 @@ struct EOSRoom::Impl {
                 else if(auto* link=self.Find(op.link))self.Drop(*link);
                 return;
             }
-            if(op.link<0){self.ready=true;self.invitation="PK9."+self.userId+"."+self.socket.SocketName;}
+            if(op.link<0){self.ready=true;self.invitation="PK10."+self.userId+"."+self.socket.SocketName;}
             else if(auto* link=self.Find(op.link);link) {
                 if(!link->closed)link->ready=true;
                 else {
@@ -304,15 +306,15 @@ bool EOSRoom::Begin(const EOSConfig& config,const std::string& code,const std::s
     self.age=0;self.hosting=code.empty();self.sealed=false;self.userId.clear();
     std::string socketName=freshSocket;
     if(!self.hosting) {
-        if(code.size()!=69 || code.substr(0,4)!="PK9." || code[36]!='.' || !Hex32(code.substr(4,32)) || !Hex32(code.substr(37))) {
+        if(code.size()!=70 || code.substr(0,5)!="PK10." || code[37]!='.' || !Hex32(code.substr(5,32)) || !Hex32(code.substr(38))) {
             self.error="Código inválido. Copiá la invitación completa del anfitrión.";return false;
         }
-        socketName=code.substr(37);
+        socketName=code.substr(38);
     }
     if(!Hex32(socketName)){self.error="No se pudo crear el identificador de sala.";return false;}
     if(!self.Initialize(config))return false;
     if(!self.hosting) {
-        self.host=EOS_ProductUserId_FromString(code.substr(4,32).c_str());
+        self.host=EOS_ProductUserId_FromString(code.substr(5,32).c_str());
         if(!EOS_ProductUserId_IsValid(self.host)){self.error="El código no identifica a un anfitrión válido.";return false;}
     }
     self.socket={};self.socket.ApiVersion=EOS_P2P_SOCKETID_API_LATEST;
@@ -353,7 +355,10 @@ int EOSRoom::HostLink() const{return impl->hosting || impl->links.empty()?-1:imp
 void EOSRoom::CloseLink(int id){if(auto* link=impl->Find(id))impl->Drop(*link);}
 void EOSRoom::Seal(){
     auto& self=*impl;self.sealed=true;
-    if(self.hosting && self.sessionCreated) {
+    // Discard peers still registering as the grid was locked.
+    for(auto& link:self.links)if(!link.taken&&!link.closed)self.Drop(link);
+    if(self.hosting && self.sessionCreated && !self.sessionStarted) {
+        self.sessionStarted=true;
         EOS_Sessions_StartSessionOptions options{};options.ApiVersion=EOS_SESSIONS_STARTSESSION_API_LATEST;
         options.SessionName=self.sessionName.c_str();
         EOS_Sessions_StartSession(self.sessions,&options,self.Op(),[](const EOS_Sessions_StartSessionCallbackInfo* data){
@@ -361,6 +366,9 @@ void EOSRoom::Seal(){
             if(room.Current(op) && data->ResultCode!=EOS_EResult::EOS_Success)room.Fail("Iniciar sala",data->ResultCode);
         });
     }
+}
+void EOSRoom::Reopen(){
+    if(impl->active && impl->hosting && impl->sessionCreated)impl->sealed=false;
 }
 int EOSRoom::Send(int id,const unsigned char* data,int size) {
     auto& self=*impl;auto* link=self.Find(id);

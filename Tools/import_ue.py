@@ -1,6 +1,5 @@
 """Executed by Unreal's Python commandlet. Keep WAV/HDR sources outside Content."""
 from pathlib import Path
-from bisect import bisect_right
 import hashlib
 import json
 import math
@@ -114,7 +113,7 @@ if not report['albedos']:raise RuntimeError('Missing PKM1 source textures')
 record()
 log('PK_MIPMAPS_OK '+str(report['albedos']))
 
-def static_bounce(circuit, source, route, roofs):
+def static_bounce(circuit, source, sockets):
     """Prepare the static scenery light per PKM vertex, in linear space.
 
     The procedural track has no unique UV layout. A small streamed table is
@@ -138,36 +137,21 @@ def static_bounce(circuit, source, route, roofs):
         offset+=36*nv+4*ni
     if not vertices or offset!=len(source):raise ValueError('Invalid mesh '+circuit)
 
-    # Same road profile and pole spacing as Geometry and RoadLightPK.
-    line=[tuple(map(float,row.split(','))) for row in route.splitlines() if row.strip()]
-    cover=[tuple(map(float,row.split(','))) for row in roofs.splitlines() if row.strip()]
-    line.append(line[0])
-    arc=[0.]
-    for a,b in zip(line,line[1:]):
-        arc.append(arc[-1]+math.dist(a[:3],b[:3]))
-    length=arc[-1]
-
-    def at(distance):
-        distance%=length
-        i=bisect_right(arc,distance)-1
-        t=(distance-arc[i])/(arc[i+1]-arc[i])
-        return tuple(x+(y-x)*t for x,y in zip(line[i],line[i+1]))
-
+    # Exported by Tools/Tracks/StreetLights.cpp from the same shoulder,
+    # branch, clearance and grade data as the live lights in Geometry().
     lights={}
     haunted=circuit=='Banshee'
     hues=((.19,.93,.61),(.36,.55,.91)) if haunted else ((1.,.44,.155),(.285,.5,1.))
-    if circuit!='Meteoro':
-        for j,s in enumerate(range(0,math.ceil(length-12.),66 if haunted else 33)):
-            if any(a*length-.8<s<b*length+.8 for a,b in cover):continue
-            x,y,z,r=at(s)
-            left,right=at(s-2.8),at(s+2.8)
-            bearing=math.atan2(right[1]-left[1],right[0]-left[0])
-            d=(r-1.07)*(-1 if j%2 else 1)
-            x,y=x-math.sin(bearing)*d,y+math.cos(bearing)*d
-            for dx in (-1,0,1):
-                for dy in (-1,0,1):
-                    key=math.floor(x/18)+dx, math.floor(y/18)+dy
-                    lights.setdefault(key,[]).append((x,y,z+3.71,hues[j%2]))
+    for row in sockets.splitlines():
+        name,side,px,py,pz=row.split(',')
+        if name!=circuit:continue
+        x,y,z=float(px),float(py),float(pz)
+        for dx in (-1,0,1):
+            for dy in (-1,0,1):
+                key=math.floor(x/18)+dx, math.floor(y/18)+dy
+                lights.setdefault(key,[]).append((x,y,z,hues[int(side)<0]))
+    if bool(lights)!=(circuit!='Meteoro'):
+        raise ValueError('Check LampBake.csv against '+circuit)
 
     # Coarse horizon of surrounding scenery. Group duplicate positions from
     # material seams; never change alpha masks or the original surface color.
@@ -203,15 +187,16 @@ def static_bounce(circuit, source, route, roofs):
 baked=base/'Content'/'Puchi'/'Baked'
 baked.mkdir(parents=True,exist_ok=True)
 report['baked']={}
+sockets=(base/'Tools'/'Tracks'/'LampBake.csv').read_bytes()
 for circuit in circuits:
     model=(baked.parent/'Models'/(circuit+'.pkm')).read_bytes()
     guide=(baked.parent/'Tracks'/(circuit+'.csv')).read_bytes()
     ceiling=(baked.parent/'Tracks'/(circuit+'_ceiling.csv')).read_bytes()
     target=baked/(circuit+'.pkb')
-    key=signature+' '+circuit+' '+hashlib.sha256(model+guide+ceiling).hexdigest()
+    key=signature+' '+circuit+' '+hashlib.sha256(model+guide+ceiling+sockets).hexdigest()
     table=target.read_bytes() if target.is_file() else b''
     if not table or key+' '+hashlib.sha256(table).hexdigest() not in cache_in:
-        table=static_bounce(circuit,model,guide.decode('utf8'),ceiling.decode('utf8'))
+        table=static_bounce(circuit,model,sockets.decode('utf8'))
         target.write_bytes(table)
     cache_out.append(key+' '+hashlib.sha256(table).hexdigest())
     report['baked'][circuit]=(len(table)-12)//4

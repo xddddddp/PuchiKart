@@ -5,7 +5,7 @@ $flags='-PKOnlineHost'
 if($Mode -eq 'Join') {
     if(!$RoomCode){$RoomCode=[string](Get-Clipboard -Raw)}
     $RoomCode=$RoomCode.Trim()
-    if($RoomCode -cnotmatch '^PK9\.[0-9a-f]{32}\.[0-9a-f]{32}$') {
+    if($RoomCode -cnotmatch '^PK10\.[0-9a-f]{32}\.[0-9a-f]{32}$') {
         throw 'Copia el codigo completo de la sala antes de ejecutar Unirse_online.cmd.'
     }
     $flags="-PKRoom=$RoomCode"

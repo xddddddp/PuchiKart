@@ -19,8 +19,10 @@ struct Frame {
 
 // Single-threaded TCP LAN or ordered external transport. Only the host commits ticks. Every participant,
 // including the host, uses the very same quantized commands in StepPlayers.
-// Call Poll once each render frame. When Started changes, load Setup and call
-// Ready. When Running, call Submit once, then drain Next at 1/60 s per frame.
+// Poll once per render frame, including on the scoreboard. SetReady is the
+// driver's lobby vote. Ready acknowledges actual map load after Start.
+// While Running, Submit once then drain Next at 60 Hz. EndRace acknowledges
+// the final tick and lets the host reopen the room without dropping links.
 class Network {
 public:
     Network() = default;
@@ -30,12 +32,18 @@ public:
     bool Host(int port);
     bool Join(const char* ipv4,int port);
     bool OpenOnline(PacketTransport& transport);
-    void Poll(double dt,int pilot,int vehicle);
+    void Poll(double dt,int pilot,int vehicle,int map=0);
+    bool SetReady(bool value);
+    bool LocalReady() const;
+    bool Occupied(int slot) const;
+    bool IsReady(int slot) const;
+    bool CanStart() const;
     bool Start(Grid grid);
     const Grid& Setup() const;
     void Ready();
     void Submit(const Input& input);
     bool Next(Frame& frame);
+    void EndRace();
     void Close();
     bool Active() const;
     bool Server() const;

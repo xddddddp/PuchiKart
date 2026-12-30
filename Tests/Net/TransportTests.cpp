@@ -17,7 +17,7 @@ public:
     Memory(Hub& h,int i):hub(h),index(i){}
     bool Hosting() const override{return index<0;}
     int HostLink() const override{return index;}
-    int Accept() override{for(int i=0;i<hub.guests;++i)if(!hub.wires[i].accepted&&!hub.wires[i].closed){hub.wires[i].accepted=true;return i;}return -1;}
+    int Accept() override{if(hub.sealed)return -1;for(int i=0;i<hub.guests;++i)if(!hub.wires[i].accepted&&!hub.wires[i].closed){hub.wires[i].accepted=true;return i;}return -1;}
     int Send(int id,const unsigned char* data,int size) override {
         auto& wire=hub.wires[id];if(wire.closed)return -1;
         if(++sends%17==0)return 0;
@@ -33,6 +33,7 @@ public:
     }
     void CloseLink(int id) override{hub.wires[id].closed=true;}
     void Seal() override{hub.sealed=true;}
+    void Reopen() override{hub.sealed=false;}
 };
 bool Equal(const pk::Input& a,const pk::Input& b){
     return a.throttle==b.throttle&&a.brake==b.brake&&a.steer==b.steer&&a.drift==b.drift&&a.shiftUp==b.shiftUp&&
@@ -46,6 +47,41 @@ void Test(int players){
     pk::Network host;std::array<pk::Network,7> guests;
     Check(host.OpenOnline(hostLink),"open host");
     for(int i=0;i<players-1;++i)Check(guests[i].OpenOnline(*guestLinks[i]),"open guest");
+    auto poll=[&](int map,int car=0) {
+        host.Poll(1./60.,0,car,map);
+        Check(host.Active(),"host alive");
+        for(int i=0;i<players-1;++i) {
+            guests[i].Poll(1./60.,i+1,i+1);
+            Check(guests[i].Active(),"guest alive");
+        }
+    };
+    for(int j=0;j<30;++j)poll(0);
+    Check(host.Count()==players&&!host.Start({})&&!host.CanStart(),"all must confirm");
+    auto confirm=[&]() {
+        Check(host.SetReady(true),"host ready");
+        for(int i=0;i<players-1;++i)Check(guests[i].SetReady(true),"guest ready");
+    };
+    confirm();
+    for(int j=0;j<15;++j)poll(0);
+    Check(host.CanStart()&&!guests[0].CanStart()&&!guests[0].Start({}),"only host can start");
+    Check(guests[0].SetReady(false),"cancel guest");
+    for(int j=0;j<15;++j)poll(0);
+    Check(!host.CanStart()&&!host.IsReady(guests[0].Slot()),"cancel reaches host");
+    Check(guests[0].SetReady(true),"guest re-ready");
+    for(int j=0;j<15;++j)poll(0,1);
+    Check(!host.CanStart()&&!host.LocalReady(),"changing kart cancels host ready");
+    Check(host.SetReady(true),"host re-ready");
+    // A crossed packet voting for the old track cannot re-arm the guest.
+    Check(guests[0].SetReady(true),"vote in transit");
+    for(int j=0;j<20;++j)poll(5,1);
+    Check(!host.CanStart()&&!host.LocalReady(),"new track clears votes");
+    for(int i=0;i<players-1;++i) {
+        Check(!host.IsReady(guests[i].Slot())&&!guests[i].LocalReady(),"stale votes rejected");
+        Check(guests[i].Setup().map==5&&guests[i].Setup().cars[0]==1,"guest sees host and track");
+        Check(guests[i].Occupied(0)&&!guests[i].Occupied(-1)&&!guests[i].Occupied(8),"seat bounds");
+    }
+    for(int j=0;j<20;++j)poll(0);
+    confirm();
     std::vector<pk::Frame> frames;std::array<int,7> consumed{};
     bool started=false;
     for(int tick=0;tick<1600;++tick){
@@ -75,10 +111,57 @@ void Test(int players){
     }
     Check(started&&hub.sealed&&frames.size()==180,"sealed room and bounded shared sequence");
     for(int i=0;i<players-1;++i)Check(consumed[i]==180,"all guests consumed every frame");
+    host.EndRace();
+    for(int i=1;i<players-1;++i)guests[i].EndRace();
+    for(int j=0;j<120;++j)poll(0);
+    Check(!host.Running()&&host.Started()&&hub.sealed,"wait for the final results acknowledgement");
+    guests[0].EndRace();
+    for(int j=0;j<2400;++j)poll(5);
+    Check(!host.Started()&&!hub.sealed&&host.Count()==players&&!host.CanStart(),"persistent room after results");
+    for(int i=0;i<players-1;++i) {
+        Check(!guests[i].Started()&&!guests[i].LocalReady()&&guests[i].Slot()==i+1,"slot preserved, votes reset");
+        Check(guests[i].Setup().map==5,"new host map visible");
+    }
+    confirm();
+    for(int j=0;j<20;++j)poll(5);
+    pk::Grid second;second.map=5;second.seed=141;
+    Check(host.Start(second)&&hub.sealed,"start second race on same links");
+    host.Ready();
+    int received=0;
+    for(int j=0;j<80;++j) {
+        poll(5);
+        pk::Frame f;
+        while(host.Next(f)) {
+            for(const auto& in:f.inputs)Check(Equal(in,{}),"no input leaks into next race");
+        }
+        for(int i=0;i<players-1;++i) {
+            if(guests[i].Started())guests[i].Ready();
+            while(guests[i].Next(f)) {
+                Check(guests[i].Setup().seed==141,"new seed");
+                if(!i)++received;
+            }
+        }
+    }
+    Check(received>=50,"second race actually running");
+    // A desynchronized client that reached results early must keep
+    // reading even beyond the normal frame queue depth.
+    guests[0].EndRace();
+    for(int j=0;j<400;++j){
+        poll(5);
+        pk::Frame f;
+        while(host.Next(f)){}
+        for(int i=1;i<players-1;++i)while(guests[i].Next(f)){}
+    }
+    host.EndRace();
+    // With eight players, leave some still sending heartbeats but no
+    // finish acknowledgement. The host must recover after the grace period.
+    for(int j=0;j<1900;++j)poll(5);
+    Check(!host.Started()&&!hub.sealed&&host.Count()==players,"bounded results wait without disconnect");
+    for(int i=0;i<players-1;++i)Check(!guests[i].Started(),"forced return preserves seats");
     guests[0].Close();host.Poll(.02,0,0);Check(host.Count()==players-1,"guest disconnect removes player");
     host.Close();
     for(int i=1;i<players-1;++i){guests[i].Poll(.02,i+1,i+1);Check(!guests[i].Active(),"host disconnect closes guests");}
-    std::printf("PASS ordered transport %d players, fragmented packets, pending sends, equal 180 frames and disconnects.\n",players);
+    std::printf("PASS ordered transport %d players: ready/cancel, stale votes, fragments, 180 equal frames, delayed results, 40s lobby, second heat and recovery.\n",players);
 }
 }
 int main(){Test(2);Test(8);}

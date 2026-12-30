@@ -2,7 +2,11 @@
 
 Desde el taller, pulsar **O** para crear una sala de Internet. EOS identifica este dispositivo mediante Connect Device ID. Al terminar de crear la sala, el juego copia automáticamente su código al portapapeles. Compartirlo únicamente con los invitados. Pulsar **C** para copiarlo de nuevo.
 
-El invitado copia el código completo y pulsa **J** en el taller. El anfitrión espera a que aparezcan los jugadores y pulsa Espacio para empezar. Hay ocho plazas y los puestos vacíos los ocupa la IA. No se admiten incorporaciones después de empezar. Esc permite salir. Al volver al taller se cierra la sala y hay que crear otra para la siguiente partida.
+El invitado copia el código completo **PK10.** y pulsa **J** en el taller. La sala de espera muestra ocho plazas, piloto, vehículo y confirmación. **Espacio / Start** marca **Listo** desde cualquier fila. También sirve **Intro / A** en la última fila. **Esc / B** cancela la confirmación. Si se modifica el circuito, todos deben confirmar de nuevo. Cada piloto puede cambiar su selección y volver a marcar **Listo**. El anfitrión también confirma y, cuando todos están listos y hay al menos un invitado, pulsa **Iniciar carrera**. La IA cubre las plazas vacías.
+
+Al llegar a resultados se mantienen las conexiones. Pulsar **Intro / A** vuelve a la sala una vez sincronizado el último paso de la carrera. También se vuelve automáticamente tras diez segundos. El código, el anfitrión y las plazas se conservan. Las confirmaciones y las entradas de conducción se reinician. Se puede cambiar de circuito e invitar a más personas entre carreras.
+
+**Esc / B** sin estar listo abandona la sala. Durante una carrera hay que mantener **Esc / Start** 1,5 segundos para salir. La IA sustituye a los invitados que abandonan la carrera. Si el anfitrión sale, la sala se cierra.
 
 En Windows también se puede usar Crear_online.cmd y Unirse_online.cmd. El segundo lee el código del portapapeles. Las versiones de juego y recursos deben coincidir en todas las computadoras.
 
@@ -14,4 +18,6 @@ La configuración de cliente está en Config/DefaultOnline.ini. No se incluye en
 
 La identidad de dispositivo es local. Probar con dos ventanas del mismo usuario puede producir la misma identidad. Para comprobar una partida real entre jugadores, usar dos computadoras con identidades distintas. La desaparición de esa identidad puede perder la asociación con ese jugador, porque esta versión no incluye vinculación de cuentas ni progreso en la nube.
 
-La compilación del editor, las pruebas TCP y las pruebas del transporte ordenado se verifican en Windows. EOSSmoke permite probar autenticación, creación de sala y registro del anfitrión contra el servicio real. La prueba de transporte simula fragmentación, envíos pendientes y desconexiones con dos y ocho participantes. Se verificó que el ejecutable empaquetado crea una sala de EOS cargando las DLL de su propia carpeta. La carrera real entre dos computadoras por Internet sigue pendiente de prueba.
+La misma sesión privada de EOS abarca todas las carreras. El anfitrión inicia la sesión de EOS una vez y bloquea la admisión de enlaces nuevos durante cada carrera. Al volver a la sala permite otra vez el registro de invitados. El juego sigue atendiendo los mensajes de red en la pantalla de resultados. Espera los acuses de los participantes conectados hasta 30 segundos para que un cliente desincronizado no deje al resto atrapado en resultados.
+
+Las [pruebas locales de PK10](../Tests/Net/LEEME.md) cubren TCP y un transporte ordenado simulado con fragmentación y envíos pendientes. El ensayo opcional EOSSmoke usa dos dispositivos y dos carreras breves. Queda pendiente ejecutarlo contra el servicio real, compilar en Unreal y verificar dos carreras consecutivas entre dos computadoras. Las comprobaciones anteriores de la DLL y creación de sala corresponden a PK9.

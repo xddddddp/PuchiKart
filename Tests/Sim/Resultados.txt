@@ -1,26 +1,27 @@
+Derrape sin turbo 128.75 -> 167.54 km/h, pico con turbo 213.12 km/h
 400 eighth-place draws in close pack: Torta de Jamon 83, Viagra 11, Torta 12.
 PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, 207 builds, 11 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection, fairness, traffic, stun timings, glider, wake and AI pace.
-Seed 29 Chavoltepec: lap 28.028, P3, shifts 7, 3-4 5, contacts 9, hit interactions 1, drifts 13, swaps in race 0, overlaps 0
-Longest drift 1.775 s, two slots occupied 0.000 s, empty afterwards no, items used 0, hits given 0
-Seed 29 Canyon: lap 77.564, P7, shifts 17, 3-4 6, contacts 12, hit interactions 6, drifts 18, swaps in race 0, overlaps 0
-Longest drift 2.342 s, two slots occupied 0.000 s, empty afterwards no, items used 4, hits given 2
-Seed 195 Canyon: lap 66.395, P3, shifts 7, 3-4 5, contacts 12, hit interactions 8, drifts 13, swaps in race 0, overlaps 0
-Longest drift 2.675 s, two slots occupied 0.000 s, empty afterwards no, items used 11, hits given 6
-PASS Castle       168.950s, P5, boxes 150, hits 54, pad/drift 174, shifts 197, edge samples 36
-PASS Castle       100 extra seeds at 60 fps
-PASS Chavoltepec  78.076s, P1, boxes 47, hits 19, pad/drift 184, shifts 57, edge samples 2
-PASS Chavoltepec  100 extra seeds at 60 fps
-PASS Canyon       211.808s, P1, boxes 202, hits 63, pad/drift 213, shifts 211, edge samples 67
-PASS Canyon       100 extra seeds at 60 fps
-PASS Rocky        278.402s, P3, boxes 340, hits 116, pad/drift 316, shifts 317, edge samples 162
-PASS Rocky        100 extra seeds at 60 fps
-PASS Galaxy       77.354s, P8, boxes 60, hits 20, pad/drift 89, shifts 91, edge samples 14
-PASS Galaxy       100 extra seeds at 60 fps
-PASS Misty        107.377s, P4, boxes 78, hits 31, pad/drift 177, shifts 114, edge samples 27
-PASS Misty        100 extra seeds at 60 fps
-PASS Meteoro      121.153s, P2, boxes 113, hits 36, pad/drift 142, shifts 133, edge samples 24
-PASS Meteoro      100 extra seeds at 60 fps
-PASS Banshee      152.795s, P1, boxes 130, hits 42, pad/drift 161, shifts 170, edge samples 54
-PASS Banshee      100 extra seeds at 60 fps
-PASS Turnpike     167.719s, P8, boxes 113, hits 30, pad/drift 45, shifts 139, edge samples 0
-PASS Turnpike     100 extra seeds at 60 fps
+Seed 29 Chavoltepec: lap 32.595, P6, shifts 12, 3-4 5, contacts 7, hit interactions 2, drifts 12, swaps in race 0, overlaps 0
+Longest drift 1.550 s, two slots occupied 0.000 s, empty afterwards no, items used 2, hits given 0
+Seed 29 Canyon: lap 70.617, P3, shifts 13, 3-4 6, contacts 13, hit interactions 10, drifts 12, swaps in race 0, overlaps 0
+Longest drift 3.942 s, two slots occupied 1.750 s, empty afterwards yes, items used 11, hits given 7
+Seed 195 Canyon: lap 76.269, P7, shifts 18, 3-4 7, contacts 15, hit interactions 9, drifts 17, swaps in race 0, overlaps 0
+Longest drift 3.258 s, two slots occupied 0.000 s, empty afterwards no, items used 8, hits given 5
+PASS Castle       169.829s, P4, boxes 141, hits 51, pad/drift 164, shifts 211, edge samples 427
+PASS Castle       10 extra seeds at 60 fps
+PASS Chavoltepec  87.503s, P3, boxes 53, hits 18, pad/drift 143, shifts 93, edge samples 346
+PASS Chavoltepec  10 extra seeds at 60 fps
+PASS Canyon       217.608s, P3, boxes 181, hits 68, pad/drift 198, shifts 248, edge samples 1034
+PASS Canyon       10 extra seeds at 60 fps
+PASS Rocky        272.248s, P4, boxes 267, hits 81, pad/drift 299, shifts 299, edge samples 1020
+PASS Rocky        10 extra seeds at 60 fps
+PASS Galaxy       82.313s, P1, boxes 68, hits 24, pad/drift 73, shifts 167, edge samples 546
+PASS Galaxy       10 extra seeds at 60 fps
+PASS Misty        104.894s, P1, boxes 95, hits 35, pad/drift 146, shifts 122, edge samples 288
+PASS Misty        10 extra seeds at 60 fps
+PASS Meteoro      120.362s, P3, boxes 112, hits 27, pad/drift 122, shifts 128, edge samples 193
+PASS Meteoro      10 extra seeds at 60 fps
+PASS Banshee      158.445s, P3, boxes 153, hits 64, pad/drift 125, shifts 161, edge samples 391
+PASS Banshee      10 extra seeds at 60 fps
+PASS Turnpike     154.328s, P4, boxes 134, hits 40, pad/drift 48, shifts 155, edge samples 0
+PASS Turnpike     10 extra seeds at 60 fps

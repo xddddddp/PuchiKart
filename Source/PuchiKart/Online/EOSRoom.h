@@ -32,6 +32,7 @@ public:
     int Receive(int link,unsigned char* data,int capacity) override;
     void CloseLink(int link) override;
     void Seal() override;
+    void Reopen() override;
 private:
     struct Impl;
     std::unique_ptr<Impl> impl;

@@ -1,0 +1,11 @@
+PASS invalid endpoint guard, lobby timeout, reconnect, load deadline, AI fallback and bounded catch-up.
+PASS TCP 127.0.0.1 Chavoltepec 2 participants: 2133 shared frames, 2 connected, equal results.
+PASS Same host, reopened TCP lobby and new participant after 18 s on scoreboard.
+PASS TCP 127.0.0.1 Turnpike 8 participants: 4722 shared frames, 7 connected, equal results.
+PASS Same host, reopened TCP lobby and new participant after 18 s on scoreboard.
+PASS ordered transport 2 players: ready/cancel, stale votes, fragments, 180 equal frames, delayed results, 40s lobby, second heat and recovery.
+PASS ordered transport 8 players: ready/cancel, stale votes, fragments, 180 equal frames, delayed results, 40s lobby, second heat and recovery.
+PASS host heat 1, 180 ticks and same seats
+PASS host heat 2, 180 ticks and same seats
+PASS guest heat 1, 180 ticks and same seats
+PASS guest heat 2, 180 ticks and same seats

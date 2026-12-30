@@ -39,11 +39,11 @@ std::array<Build,Drivers> Fleet() {
     return result;
 }
 // Synthetic wide track, minimal curvature and no pickups for unit tests.
-Race Fixture() {
+Race Fixture(double radius=350.) {
     Race race;
     for (int i = 0; i < 1024; ++i) {
         const double theta = i * 6.283185307179586 / 1024;
-        race.AddPoint(std::sin(theta) * 350, -std::cos(theta) * 350, 0, 10.0);
+        race.AddPoint(std::sin(theta) * radius, -std::cos(theta) * radius, 0, 10.0);
     }
     Require(race.Start(Fleet(), 17), "start");
     const auto before = race.cars[0].distance;
@@ -289,7 +289,8 @@ void DriftAndWalls() {
     c.gear = 3;
     Input in;
     in.throttle = 0.5;
-    in.steer = 0.72;
+    // A held steering angle now turns the whole trajectory, not just the mesh.
+    in.steer = 0.26;
     in.drift = true;
     c.lateral = -6;
     StepFor(race,.15,in);
@@ -765,9 +766,9 @@ struct Summary {
     int place, boxes, hits, pads, shifts, sides;
 };
 bool Overlap(const Race& r, const Car& a,const Car& b) {
-    if (a.finished || b.finished || std::abs(std::remainder(a.distance-b.distance,r.length))>8.0) return false;
-    const Pose pa=r.Sample(a.distance,a.lateral),pb=r.Sample(b.distance,b.lateral);
-    const double ha=pa.yaw+a.yaw+a.hitSpin,hb=pb.yaw+b.yaw+b.hitSpin;
+    if (std::abs(a.bodyZ+a.hop-b.bodyZ-b.hop)>1.05 || a.finished || b.finished || std::abs(std::remainder(a.distance-b.distance,r.length))>8.0) return false;
+    const Pose pa=r.CarPose(static_cast<int>(&a-r.cars.data())),pb=r.CarPose(static_cast<int>(&b-r.cars.data()));
+    const double ha=pa.yaw+a.hitSpin,hb=pb.yaw+b.hitSpin;
     for (double angle : {ha,hb,ha+1.5707963268,hb+1.5707963268}) {
         const double gap=std::abs((pa.x-pb.x)*std::cos(angle)+(pa.y-pb.y)*std::sin(angle));
         const double ra=std::abs(std::cos(ha-angle))*a.build.length+std::abs(std::sin(ha-angle))*a.build.width;
@@ -789,6 +790,70 @@ Build Setup(int pilot, int vehicle) {
     b.width*=scale;
     return b;
 }
+void FreeHandling() {
+    // The release, rather than steering or shifting, must trigger the turbo.
+    Race r;
+    for (int x=-100;x<=330;++x) {
+        const double u=std::clamp(x,0,78);
+        r.AddPoint(x,.0036*u*u+.5616*std::max(0,x-78),0,5.65);
+    }
+    r.AddPoint(400,500,0,8);
+    r.AddPoint(-100,500,0,8);
+    auto grid=Fleet();
+    grid[0]=Setup(16,6);
+    Require(r.Start(grid,31), "bend fixture");
+    r.autoShift=true;
+    r.countdown=0.;
+    for (int i=1;i<Drivers;++i) r.cars[i].distance=-48+i*5.;
+    Car& c=r.cars[0];
+    c.distance=76.; c.lateral=0.;
+    std::array<Input,Drivers> inputs{};
+    r.StepPlayers(dt,inputs,255);
+    c.speed=88./3.6; c.gear=3;
+    auto& drive=inputs[0];
+    drive.throttle=1.;
+    Race straight=r;
+    for(int k=0;k<193;++k) straight.StepPlayers(dt,inputs,255);
+    Require(std::abs(straight.CarPose(0).y)<.001 && straight.cars[0].lateral< -2.,
+        "neutral steering preserves world heading across a bend");
+    double entry=0., release=0., top=0.;
+    for(int k=0;k<480;++k) {
+        const double t=k*dt;
+        drive.steer=t>.85&&t<1.04?.215:t>=1.04&&t<2.56?.118:t>=2.56&&t<2.86?-.31:0.;
+        drive.drift=t>.87&&t<2.76;
+        const double previous=c.speed;
+        r.StepPlayers(dt,inputs,255);
+        Require(!Has(r,Cue::Contact) && !c.recoveries,"drift fixture remains on road");
+        if (c.drifting) {
+            if (!entry) entry=c.speed;
+            Require(c.boost==0 && c.speed>=previous-1e-6,"full gas increases speed during drift before turbo");
+            release=c.speed;
+        }
+        top=std::max(top,c.speed);
+    }
+    Require(entry>30. && release-entry>9. && top-release>8. && c.gear==4,
+        "full-throttle drift upshifts and gains speed before miniturbo");
+    std::printf("Derrape sin turbo %.2f -> %.2f km/h, pico con turbo %.2f km/h\n",entry*3.6,release*3.6,top*3.6);
+
+    // A car can cross above another. An actual mid-air overlap still resolves.
+    for (bool separated:{true,false}) {
+        Race pair=Fixture();
+        pair.StepPlayers(dt,{},255);
+        auto& a=pair.cars[0]; auto& b=pair.cars[1];
+        auto vehicle=pair.CarPose(0);
+        b.distance=a.distance; b.lateral=2.;
+        pair.StepPlayers(dt,{},255);
+        a.bodyZ=vehicle.z+2.; a.grounded=false; a.gripBlend=0.;
+        b.lateral=.55;
+        // Position the two bodies without changing the station after takeoff.
+        pair.StepPlayers(dt,{},255);
+        if (!separated) { b.bodyZ=vehicle.z+2.; b.grounded=false; b.gripBlend=0.; }
+        pair.StepPlayers(dt,{},255);
+        Require(Has(pair,Cue::Contact)!=separated,"vertical clearance and air contact");
+    }
+}
+
+
 void Combinations() {
     double best=0;
     int bestPilot=-1,bestVehicle=-1;
@@ -940,7 +1005,8 @@ void WakeAndGlide() {
     std::array<Input,Drivers> in{};
     in[0].throttle=in[1].throttle=1.;
     for (int offset:{0,4}) {
-        Race r=Fixture();
+        // Keep two unsteered vehicles parallel for the entire wake run.
+        Race r=Fixture(3600.);
         Car& a=r.cars[0];
         Car& b=r.cars[1];
         a.gear=b.gear=4;
@@ -1063,6 +1129,7 @@ Summary Run(const std::string& routes, const std::string& pickups, int fps, unsi
     Require(race.Start(GridFor(seed),seed) && race.traffic.empty()!=hasTraffic,"initialize grid");
     Summary out{};
     std::array<double,Drivers> lastDistance{};
+    std::array<int,Drivers> rescues{}, stalled{};
     const int n = fps * static_cast<int>(30 + race.length * 3.0 / 9.0);
     for (int frame = 0; frame < n && !race.done; ++frame) {
         race.Step(1.0/fps,{});
@@ -1070,7 +1137,13 @@ Summary Run(const std::string& routes, const std::string& pickups, int fps, unsi
         for (const Car& c : race.cars) {
             if (frame % (fps * 6) == 0) {
                 const auto slot = static_cast<std::size_t>(&c - race.cars.data());
-                if (frame>=fps*12 && !c.finished && c.distance<=lastDistance[slot]+5.) {
+                const int rescued=c.recoveries-rescues[slot];
+                rescues[slot]=c.recoveries;
+                const bool slow=frame>=fps*12 && !c.finished && c.distance<=lastDistance[slot]+5.;
+                stalled[slot]=slow?stalled[slot]+1:0;
+                // A legitimate rescue can rewind a full run-up. It must regain
+                // forward progress on the following six-second window.
+                if ((slow && !rescued) || stalled[slot]>=2 || rescued>2) {
                     std::fprintf(stderr,"seed %u at %.2fs, car %u, %.2f -> %.2f, lane %.1f, speed %.2f, gear %d, stun %.2f\n",
                         seed,race.time,unsigned(slot),lastDistance[slot],c.distance,c.lateral,c.speed,c.gear,c.stun);
                     Require(false,"AI stuck");
@@ -1079,7 +1152,9 @@ Summary Run(const std::string& routes, const std::string& pickups, int fps, unsi
             }
             const Pose p = race.Sample(c.distance,c.lateral);
             Require(std::isfinite(p.x+p.y+p.z+c.speed+c.slip+c.distance+c.lateral), "finite simulation");
-            Require(std::abs(c.lateral) + (c.build.bike?0.53:0.82)*scale*MiniScale(c) <= p.halfWidth + 1e-5, "inside corridor");
+            const Pose body=race.CarPose(static_cast<int>(&c-race.cars.data()));
+            Require(std::isfinite(body.x+body.y+body.z+c.verticalSpeed+c.heading)
+                && std::abs(c.lateral)<p.halfWidth+48. && c.airTime<1.95, "bounded travel and automatic rescue");
             Require(c.draft>=0. && c.draft<=1. && std::isfinite(c.springZ+c.springRoll+c.springPitch),
                 "slipstream and suspension finite");
             Require(c.build.glider?(c.springZ>=.12 && c.springZ<=.27):c.springZ==0.,"ground clearance");
@@ -1127,6 +1202,7 @@ int main(int argc, char** argv) {
     ShiftSpam();
     ContactsAndProtection();
     DriftAndWalls();
+    FreeHandling();
     Reverse();
     Objects();
     Fairness();
