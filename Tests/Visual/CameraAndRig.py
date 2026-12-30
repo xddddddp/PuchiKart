@@ -236,7 +236,7 @@ def check_framing():
                     assert (np.abs(delta @ up) < vf*d).all(), (name, slope, rear, drift)
                     for aspect in (16/9, 32/9):
                         assert (np.abs(delta @ right) < vf*d*aspect).all()
-    print('OK 8 vehicles, forward and rear, full and horizontal split, 3 slopes and 3 yaw angles')
+    print(f'OK {len(VEHICLES)} vehicles, forward and rear, full and horizontal split, 3 slopes and 3 yaw angles')
 
 
 def check_bake():
@@ -332,7 +332,7 @@ if __name__ == '__main__':
     check_framing()
     check_vehicle_lights_and_traffic()
     check_bake()
-    assert len(DRIVERS) == 21 and {'Harry', 'Tori', 'Emanem', 'Sahur'}.issubset(DRIVERS) and len(VEHICLES)==8 and 'Bala' in VEHICLES
+    assert len(DRIVERS) == 23 and {'Harry', 'Tori', 'Emanem', 'Sahur', 'Subaru', 'Bart'}.issubset(DRIVERS) and len(VEHICLES)==9 and {'Bala','BulletBike'}.issubset(VEHICLES)
     for driver in DRIVERS:
         for key in (driver, driver+'_Low'):
             check_driver(key)

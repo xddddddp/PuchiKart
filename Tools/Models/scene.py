@@ -22,11 +22,12 @@ DRIVERS = {'DonRamon':'-_el_chavo_kart_2015__don_ramon', 'Barriga':'barriga_rig_
            'Alex':'super-star-kartz-alex.zip', 'Burro':'super-star-kartz-donkey.zip',
            'Nono':'el_chavo_kart_nono_junior', 'Mauricio':'super_mario_64_toad',
            'Fasu':'hermione_granger','Puchi':'Puchi12','Jenny':'jenny_ps2_version','Nermal':'nermal',
-           'Harry':'Harry','Tori':'tori','Emanem':'red_mms_over_wario','Sahur':'tung_tung_tung_sahur'}
+           'Harry':'Harry','Tori':'tori','Emanem':'red_mms_over_wario','Sahur':'tung_tung_tung_sahur',
+           'Subaru':'Subaru','Bart':'Bart'}
 VEHICLES = {'HotRod':'boom_karts_hot_rod','WildWing':'mkt_wild_wing',
             'SpeedStar':'sonic_and_sega__all-stars_racing_-_speed_star','Moto':'motorcycle-lowpoly.zip',
             'Junior':'el_chavo_kart_nono_junior','Jon':'jon_arbuckles_kart_speed',
-            'MotoNew':'motorcycle','Bala':'minecraft_minecart_2nd'}
+            'MotoNew':'motorcycle','Bala':'minecraft_minecart_2nd','BulletBike':'BulletBike'}
 SKIES = {'Night':'sky-night.zip','Stars':'skybox_of_constellations','Space':'sonic_colors_space'}
 TRAFFIC = {'TrafficCar':'old_rusty_car_2','TrafficVan':'old_truck','TrafficTruck':'old_truck'}
 PROPS = {'Cone':'dystopian_bent_traffic_cone','Garage':'nfs-no-limits-garage.zip','Farola':'puchi-kart-farola-nocturna-ps1',

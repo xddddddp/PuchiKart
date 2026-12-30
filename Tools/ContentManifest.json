@@ -107,9 +107,49 @@
       "sha256": "2bb09883694f6eb5bb99cb47ff824944ff68775f83e777ef8046da98fa606428"
     },
     {
+      "name": "Content/Puchi/Models/Bart.pkd",
+      "bytes": 410660,
+      "sha256": "50fa6a29a66d3db65d8a1e1652822f73be16ea4e80a191334c75311700780b30"
+    },
+    {
+      "name": "Content/Puchi/Models/Bart.pkm",
+      "bytes": 363330,
+      "sha256": "200da1964732e52b85ad8b6ce9e9f2229bc315e2e422ebe7213774fd78eda975"
+    },
+    {
+      "name": "Content/Puchi/Models/Bart.pkr",
+      "bytes": 13412,
+      "sha256": "67e89fd87397c9d5fc20cbf1c9ddec91c12185cb002c93adf811b9dafca0e47b"
+    },
+    {
+      "name": "Content/Puchi/Models/Bart_Low.pkd",
+      "bytes": 227108,
+      "sha256": "b0de89450419ec607dd7ae61a41ef393b062f52cd9bb0ed4bbdbaf9069db108d"
+    },
+    {
+      "name": "Content/Puchi/Models/Bart_Low.pkm",
+      "bytes": 55182,
+      "sha256": "3e38844f0bdd7112e979d5c5d8d36e2a38a6edc9bde422d9c6541bc869c2e101"
+    },
+    {
+      "name": "Content/Puchi/Models/Bart_Low.pkr",
+      "bytes": 1940,
+      "sha256": "8008112ec85d5f7e2d49a280a51de16c8f6fca1c467565dd5b665a1086539e5d"
+    },
+    {
       "name": "Content/Puchi/Models/Box.pkm",
       "bytes": 140388,
       "sha256": "395efa6fe35ed7b773cf39d5b0c4c95909623f1ab0cef98eaecc194368bc3430"
+    },
+    {
+      "name": "Content/Puchi/Models/BulletBike.pkm",
+      "bytes": 217807,
+      "sha256": "95db656c836fdaf6e7232bccf5625bda29bb9ee6803bfa7f70d07b3928fa4497"
+    },
+    {
+      "name": "Content/Puchi/Models/BulletBike_Low.pkm",
+      "bytes": 90005,
+      "sha256": "43f10c0e55f5ea628f60e0102c9564e4fe9dc08f291498c6d69cb2aef98662fa"
     },
     {
       "name": "Content/Puchi/Models/Burger.pkm",
@@ -477,9 +517,19 @@
       "sha256": "e79594d28f2cfdce14fc39989f1bc801176902daca7a001fb966af93c66c7851"
     },
     {
+      "name": "Content/Puchi/Models/Icons/Bart.png",
+      "bytes": 27275,
+      "sha256": "3e3a137bfadfcc8cca9928b853167771784c8e5fc09971619097520c494b2bb0"
+    },
+    {
       "name": "Content/Puchi/Models/Icons/Box.png",
       "bytes": 20852,
       "sha256": "076871bc72bbaedc3141fc04acb2141f187837f4f15f7442b8c47d6ba9bcacf6"
+    },
+    {
+      "name": "Content/Puchi/Models/Icons/BulletBike.png",
+      "bytes": 27863,
+      "sha256": "6f70854644617424bef3e8e57612d983e41e79d1e838004c4113f5899848498c"
     },
     {
       "name": "Content/Puchi/Models/Icons/Burger.png",
@@ -640,6 +690,11 @@
       "name": "Content/Puchi/Models/Icons/SpeedStar.png",
       "bytes": 27436,
       "sha256": "409b5fe272bd6a3a790c35884e04cef59a2ffe19073e8185c7f88796b72a962d"
+    },
+    {
+      "name": "Content/Puchi/Models/Icons/Subaru.png",
+      "bytes": 34481,
+      "sha256": "31631cd8c6c3aaa7e2cfe2b22042e16baf0fb91129375d8b7eb901b74c7e3ff8"
     },
     {
       "name": "Content/Puchi/Models/Icons/Tori.png",
@@ -1005,6 +1060,36 @@
       "name": "Content/Puchi/Models/Start.pkm",
       "bytes": 487285,
       "sha256": "e508889ae4af0aae0b29dd2839d57b9b22c34eea484c2cbf9dd2ae2e0ce2a852"
+    },
+    {
+      "name": "Content/Puchi/Models/Subaru.pkd",
+      "bytes": 1002980,
+      "sha256": "6577149ebde7f416baaae4a548dab90c973a009d4ba5bbecce229dac90bbc345"
+    },
+    {
+      "name": "Content/Puchi/Models/Subaru.pkm",
+      "bytes": 1192203,
+      "sha256": "e8c088de32b772d085623d17892cd95e7b876d0c23a63cf8fdb44a1dfc020b87"
+    },
+    {
+      "name": "Content/Puchi/Models/Subaru.pkr",
+      "bytes": 50432,
+      "sha256": "28b1df3681d14da98f9350e348f080397f3653a40695d2c4b96f134ceaa5441d"
+    },
+    {
+      "name": "Content/Puchi/Models/Subaru_Low.pkd",
+      "bytes": 233028,
+      "sha256": "fa901ba8d8354fe7113b26195d7e9fa2cfc2cd4ba7b1cd3380fc7d095cf2dc74"
+    },
+    {
+      "name": "Content/Puchi/Models/Subaru_Low.pkm",
+      "bytes": 88294,
+      "sha256": "4958b864431b94b07af95051fd7f01882b5ab9722d10e51bcc426cbe6573a62c"
+    },
+    {
+      "name": "Content/Puchi/Models/Subaru_Low.pkr",
+      "bytes": 2310,
+      "sha256": "a40d279cb68199ef353d37042c96f94963f4786ab576a62fc1bb302121ce4831"
     },
     {
       "name": "Content/Puchi/Models/Tori.pkd",

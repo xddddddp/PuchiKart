@@ -1,99 +1,26 @@
-Puchi Kart V6 | Pruebas del simulador C++17 en Windows sin Unreal
-
-Compilador Zig C++ 0.13.0. Comandos desde la carpeta PuchiKart
-
-  zig c++ -std=c++17 -fno-exceptions -fno-rtti -O2 Source/PuchiKart/Sim/Race.cpp Tests/Sim/SimTests.cpp -o SimTests.exe
-  .\SimTests.exe Content/Puchi/Tracks 100
-
-918 carreras completadas y 918 aprobadas con ocho vehículos. En cada una de
-las nueve pistas se comparó la semilla 202701 con entradas a 30 y 144 Hz y
-se añadieron las semillas 0 a 99 a 60 Hz. Con la semilla de referencia se
-mantuvieron el puesto y tiempo del piloto 0 y los recuentos de barriles,
-impactos de objeto y cambios entre las dos frecuencias. El paso de simulación
-es de 1/120 s.
-
-Circuito               Vueltas    Tiempo del piloto 0    Puesto
-Castillo                  3            180,641 s            8
-Chavoltepec               3             87,109 s            5
-Cañón                     3            223,327 s            6
-Rocky Pass                2            271,913 s            5
-Órbita                    3             79,889 s            4
-Polvito                   3            109,783 s            1
-Meteoro                   3            140,986 s            7
-Banshee Boardwalk         3            156,899 s            2
-Turnpike                  3            167,944 s            8
-
-Las 100 parrillas de GridFor incluyen las 168 combinaciones de 21 pilotos
-y 8 vehículos en cada pista. Se comprobó que cada piloto modifica las
-estadísticas sin alterar las dimensiones de la carrocería. Nermal con
-Vórtice conserva sus seis valores especiales. Los controles de progreso
-cada 6 segundos y de permanencia en la calzada pasaron en cada pista. Las
-muestras de las carrocerías activas cercanas en el recorrido no mostraron
-solapamientos entre karts. Se compararon rectángulos orientados, incluido
-el giro de impacto. Se excluyen personajes, accesorios, efectos, tráfico
-y coches tras cruzar la meta.
-
-Tres carreras adicionales de una vuelta con Chavo en Hot Rod y siete
-rivales, bajo conducción automática a 120 Hz.
-
-Circuito       Semilla   Tiempo       Puesto  Cambios  Contactos  Derrapes
-Chavoltepec      29     28,799 s        5        5         8        13
-Cañón            29     72,307 s        3       15        13        17
-Cañón           195     78,449 s        7       19        13        21
-
-Los contactos y los inicios de derrape se cuentan solo para el piloto 0.
-En Cañón con semilla 195 hubo dos intercambios de posición en la carrera.
-
-Las pruebas unitarias y de sincronización cubren los siguientes casos.
-
-  - Salida al final del 2, exactamente 1,40 s antes del arranque y hasta justo
-    antes del 1. Pulsar antes atasca la salida durante 0,78 s. Se comprobó la
-    ausencia de eventos de choque y error al atascarse. El inicio tardío es
-    normal. El turbo de salida dura 0,91 s.
-  - 150 cc con referencias de 50, 90, 135 y 180 km/h. La punta varía por
-    vehículo y monedas. La reducción manual de 4.ª a 3.ª puede usar freno
-    motor sin error de cambio. Se conserva la penalización por pulsaciones
-    rápidas de las levas y el bloqueo de recogidas y vueltas repetidas al
-    retroceder.
-  - Salto de 0,30 s y 14 cm, derrape con contravolante, cancelación al mantener
-    la dirección centrada y miniturbo al soltar con suficiente carga.
-  - Choque normal, empuje por objeto de velocidad y giro de 0,46 s. La
-    protección dura al menos 1,2 s y cubre todo el aturdimiento. La pastilla
-    respeta escudos y protección. Las plataformas dan impulso sin ataque.
-  - Duración de aturdimiento y marcha resultante desde cuarta. La gorra de
-    Ramón deja segunda durante 2 s, el gorro de Quico deja tercera durante
-    1,5 s. El Burrito deja tercera durante 0,8 s. La piña y la Torta de
-    jamón dejan segunda durante 1,2 s. La pastilla deja primera y aturde
-    durante 2,25 s. También se comprobaron BK, escoba y Torta de Hígado.
-    Recolocar el kart y pulsar las levas no anula el aturdimiento.
-  - Tráfico determinista, tres modelos móviles y conos. Choques a ambos
-    lados de la línea de meta, parada en segunda durante 2 s, reanudación
-    y reaparición de conos. Se comprobó que el tráfico se elimina al cambiar
-    de modo y reaparece idéntico al reiniciar con la misma semilla.
-  - Rebufo para humanos e IA, pérdida del efecto al apartarse, recuperación
-    dinámica de la IA sin cambio de ritmo forzado para el piloto humano.
-    Sobreviraje de Bala y reacción de sus cuatro rayos en vía ondulada.
-  - Once objetos y dos huecos con ruleta de 0,85 s. Se verificó el uso de
-    todos los objetos en cabeza y la escoba de dos cargas consecutivas.
-    La gorra de Ramón sigue su trayectoria. El gorro de Quico busca rival.
-    La Torta de Hígado sobrevuela al grupo, sigue los cambios de líder,
-    avisa al piloto en cabeza y lo alcanza sin tocar al resto.
-  - La pastilla fuerza primera marcha y reduce la escala de los demás
-    hasta el 52 %. En 3,5 s se recupera el tamaño. Se comprobó el bloqueo
-    de 27 s desde el sorteo. En 400 sorteos de un octavo en pelotón
-    compacto hubo 83 Tortas de jamón, 11 pastillas y 12 Tortas de Hígado.
-  - La piña lanzada estalla contra un rival o barrera. La que se deja
-    atrás tiene una mecha de 1,30 s. Se comprobó el centro del evento de
-    explosión y el radio de 3,20 m, incluido el caso de un rival al otro
-    lado de la línea de meta.
-  - De uno a ocho jugadores en posiciones arbitrarias. Reproducción de los
-    mismos comandos a 60 y 120 Hz con igualdad de estados y eventos, entradas
-    breves, recolocación, relevo por IA y cambio asistido individual.
-  - Tiempos y posiciones de llegada estables tras cruzar la meta,
-    derrape y bajada en 0,85 s y atropello durante el baile.
-    En multijugador se espera al último jugador, con límite de 45 s desde
-    la primera llegada humana para quienes aún no hayan completado la prueba.
-
-El ensayo de red TCP está en Tests/Net/LEEME.md. Estos tiempos corresponden
-a vueltas simuladas. Queda pendiente compilar la integración en UE 5.6.1 y
-validar cámara, geometría, sonido, mandos y rendimiento en la PC de destino.
+400 eighth-place draws in close pack: Torta de Jamon 83, Viagra 11, Torta 12.
+PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, 207 builds, 11 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection, fairness, traffic, stun timings, glider, wake and AI pace.
+Seed 29 Chavoltepec: lap 28.028, P3, shifts 7, 3-4 5, contacts 9, hit interactions 1, drifts 13, swaps in race 0, overlaps 0
+Longest drift 1.775 s, two slots occupied 0.000 s, empty afterwards no, items used 0, hits given 0
+Seed 29 Canyon: lap 77.564, P7, shifts 17, 3-4 6, contacts 12, hit interactions 6, drifts 18, swaps in race 0, overlaps 0
+Longest drift 2.342 s, two slots occupied 0.000 s, empty afterwards no, items used 4, hits given 2
+Seed 195 Canyon: lap 66.395, P3, shifts 7, 3-4 5, contacts 12, hit interactions 8, drifts 13, swaps in race 0, overlaps 0
+Longest drift 2.675 s, two slots occupied 0.000 s, empty afterwards no, items used 11, hits given 6
+PASS Castle       168.950s, P5, boxes 150, hits 54, pad/drift 174, shifts 197, edge samples 36
+PASS Castle       100 extra seeds at 60 fps
+PASS Chavoltepec  78.076s, P1, boxes 47, hits 19, pad/drift 184, shifts 57, edge samples 2
+PASS Chavoltepec  100 extra seeds at 60 fps
+PASS Canyon       211.808s, P1, boxes 202, hits 63, pad/drift 213, shifts 211, edge samples 67
+PASS Canyon       100 extra seeds at 60 fps
+PASS Rocky        278.402s, P3, boxes 340, hits 116, pad/drift 316, shifts 317, edge samples 162
+PASS Rocky        100 extra seeds at 60 fps
+PASS Galaxy       77.354s, P8, boxes 60, hits 20, pad/drift 89, shifts 91, edge samples 14
+PASS Galaxy       100 extra seeds at 60 fps
+PASS Misty        107.377s, P4, boxes 78, hits 31, pad/drift 177, shifts 114, edge samples 27
+PASS Misty        100 extra seeds at 60 fps
+PASS Meteoro      121.153s, P2, boxes 113, hits 36, pad/drift 142, shifts 133, edge samples 24
+PASS Meteoro      100 extra seeds at 60 fps
+PASS Banshee      152.795s, P1, boxes 130, hits 42, pad/drift 161, shifts 170, edge samples 54
+PASS Banshee      100 extra seeds at 60 fps
+PASS Turnpike     167.719s, P8, boxes 113, hits 30, pad/drift 45, shifts 139, edge samples 0
+PASS Turnpike     100 extra seeds at 60 fps

@@ -10,7 +10,7 @@ M=P/'Content/Puchi/Models'
 T=P/'Content/Puchi/Tracks'
 A=P/'MediaSource'
 UI=P/'Content/Puchi/UI'
-PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori Emanem Sahur'.split()
+PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori Emanem Sahur Subaru Bart'.split()
 TRACKS=('Castle','Chavoltepec','Rocky','Canyon','Misty','Galaxy','Meteoro','Banshee','Turnpike')
 def ensure(ok,what):
     if not ok: raise RuntimeError(str(what))
@@ -96,8 +96,9 @@ def check_bridge():
     catalog={}
     race=(src/'Sim/Race.h').read_text(encoding='utf8')
     ensure(re.search(rf'\bPilotCount\s*=\s*{len(PILOTS)}\s*;',race),'pilot count')
-    for key,n in [('Vehicles',8),('Pilots',len(PILOTS)),('Maps',9),('Items',12),('Rewards',12)]:
-        count='pk::PilotCount' if key=='Pilots' else str(n)
+    ensure(re.search(r'\bVehicleCount\s*=\s*9\s*;',race),'vehicle count')
+    for key,n in [('Vehicles',9),('Pilots',len(PILOTS)),('Maps',9),('Items',12),('Rewards',12)]:
+        count={'Pilots':'pk::PilotCount','Vehicles':'pk::VehicleCount'}.get(key,str(n))
         ensure(f'{key}[{count}]' in header,key+' declaration')
         entries=game.split(key+'[]={',1)[1].split('};',1)[0]
         pattern=r'TEXT\("([^"]+)"\)' if key in ('Items','Rewards') else r'\{\s*TEXT\("([^"]+)"\)'

@@ -130,7 +130,7 @@ struct EOSRoom::Impl {
         config=value;
         if(!sdk && !SDKUsers) {
             EOS_InitializeOptions options{};options.ApiVersion=EOS_INITIALIZE_API_LATEST;
-            options.ProductName="Puchi Kart";options.ProductVersion="0.6.0-online1";
+            options.ProductName="Puchi Kart";options.ProductVersion="0.6.0-online2";
             const auto result=EOS_Initialize(&options);
             if(result!=EOS_EResult::EOS_Success && result!=EOS_EResult::EOS_AlreadyConfigured){error="No se pudo iniciar EOS.";return false;}
             OwnSDK=result==EOS_EResult::EOS_Success;
@@ -204,7 +204,7 @@ struct EOSRoom::Impl {
         }
         EOS_Sessions_CreateSessionModificationOptions options{};
         options.ApiVersion=EOS_SESSIONS_CREATESESSIONMODIFICATION_API_LATEST;options.SessionName=sessionName.c_str();
-        options.BucketId="PuchiKart-V6-p8";options.MaxPlayers=Slots;options.LocalUserId=user;options.bSanctionsEnabled=EOS_TRUE;
+        options.BucketId="PuchiKart-V6-p9";options.MaxPlayers=Slots;options.LocalUserId=user;options.bSanctionsEnabled=EOS_TRUE;
         EOS_HSessionModification modification=nullptr;
         auto result=EOS_Sessions_CreateSessionModification(sessions,&options,&modification);
         if(result!=EOS_EResult::EOS_Success){Fail("Crear sala",result);return;}
@@ -238,7 +238,7 @@ struct EOSRoom::Impl {
                 else if(auto* link=self.Find(op.link))self.Drop(*link);
                 return;
             }
-            if(op.link<0){self.ready=true;self.invitation="PK8."+self.userId+"."+self.socket.SocketName;}
+            if(op.link<0){self.ready=true;self.invitation="PK9."+self.userId+"."+self.socket.SocketName;}
             else if(auto* link=self.Find(op.link);link) {
                 if(!link->closed)link->ready=true;
                 else {
@@ -304,7 +304,7 @@ bool EOSRoom::Begin(const EOSConfig& config,const std::string& code,const std::s
     self.age=0;self.hosting=code.empty();self.sealed=false;self.userId.clear();
     std::string socketName=freshSocket;
     if(!self.hosting) {
-        if(code.size()!=69 || code.substr(0,4)!="PK8." || code[36]!='.' || !Hex32(code.substr(4,32)) || !Hex32(code.substr(37))) {
+        if(code.size()!=69 || code.substr(0,4)!="PK9." || code[36]!='.' || !Hex32(code.substr(4,32)) || !Hex32(code.substr(37))) {
             self.error="Código inválido. Copiá la invitación completa del anfitrión.";return false;
         }
         socketName=code.substr(37);

@@ -1,6 +1,6 @@
 # Puchi Kart · Copa de medianoche
 
-Proyecto fuente **V6 para Windows x64 y Unreal Engine 5.6.1**. Los [ensayos de carrera](Tests/Sim/Resultados.txt) cubren 918 carreras en nueve pistas y 168 combinaciones de piloto y vehículo. Las [pruebas TCP](Tests/Net/LEEME.md) incluyeron dos y ocho participantes en un solo equipo. Faltan la compilación en Unreal, la revisión de materiales, sonido y cámara, las pruebas con botones físicos y la conexión entre equipos.
+Proyecto fuente **V6 para Windows x64 y Unreal Engine 5.6.1**. Los [ensayos de carrera](Tests/Sim/Resultados.txt) cubren 918 carreras en nueve pistas y 207 combinaciones de piloto y vehículo. Las [pruebas TCP](Tests/Net/LEEME.md) incluyeron dos y ocho participantes en un solo equipo. La compilación del editor y la importación en Unreal 5.6.1 pasaron. Quedan pendientes las pruebas con botones físicos y la conexión entre equipos. Esta incorporación también se compiló y probó en un ejecutable de Windows con creación de sala EOS.
 
 ## Cómo probar la V6
 
@@ -16,7 +16,9 @@ El modo de [online privado con EOS](Informes/Online.md) permite crear una sala c
 
 Estos lanzadores preparan el proyecto y arrancan una vuelta con IA. También puedes indicar `-PKTest -PKDemo=Turnpike` o `-PKTest -PKDemo=Banshee` al ejecutable. La [demostración MP4](Media/Turnpike-V6.mp4) usa una simulación externa. En el montaje se oye *Lie to me* al inicio. En el juego comienza *fakemink + feng type beat see ya*.
 
-En el taller están los 21 pilotos, incluidos Harry, Tori, emanem y Tung Tung Tung Sahur. Cada piloto modifica el rendimiento del vehículo sin alterar su carrocería de colisión. Nermal con Vórtice conserva 10 en aceleración, velocidad, agarre y miniturbo, 5 de peso y 9,5 de protección.
+Para probar los nuevos modelos desde Unreal puedes añadir `-PKPilot=Subaru -PKVehicle=BulletBike` o `-PKPilot=Bart -PKVehicle=BulletBike` al iniciar el juego. Los dos pilotos están al final de la fila y la moto al final de la selección de vehículos.
+
+En el taller están los 23 pilotos, incluidos Subaru y Bart Simpson con su traje de Bartman. Bullet Bike es el noveno vehículo. Cada piloto modifica el rendimiento del vehículo sin alterar su carrocería de colisión. Nermal con Vórtice conserva 10 en aceleración, velocidad, agarre y miniturbo, 5 de peso y 9,5 de protección.
 
 ## Arranque en la PC con Unreal
 

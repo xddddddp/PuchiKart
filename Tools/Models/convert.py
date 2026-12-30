@@ -13,7 +13,7 @@ from virtual import CUSTOM, seated
 
 VERTEX = np.dtype([('v','<f4',8),('color','u1',4)])
 LENGTH = {'HotRod':2.65,'WildWing':2.80,'SpeedStar':2.95,'Moto':2.125,'Junior':2.60,
-          'Jon':2.65,'MotoNew':2.22,'Bala':2.06}
+          'Jon':2.65,'MotoNew':2.22,'Bala':2.06,'BulletBike':2.25}
 HIDDEN = {'Meteoro':{0,5,17},'Castle':{0,*range(41,53),57}, 'Chavoltepec':{0,8,11,27},
           'Canyon':{0,5,*range(8,14),16,17}, 'Nono':{0},'Junior':{1},'Garage':{6,7}}
 FWD = np.array([[0,0,1],[-1,0,0],[0,1,0]])
@@ -71,6 +71,8 @@ def regularize(s,v,n,base):
             v[:,1] = np.maximum(v[:,1],-.035)+np.minimum(v[:,1]+.035,0)*.58
         if name in ('Jirafales','Asuka','DonRamon'):
             v[:,2] -= np.maximum(v[:,2]-.42,0)*.30
+        if name=='Subaru':
+            v[:,1] = np.maximum(v[:,1],-.24)+np.minimum(v[:,1]+.24,0)*.50
         v[:,1] += .075
     if name in MAPS:
         scales = json.loads((OUTPUT.parent/'Tracks'/'scales.json').read_text(encoding='utf-8-sig'))

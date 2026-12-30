@@ -29,7 +29,7 @@ namespace PK {
     struct Vehicle { const TCHAR* Id; const TCHAR* Name; pk::Build Stats; double SeatX,SeatZ; };
     struct Pilot { const TCHAR* Id; const TCHAR* Name; int Bias; };
     struct Circuit { const TCHAR* Id; const TCHAR* Name; const TCHAR* Sky; };
-    extern const Vehicle Vehicles[8];
+    extern const Vehicle Vehicles[pk::VehicleCount];
     extern const Pilot Pilots[pk::PilotCount];
     extern const Circuit Maps[9];
     extern const TCHAR* const Items[12];

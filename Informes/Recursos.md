@@ -84,3 +84,8 @@ No se dispuso de los GLB originales de estos pilotos durante la revisión. Los n
 | Harry | Harry.glb |
 | Tori | tori.glb |
 | Emanem | red_mms_over_wario.glb |
+
+
+### Incorporación de Subaru, Bart Simpson y Bullet Bike
+
+El usuario proporcionó `Subaru.glb`, `bartman_lod1_model.fbx`, `simpsons_palette_skin.png` y `Wii - Mario Kart Wii - Bikes - Bullet Bike.zip`. Bart conserva su traje de Bartman. La moto se convierte desde el montaje COLLADA completo y sus texturas incluidas. Las fuentes originales no se alteran.

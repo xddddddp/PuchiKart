@@ -87,8 +87,8 @@ def read_source(name):
             height=1.56
         else:
             h,al,ar,ll,lr,height=CHAINS[name]
-            d=-1 if name=='Alex' else 1
-            spine={'Alex':67,'Barriga':32}.get(name,h+1)
+            d=-1 if name in ('Alex','Bart') else 1
+            spine={'Alex':67,'Barriga':32,'Subaru':13,'Bart':89}.get(name,h+1)
             joints=[h,spine,NECK[name],al,al+d,al+2*d,ar,ar+d,ar+2*d,
                     ll,ll+d,ll+2*d,lr,lr+d,lr+2*d]
         pivot=np.array([s.world[j][:3,3] for j in joints])
@@ -213,7 +213,7 @@ def reaction():
     return np.stack(keys)
 
 def matrices(name,p):
-    if name in ('Harry','Tori','Emanem'):
+    if name in ('Harry','Tori','Emanem','Subaru','Bart'):
         return nermal_clip(p)
     rest,dance,travel=dance_source()
     correction=np.tile(np.eye(3),(N,1,1))

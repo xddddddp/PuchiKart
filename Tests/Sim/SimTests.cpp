@@ -780,7 +780,8 @@ constexpr Build Vehicles[VehicleCount] = {
     {false,8,6,5,7,5,7,2.226,1.282}, {false,6,8,7,6,6,6,2.352,1.24},
     {false,5,9,6,5,7,7,2.478,1.3}, {true,9,7,3,6,4,9,1.785,.885},
     {false,7,5,8,8,8,4,2.184,1.091}, {false,8,8,7,6,6,7,2.226,1.553},
-    {true,9,9,4,8,6,9,1.865,.86}, {false,7,8,7,5,6,7,1.73,1.384}
+    {true,9,9,4,8,6,9,1.865,.86}, {false,7,8,7,5,6,7,1.73,1.384},
+    {true,8,7,3,8,6,8,1.89,1.003}
 };
 Build Setup(int pilot, int vehicle) {
     Build b=TuneBuild(Vehicles[vehicle],pilot,vehicle);
@@ -826,7 +827,7 @@ void Combinations() {
 }
 std::array<Build,Drivers> GridFor(unsigned seed) {
     std::array<Build,Drivers> grid{};
-    for(int i=0;i<Drivers;++i) grid[i]=Setup((seed+8*i)%PilotCount,(seed+3*i)%VehicleCount);
+    for(int i=0;i<Drivers;++i) grid[i]=Setup((seed+8*i)%PilotCount,(seed+5*i)%VehicleCount);
     return grid;
 }
 void Impacts() {
@@ -1104,7 +1105,12 @@ Summary Run(const std::string& routes, const std::string& pickups, int fps, unsi
     }
     Require(race.done && race.cars[0].finished && race.cars[0].lap == laps &&
         race.cars[0].dismounted && race.cars[0].finishAge>=DismountDelay+2.49, "finish and dismount");
-    for (const Car& c : race.cars) Require(c.distance > (laps-1)*race.length, "no stranded opponents");
+    for (const Car& c : race.cars) {
+        if(c.distance <= (laps-1)*race.length)
+            std::fprintf(stderr,"seed %u: car %u distance %.2f / %.2f, race time %.2f, DNF %d\n",seed,
+                unsigned(&c-race.cars.data()),c.distance,(laps-1)*race.length,race.time,int(c.dnf));
+        Require(c.distance > (laps-1)*race.length, "no stranded opponents");
+    }
     out.duration = race.cars[0].finishTime;
     out.place = race.cars[0].place;
     return out;

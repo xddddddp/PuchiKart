@@ -33,7 +33,8 @@ const Vehicle Vehicles[]={
     {TEXT("Junior"),TEXT("Junior"),{false,7,5,8,8,8,4,2.184,1.091},-.27,.36},
     {TEXT("Jon"),TEXT("Jon Speed"),{false,8,8,7,6,6,7,2.226,1.553},-.23,.51},
     {TEXT("MotoNew"),TEXT("Vórtice"),{true,9,9,4,8,6,9,1.865,.86},-.365,.775},
-    {TEXT("Bala"),TEXT("Bala"),{false,7,8,7,5,6,7,1.73,1.384},-.08,.54}
+    {TEXT("Bala"),TEXT("Bala"),{false,7,8,7,5,6,7,1.73,1.384},-.08,.54},
+    {TEXT("BulletBike"),TEXT("Bullet Bike"),{true,8,7,3,8,6,8,1.89,1.003},-.28,.64}
 };
 const Pilot Pilots[]={
     {TEXT("Chaves"),TEXT("Chavo"),0},{TEXT("Chilindrina"),TEXT("Chilindrina"),5},
@@ -45,7 +46,8 @@ const Pilot Pilots[]={
     {TEXT("Mauricio"),TEXT("Mauricio"),0},{TEXT("Fasu"),TEXT("Fasu Sanches"),4},{TEXT("Puchi"),TEXT("puchi"),3},
     {TEXT("Jenny"),TEXT("Jenny"),5},{TEXT("Nermal"),TEXT("Nermal"),1},
     {TEXT("Harry"),TEXT("Harry"),1},{TEXT("Tori"),TEXT("Tori"),5},
-    {TEXT("Emanem"),TEXT("emanem"),3},{TEXT("Sahur"),TEXT("Tung Tung Tung Sahur"),2}
+    {TEXT("Emanem"),TEXT("emanem"),3},{TEXT("Sahur"),TEXT("Tung Tung Tung Sahur"),2},
+    {TEXT("Subaru"),TEXT("Subaru"),1},{TEXT("Bart"),TEXT("Bart Simpson"),5}
 };
 const Circuit Maps[]={
     {TEXT("Chavoltepec"),TEXT("Chavoltepec"),TEXT("Night")},
@@ -152,6 +154,17 @@ void APKDriver::BeginPlay() {
             break;
         }
         if(!Found)UE_LOG(LogPuchi,Warning,TEXT("Unknown PKPilot: %s"),*PilotId);
+    }
+    FString VehicleId;
+    if(FParse::Value(FCommandLine::Get(),TEXT("PKVehicle="),VehicleId)) {
+        bool Found=false;
+        for(int i=0;i<pk::VehicleCount;++i) {
+            if(!VehicleId.Equals(PK::Vehicles[i].Id,ESearchCase::IgnoreCase))continue;
+            Vehicle=i;Found=true;
+            if(!TestRace)SwapPreview();
+            break;
+        }
+        if(!Found)UE_LOG(LogPuchi,Warning,TEXT("Unknown PKVehicle: %s"),*VehicleId);
     }
     if(TestRace)BeginRace();
 }
@@ -272,7 +285,7 @@ void APKDriver::StartPK() {
         Setup.map=Map;Setup.seed=uint32(FDateTime::UtcNow().GetTicks());
         for(int i=0;i<8;++i) {
             Setup.pilots[i]=(Pilot+8*i)%pk::PilotCount;
-            Setup.cars[i]=(Vehicle+3*i)%pk::VehicleCount;
+            Setup.cars[i]=(Vehicle+5*i)%pk::VehicleCount;
         }
         if(!SessionPK.Start(Setup)){NotifyPK(TEXT("Falta un rival en la sala"));return;}
     }
@@ -293,7 +306,7 @@ void APKDriver::BeginRace(bool Restart) {
     if (Page==EPKPage::Garage) {
         Round=0;Seed=FParse::Param(FCommandLine::Get(),TEXT("PKTest"))?((!Cup&&Map==3)?195u:29u):uint32(FDateTime::UtcNow().GetTicks());
         for(int i=0;i<8;++i) {
-            Grid[i]=(Pilot+i*8)%pk::PilotCount;Cars[i]=i==0?Vehicle:(Vehicle+3*i)%pk::VehicleCount;
+            Grid[i]=(Pilot+i*8)%pk::PilotCount;Cars[i]=i==0?Vehicle:(Vehicle+5*i)%pk::VehicleCount;
             Points[i]=Wins[i]=Last[i]=0;
         }
         if(OnlinePK) {

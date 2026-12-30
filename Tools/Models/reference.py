@@ -8,8 +8,8 @@ from icons import decode,render,unit,OUTPUT
 from scene import DRIVERS, VEHICLES
 
 SEAT = {'HotRod':(-.40,.48),'WildWing':(-.37,.53),'SpeedStar':(-.055,.385),'Moto':(-.285,.775),
-        'Junior':(-.27,.36),'Jon':(-.23,.51),'MotoNew':(-.365,.775),'Bala':(-.08,.54)}
-BIKES = ('Moto','MotoNew')
+        'Junior':(-.27,.36),'Jon':(-.23,.51),'MotoNew':(-.365,.775),'Bala':(-.08,.54),'BulletBike':(-.28,.64)}
+BIKES = ('Moto','MotoNew','BulletBike')
 SAMPLES = [('HotRod','Chaves','Castle',0),('WildWing','Chilindrina','Chavoltepec',0),
            ('SpeedStar','Jaimito','Canyon',13),('Moto','Diego','Rocky',3),('Junior','Nono','Galaxy',1),
            ('Jon','Jenny','Misty',0),('MotoNew','Nermal','Meteoro',0),('Bala','Sahur','Turnpike',0)]

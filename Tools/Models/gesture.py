@@ -51,7 +51,8 @@ def pose_parts(name,parts,arm=0.,nod=0.):
 
 
 NECK={'Barriga':61,'Chilindrina':13,'Diego':5,'Florinda':29,
-      'Jaimito':16,'Jirafales':29,'Asuka':13,'Alex':47,'Burro':57,'Nono':29}
+      'Jaimito':16,'Jirafales':29,'Asuka':13,'Alex':47,'Burro':57,'Nono':29,
+      'Subaru':41,'Bart':26}
 
 def source(name):
     model=Scene(name)

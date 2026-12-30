@@ -303,6 +303,44 @@
       1.03
     ]
   },
+  "BulletBike": {
+    "source": "BulletBike",
+    "sizeBytes": 217807,
+    "triangles": 1316,
+    "vertices": 3948,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 524288,
+    "minimumMeters": [
+      -1.125,
+      -0.597,
+      0.0
+    ],
+    "maximumMeters": [
+      1.125,
+      0.597,
+      1.0016
+    ]
+  },
+  "BulletBike_Low": {
+    "source": "BulletBike",
+    "sizeBytes": 90005,
+    "triangles": 1002,
+    "vertices": 1038,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 131072,
+    "minimumMeters": [
+      -1.125,
+      -0.597,
+      0.0
+    ],
+    "maximumMeters": [
+      1.125,
+      0.597,
+      1.0016
+    ]
+  },
   "Night": {
     "source": "sky-night.zip",
     "sizeBytes": 41656,
@@ -1156,6 +1194,82 @@
       0.6197,
       0.2928,
       0.9784
+    ]
+  },
+  "Subaru": {
+    "source": "Subaru",
+    "sizeBytes": 1192203,
+    "triangles": 8400,
+    "vertices": 25200,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 4194304,
+    "minimumMeters": [
+      -0.1398,
+      -0.2789,
+      -0.2692
+    ],
+    "maximumMeters": [
+      0.7836,
+      0.2789,
+      0.8301
+    ]
+  },
+  "Subaru_Low": {
+    "source": "Subaru",
+    "sizeBytes": 88294,
+    "triangles": 1199,
+    "vertices": 1139,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 262144,
+    "minimumMeters": [
+      -0.1239,
+      -0.2737,
+      -0.2692
+    ],
+    "maximumMeters": [
+      0.7633,
+      0.2737,
+      0.8146
+    ]
+  },
+  "Bart": {
+    "source": "Bart",
+    "sizeBytes": 363330,
+    "triangles": 10067,
+    "vertices": 6690,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 16384,
+    "minimumMeters": [
+      -0.2267,
+      -0.2875,
+      -0.1499
+    ],
+    "maximumMeters": [
+      0.3595,
+      0.2875,
+      0.9026
+    ]
+  },
+  "Bart_Low": {
+    "source": "Bart",
+    "sizeBytes": 55182,
+    "triangles": 1596,
+    "vertices": 954,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 16384,
+    "minimumMeters": [
+      -0.2267,
+      -0.28,
+      -0.1499
+    ],
+    "maximumMeters": [
+      0.3557,
+      0.28,
+      0.8878
     ]
   },
   "Cone": {

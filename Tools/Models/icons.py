@@ -169,6 +169,8 @@ def portrait(name,pieces):
             return render(pieces,14,3,focus=[.02,0.,high-.306],width=.692)
         if name=='Tori':
             return render(pieces,15,3,focus=[.012,0.,high-.233],width=.496)
+        if name=='Subaru':
+            return render(pieces,17,3,focus=[.012,0.,high-.222],width=.515)
         if name=='Emanem':
             # The gloves overlap the smile from the front. Use the shell and eyes.
             from gesture import rig

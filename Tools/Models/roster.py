@@ -6,13 +6,13 @@ from dance import dance_pose
 from gesture import pose_parts
 from scene import VEHICLES
 
-NAMES={'Chaves':'Chavo','DonRamon':'Don Ramón','Nono':'Ñoño','Diego':'pinneaplito',
+NAMES={'Bart':'Bart Simpson','BulletBike':'Bullet Bike','Chaves':'Chavo','DonRamon':'Don Ramón','Nono':'Ñoño','Diego':'pinneaplito',
        'HotRod':'Hot Rod','WildWing':'Wild Wing','SpeedStar':'Speed Star',
        'Burger':'BK','Coin':'3 pesos','Gorra':'Gorra de Ramón','Quico':'Gorro de Quico',
        'Jon':'Jon Speed','MotoNew':'Vórtice','Barriga':'Edgar Vivar','Fasu':'Fasu Sanches',
        'Pill':'Viagra','Torta':'Torta de Hígado','Emanem':'emanem',
        'Pizza':'Torta de jamón','Sahur':'Tung Tung Tung Sahur','Pina':'Piña','Box':'Barril de objetos','Explosion':'Explosión'}
-ORDER='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori Emanem Sahur'.split()
+ORDER='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori Emanem Sahur Subaru Bart'.split()
 DIR=Path(__file__).parent
 GOLD='#F9BF61';WHITE='#EEF4F9';BLUE='#8CC7D3';LOW='#A1AEBE'
 

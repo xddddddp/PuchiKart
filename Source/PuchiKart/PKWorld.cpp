@@ -118,7 +118,7 @@ constexpr double RaceScale=.69;
 // Lens centers in the unscaled PKM frame. The headlight origin follows
 // the rendered body through lean, suspension, drift and item shrinking.
 static const FVector BulbsPK[]={
-    {129,37,57},{126,37,46},{136,36,33},{51,0,105},{125,26,45},{116,47,53},{79.7,-1.5,88.3},{104.6,52,52}
+    {129,37,57},{126,37,46},{136,36,33},{51,0,105},{125,26,45},{116,47,53},{79.7,-1.5,88.3},{104.6,52,52},{99,0,52}
 };
 static_assert(UE_ARRAY_COUNT(BulbsPK)==UE_ARRAY_COUNT(PK::Vehicles));
 FVector BeamOriginPK(const UProceduralMeshComponent* Body,int CarId) {
@@ -987,7 +987,7 @@ void APKDriver::VehicleFX(int Id) {
     };
     // Emissive headlights and rear lamps share a draw call on each vehicle.
     static const FVector Rear[]={
-        {-127,32,46},{-124,44,79},{-149,51,63},{-88,0,66},{-122,24,63},{-126,36,59},{-89,0,74},{-104,54,52}
+        {-127,32,46},{-124,44,79},{-149,51,63},{-88,0,66},{-122,24,63},{-126,36,59},{-89,0,74},{-104,54,52},{-96,0,65}
     };
     static_assert(UE_ARRAY_COUNT(Rear)==UE_ARRAY_COUNT(BulbsPK));
     const bool Neon=Cars[Id]==6;

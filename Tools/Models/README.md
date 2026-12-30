@@ -65,3 +65,12 @@ El clip adapta la animación de `dance.glb` de 10,6 segundos a las proporciones 
 En `PKD1` la cabecera contiene la firma de cuatro bytes y cuatro uint32 con el número de vértices, articulaciones, fotogramas y muestras por segundo. Cada vértice ocupa 32 bytes, con posición de pie y normal en seis float32, cuatro índices uint8 y cuatro pesos uint8 cuya suma es 255. Las matrices por fotograma y articulación son de 3 × 4 float32 por filas y ya incluyen la pose de referencia inversa. Las posiciones están en metros. Las normales excluyen la traslación.
 
 El fotograma 0 conserva la pose de pie. Los fotogramas 1 a 254 forman el baile en bucle a 24 muestras por segundo. Los 18 finales contienen una reacción de atropello independiente. En el juego, el vehículo que golpea determina la dirección del vuelco y el desplazamiento del piloto.
+
+
+## Subaru, Bart Simpson y Bullet Bike
+
+Recursos suministrados por el usuario. `prepare_subaru.py original.glb salida.glb` corrige las matrices inversas de enlace del Subaru y descarta colores auxiliares de vértice para conservar los albedos originales. El original permanece intacto.
+
+`import_supplied.py` se ejecuta con Blender y acepta `--bart modelo.fbx --bike archivo.zip --output carpeta`. Mantiene el esqueleto del Bartman y empaqueta `simpsons_palette_skin.png`. Lee el COLLADA ensamblado `menu.dae` de Bullet Bike, aplica las matrices de sus nodos y conserva sus texturas y colores de vértice. No requiere el importador COLLADA de Blender.
+
+Después, con `PK_MODEL_SOURCE` apuntando a la carpeta de GLB derivados, se ejecutan `convert.py Subaru Bart BulletBike`, `gesture.py Subaru Bart`, `dance.py Subaru Bart` e `icons.py Subaru Bart BulletBike`. Los clips de movimiento se retargetean desde el PKD de Nermal ya incluido. Las dos resoluciones de cada piloto conservan gestos, baile y reacción al choque.

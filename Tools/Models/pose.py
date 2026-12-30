@@ -8,7 +8,8 @@ CHAINS = {
     'Diego':(2,16,8,19,11,1.79), 'Florinda':(15,33,56,17,22,1.80),
     'Jaimito':(12,20,36,51,56,1.44), 'Jirafales':(15,34,54,17,22,1.93),
     'Asuka':(9,17,25,32,37,1.96), 'Nono':(26,37,65,98,106,1.20),
-    'Alex':(93,14,62,71,76,1.30)
+    'Alex':(93,14,62,71,76,1.30),
+    'Subaru':(4,17,49,5,9,1.72),'Bart':(101,63,86,12,100,1.25)
 }
 
 def rotate_x(angle):
@@ -46,7 +47,7 @@ def pose(s):
     if name in CHAINS:
         h,arm1,arm2,leg1,leg2,_ = CHAINS[name]
         s.hip = at(h).copy()
-        step = -1 if name=='Alex' else 1
+        step = -1 if name in ('Alex','Bart') else 1
         for sign,arm,leg in [(1,arm1,leg1),(-1,arm2,leg2)]:
             elbow = arm+step
             wrist = arm+step*2
