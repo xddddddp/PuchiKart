@@ -55,7 +55,8 @@ bool Run(const Scenario& test,const char* dir) {
     Require(race.LoadCsv(route.c_str()) && race.Start(grid,31) && race.surfaces.Active(),"load course");
     if (std::string(test.map)=="Canyon") {
         for (int s=0;s<race.length;++s)
-            Require(!race.surfaces.Wall(s,1) && !race.surfaces.Wall(s,-1),"open canyon");
+            Require(race.surfaces.Obstacle(s,1,race.Sample(s).halfWidth,0.,0.)>0. &&
+                    race.surfaces.Obstacle(s,-1,race.Sample(s).halfWidth,0.,0.)>0.,"canyon shoulders");
     }
     race.countdown=0.;
     race.autoShift=true;
@@ -73,46 +74,42 @@ bool Run(const Scenario& test,const char* dir) {
         Require(out!=nullptr,"open CSV");
         std::fprintf(out,"t,i,x,y,z,v,yaw,h,pitch,s,l,vz,gas,steer,gear,drift,charge,boost,airtime,grip,shock,hop,kind,reset,hit,lean,ground\n");
     }
-    int reset=-1;
-    double edge=0.,drop=0.,air=0.,lateral=0.,drift=0.,back=0.;
+    int contact=-1;
+    double edge=0.,drop=0.,air=0.,lateral=0.,drift=0.,hitSpeed=0.;
     bool escaped=false;
     for (int k=0;k<10*Hz;++k) {
         const auto p=race.CarPose(0);
-        if (c.recoveries && reset<0) {
-            reset=k;
-            back=c.distance;
-            Require(c.grounded && c.speed<.01 && c.gear==1 && std::abs(c.lateral)<.01,"safe spawn");
+        if (c.impact>0 && contact<0 && escaped && c.contactSide*test.side>0) {
+            contact=k;
+            edge=c.distance;
+            hitSpeed=3.6*c.speed;
+            if (test.burrito)
+                Require(c.boost>0. && c.wetness>.95 && race.surfaces.WaterFilm(edge/race.length)>.95,
+                        "boosted contact in open rain");
         }
         escaped=escaped || c.distance>=test.entry;
-        const bool follow=!escaped || c.recoveries;
+        const bool follow=!escaped || contact>=0;
         auto& u=input[0];
-        u.steer=follow?Follow(race,c.recoveries?0.:test.lane):test.steer;
-        u.throttle=c.recoveries?1.:test.throttle;
-        u.use=test.burrito && !c.recoveries && c.distance>=test.entry-13. && c.item==pk::Item::Burrito;
+        u.steer=follow?Follow(race,contact>=0?0.:test.lane):test.steer;
+        u.throttle=contact>=0?1.:test.throttle;
+        u.use=test.burrito && contact<0 && c.distance>=test.entry-13. && c.item==pk::Item::Burrito;
         u.drift=!follow && std::abs(test.steer)>.01;
         if (out) Record(out,k*Dt,c,u,p);
-        if (!c.recoveries && c.airTime>0. && c.airTime<=Dt+.0001) {
-            edge=c.distance;
-            if (test.burrito && edge>test.entry)
-                Require(c.boost>0. && c.wetness>.95 && race.surfaces.WaterFilm(edge/race.length)>.95,
-                        "boosted departure in open rain");
-        }
         drop=std::max(drop,c.groundZ-c.bodyZ);
         air=std::max(air,c.airTime);
         if (std::abs(c.lateral)>std::abs(lateral)) lateral=c.lateral;
         drift=std::max(drift,c.driftBlend);
-        if (reset>=0 && k-reset==3*Hz) break;
+        if (contact>=0 && k-contact==3*Hz) break;
         race.StepPlayers(Dt,input,All);
     }
     if (out) {
         const bool written=std::ferror(out)==0;
         Require(std::fclose(out)==0 && written,"write CSV");
     }
-    const bool ok=c.recoveries==1 && air>.55 && drop>8. && lateral*test.side>10. && back<edge &&
-        edge>test.entry && edge<test.entry+60. &&
-        c.grounded && c.distance>back+30. && c.speed>20. && (!test.steer || drift>.3);
-    std::printf("%s %s %s: salida %.1f m, lateral %+.1f m, caida %.1f m, aire %.2f s, rescate en t=%.3f s a %.1f m, +3 s a %.1f m y %.1f km/h, derrape %.2f\n",
-        test.map,test.name,ok?"OK":"FAIL",edge,lateral,drop,air,reset*Dt,back,c.distance,c.speed*3.6,drift);
+    const bool ok=contact>=0 && c.recoveries==0 && drop<.5 && edge>test.entry &&
+        edge<test.entry+85. && c.distance>edge+65. && c.speed>20. && (!test.steer || drift>.3);
+    std::printf("%s %s %s: contact %.1f m at %.1f km/h, lateral %+.1f m, air %.2f s, rescues %d, after 3 s at %.1f m and %.1f km/h, drift %.2f\n",
+        test.map,test.name,ok?"OK":"FAIL",edge,hitSpeed,lateral,air,c.recoveries,c.distance,c.speed*3.6,drift);
     return ok;
 }
 }

@@ -1,12 +1,12 @@
 t 0.000 s   lateral -1.350 / -1.350 m   speed 150.00 / 150.00 km/h   wet 1.00   auto 1.00
-t 0.500 s   lateral -0.935 / -0.837 m   speed 156.90 / 156.90 km/h   wet 1.00   auto 1.00
-t 1.000 s   lateral -1.115 / -0.817 m   speed 163.61 / 163.61 km/h   wet 1.00   auto 1.00
-t 1.500 s   lateral -1.686 / -1.136 m   speed 170.13 / 170.13 km/h   wet 1.00   auto 1.00
-t 2.000 s   lateral -1.898 / -1.099 m   speed 176.46 / 176.46 km/h   wet 1.00   auto 1.00
-t 2.500 s   lateral -1.226 / -0.199 m   speed 182.71 / 182.71 km/h   wet 1.00   auto 1.00
-t 3.000 s   lateral -0.513 / +0.750 m   speed 185.51 / 185.51 km/h   wet 1.00   auto 1.00
-t 3.200 s   lateral -0.226 / +1.131 m   speed 185.51 / 185.51 km/h   wet 1.00   auto 1.00
-Opening 1.357 m, maximum speed difference 0.002 km/h, maximum lateral 2.007 m
+t 0.500 s   lateral -0.984 / -0.950 m   speed 156.90 / 156.90 km/h   wet 1.00   auto 1.00
+t 1.000 s   lateral -1.251 / -1.150 m   speed 163.61 / 163.61 km/h   wet 1.00   auto 1.00
+t 1.500 s   lateral -1.909 / -1.723 m   speed 170.13 / 170.13 km/h   wet 1.00   auto 1.00
+t 2.000 s   lateral -2.161 / -1.894 m   speed 176.46 / 176.46 km/h   wet 1.00   auto 1.00
+t 2.500 s   lateral -1.444 / -1.102 m   speed 182.72 / 182.71 km/h   wet 1.00   auto 1.00
+t 3.000 s   lateral -0.679 / -0.260 m   speed 185.51 / 185.51 km/h   wet 1.00   auto 1.00
+t 3.200 s   lateral -0.372 / +0.079 m   speed 185.51 / 185.51 km/h   wet 1.00   auto 1.00
+Opening 0.451 m, maximum speed difference 0.001 km/h, maximum lateral 2.273 m
 Rocky 1.000
 Misty 1.000
 Turnpike 1.000
@@ -16,6 +16,7 @@ Meteoro 0.000
 Banshee 0.000
 Chavoltepec 0.000
 Galaxy 0.000
+Chorros 1.000
 Straight 3 s: 185.512 / 185.512 km/h, lateral difference 0.0000 m
 Underpass: minimum 0.516, after exit 0.818
-PASS: nine weather profiles, fixed inputs, 30/120/144 fps, neutral steering, acceleration, underpass, flight and corner exit.
+PASS: ten weather profiles, fixed inputs, 30/120/144 fps, neutral steering, acceleration, underpass, flight and corner exit.

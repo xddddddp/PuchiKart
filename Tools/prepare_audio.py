@@ -62,6 +62,19 @@ def convert(src, name, music=False, limit=None, offset=None):
     assert abs(db-actual)<0.005
     manifest[name]=dict(file=src.name,offset=offset,peak_dBFS=round(actual,3),seconds=round(len(arr)/rate,3),rate=rate,channels=ch)
     print(name,manifest[name]['seconds'],flush=True)
+if '--pk11-only' in sys.argv:
+    replacements={
+        'Radio0_1':('Default','lose control [Official Music Video].mp3'),
+        'Radio0_5':('Default','nattcalma.mp3'),
+        'Radio1_2':('Radio1','AltaFarra.mp3'),
+    }
+    for folder,filename in replacements.values():
+        src=root/'Radio1'/folder/filename
+        if not src.is_file():raise FileNotFoundError(src)
+    for key,(folder,filename) in replacements.items():
+        convert(root/'Radio1'/folder/filename,key,True)
+    inventory.write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
+    raise SystemExit(0)
 if not new_only:
     car=next((root/'NFSCARBON_SOUNDS').glob('*.mp3'))
     for name,offset,limit in [('Motor',35.64,1.92),('Idle',0.145,0.438),('Shift',12.45,0.38),('Brake',41.52,0.64),('Drift',42.96,1.42),('Rev',5.25,0.94)]:

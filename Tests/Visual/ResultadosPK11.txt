@@ -1,0 +1,25 @@
+OK 9 vehicles, forward and rear, full and horizontal split, 3 slopes and 3 yaw angles
+OK Vortice/Bala lens positions, traffic scale, 4 lanes, cone and emissive lights
+OK scene lighting for 10 circuits, 591574 vertices, static lamp bounce and occlusion
+OK 23 gesture, dance and run-over rigs at both detail levels
+OK Chavoltepec: 2 establishing shots, 8 launch and 8 dismount orbits, 3504 route rays
+OK Castle: 2 establishing shots, 8 launch and 8 dismount orbits, 7206 route rays
+OK Rocky: 2 establishing shots, 8 launch and 8 dismount orbits, 17862 route rays
+OK Canyon: 39 piers, 13.6 m margin at other road segments, sky inradius ~4800 m
+OK Canyon: 2 establishing shots, 8 launch and 8 dismount orbits, 9654 route rays
+OK Galaxy: 2 establishing shots, 8 launch and 8 dismount orbits, 3138 route rays
+OK Misty: 2 establishing shots, 8 launch and 8 dismount orbits, 4542 route rays
+OK Meteoro: 2 establishing shots, 8 launch and 8 dismount orbits, 5592 route rays
+OK Banshee: 2 establishing shots, 8 launch and 8 dismount orbits, 6990 route rays
+OK Turnpike: 2 establishing shots, 8 launch and 8 dismount orbits, 6366 route rays
+OK Chorros: 2 establishing shots, 8 launch and 8 dismount orbits, 8844 route rays
+PASS Chavoltepec: 72422 lit vertices, 289700 bytes
+PASS Castle: 88619 lit vertices, 354488 bytes
+PASS Rocky: 122803 lit vertices, 491224 bytes
+PASS Canyon: 15054 lit vertices, 60228 bytes
+PASS Galaxy: 3142 lit vertices, 12580 bytes
+PASS Misty: 57934 lit vertices, 231748 bytes
+PASS Meteoro: 119007 lit vertices, 476040 bytes
+PASS Banshee: 4629 lit vertices, 18528 bytes
+PASS Turnpike: 7420 lit vertices, 29692 bytes
+PASS Chorros: 100544 lit vertices, 402188 bytes

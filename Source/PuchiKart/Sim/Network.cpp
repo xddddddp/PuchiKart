@@ -33,7 +33,7 @@ constexpr int MaxFrames = 300;
 constexpr double TickSeconds = 1./60.;
 constexpr double ReadyTimeout = 120.;
 constexpr double IdleTimeout = 10.;
-constexpr Byte Version = 10;
+constexpr Byte Version = 11;
 enum class Code : Byte { Hello=1, Lobby, Setup, Loaded, Play, Command, Sync, Alive, Finished, Reopen };
 using Packet = std::array<Byte,PacketSize>;
 static_assert(Drivers<=8 && 8+2*Drivers<=PacketSize-Header);

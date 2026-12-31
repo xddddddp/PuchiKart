@@ -22,7 +22,7 @@ if not list(source.rglob('SDL3.dll')):
 if not list(source.rglob('*.ucas')) or not list(source.rglob('*.utoc')):
     raise SystemExit('The cooked game containers are missing')
 
-readme = '''PUCHI KART - PK10 - PRUEBA ONLINE PRIVADA - WINDOWS 64 BITS
+readme = '''PUCHI KART - PK11 - PRUEBA ONLINE PRIVADA - WINDOWS 64 BITS
 
 1. Extrae todo el ZIP en una carpeta local. Conserva todas sus subcarpetas.
 2. Abre PuchiKart.exe. Esta entrega no necesita Unreal ni Visual Studio.
@@ -38,7 +38,7 @@ ENTRAR A LA PARTIDA
 El invitado abre esta misma version del juego, copia el codigo completo y pulsa
 J en el taller. Tambien puede copiar el codigo y ejecutar Unirse_online.cmd.
 Tambien puedes abrir Crear_online.cmd para crear una sala al iniciar el juego.
-Usa un codigo PK10. Los codigos de versiones anteriores son incompatibles.
+Usa un codigo PK11. Los codigos de versiones anteriores son incompatibles.
 
 SALA DE ESPERA
 Entre dos y ocho pilotos pueden correr juntos. Cada uno elige piloto, vehiculo

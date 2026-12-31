@@ -1,25 +1,26 @@
 # Puchi Kart · Copa de medianoche
 
-**PK10 para Windows x64 y Unreal Engine 5.6.1.** Hay 23 pilotos, nueve vehículos y nueve circuitos nocturnos. Cada carrera reúne a ocho pilotos a 150 cc. La IA ocupa las plazas libres.
+**PK11 para Windows x64 y Unreal Engine 5.6.1.** Hay 23 pilotos, nueve vehículos y diez circuitos nocturnos. Cada carrera reúne a ocho pilotos a 150 cc. La IA ocupa las plazas libres.
 
-[Ver Cañón y lluvia · MP4 de 60 s](Media/Canon-lluvia-PK10.mp4) · [Pruebas y mediciones](Informes/PK10.md). El vídeo reconstruye las trayectorias del simulador C++ fuera de Unreal.
+![Chorros a la altura de Tadisa](Media/Chorros-PK11.jpg)
 
-## Cambios de PK10
+*Vista previa del modelo fuera de Unreal. El tráfico y la iluminación de esta imagen son ilustrativos.*
 
-- Cañón queda sin barandillas de contención. El lado abierto permite caer. El pie de roca de la ladera izquierda y las paredes de la galería de Rocky Pass tienen contacto lateral.
-- En Polvito, Rocky Pass y Turnpike cuesta un poco más cerrar la curva a alta velocidad y el giro tarda más en disiparse. Bajo techo se recupera el agarre gradualmente.
-- El acelerador mantiene el empuje al derrapar. La dirección controla la trayectoria incluso si te alejas de la calzada. Al soltar el derrape con carga obtienes un miniturbo.
-- Hay [rutas y terrenos nuevos en los nueve mapas](Informes/Terrenos.md). Para tomar el muelle de Polvito entra por la izquierda desde el metro 868, alinea el kart antes del primer hueco y prepara la salida a la derecha antes del tercero.
-- En la [sala de espera](Informes/Online.md), pulsa **Espacio o Start** para marcarte listo. El anfitrión inicia la carrera al reunir las confirmaciones. En resultados, **Intro o A** vuelve a la misma sala. También se vuelve automáticamente tras diez segundos, una vez sincronizada la carrera.
-- Se conservan los 23 pilotos de PK9, incluidos Subaru y Bart, y sus nueve vehículos, incluida la Bullet Bike. PK9 y PK10 usan protocolos de red diferentes.
+## Cambios de PK11
 
-Consulta la [guía de física y validación](Informes/PK10.md) y los [controles](LEEME.md). La demostración Turnpike-V6 en la carpeta Media corresponde a una entrega anterior.
+- En las curvas de mayor riesgo hay rieles. En los demás bordes de la ruta principal, la contención permite seguir avanzando tras un roce. Se conservan los saltos naturales y los accesos a rutas alternativas. Se quitaron cuatro rampas añadidas en PK10.
+- Todos los vehículos recuperan el agarre antes sobre mojado. En [Terrenos](Informes/Terrenos.md) se indican las entradas al muelle de Polvito, al puente de Chavoltepec y al carril de Órbita.
+- **Chorros** tiene tres carriles, lluvia, tráfico en ambos sentidos y conos. En la segunda vuelta cae una roca a la derecha junto a Tadisa. Permanece durante la tercera. Si la rozas, te aparta sin aturdimiento ni pérdida de marcha.
+- La gorra de Ramón, la varita y la piña lanzada mantienen su rumbo en las curvas. **Cuatro caras** ayuda a remontar desde la segunda mitad del pelotón.
+- En la [sala de espera](Informes/Online.md), pulsa **Espacio o Start** para marcarte listo. El anfitrión inicia la carrera cuando todos confirmen. En resultados, **Intro o A** vuelve a la misma sala.
+
+Consulta las [mediciones y límites de las pruebas](Informes/PK11.md) y los [controles](LEEME.md). Los vídeos de la carpeta Media son de versiones anteriores.
 
 ## Primera ejecución
 
-El repositorio contiene el proyecto fuente. Para jugar por Internet conserva la configuración privada del producto EOS. Si aún no tienes `Config/DefaultOnline.ini`, arrastra la carpeta de la distribución PK9 sobre `Preparar_online_PK10.cmd` antes de compilar. El asistente comprueba los campos y conserva la configuración local existente. El archivo de credenciales se excluye del ZIP fuente y de Git.
+El repositorio contiene el proyecto fuente. Para jugar por Internet conserva la configuración privada del producto EOS. Si aún no tienes `Config/DefaultOnline.ini`, arrastra la carpeta de la distribución PK9 sobre `Preparar_online_PK11.cmd` antes de compilar. El asistente comprueba los campos y conserva la configuración local existente. El archivo de credenciales se excluye del ZIP fuente y de Git.
 
-Extrae la carpeta completa en la PC con Unreal, cierra el editor y ejecuta **Preparar_y_jugar.cmd**. Necesitas Visual Studio 2022 con desarrollo de juegos con C++, MSVC y el SDK de Windows. El lanzador verifica los archivos, compila el módulo y prepara texturas, ocho materiales, nueve sondas HDR y 42 sonidos. Espera a que se abra el taller.
+Extrae la carpeta completa en la PC con Unreal, cierra el editor y ejecuta **Preparar_y_jugar.cmd**. Necesitas Visual Studio 2022 con desarrollo de juegos con C++, MSVC y el SDK de Windows. El lanzador verifica los archivos, compila el módulo y prepara texturas, ocho materiales, diez sondas HDR y 42 sonidos. Espera a que se abra el taller.
 
 | Para jugar | Abre |
 |---|---|
@@ -29,6 +30,7 @@ Extrae la carpeta completa en la PC con Unreal, cierra el editor y ejecuta **Pre
 | Crear una sala TCP para 2 a 8 jugadores | `Crear_partida.cmd` |
 | Entrar con la IPv4 del anfitrión | `Unirse.cmd` |
 | Dos jugadores en pantalla dividida | `Local_2P.cmd` |
+| Tres vueltas de Chorros con tráfico y derrumbe | `Probar_Chorros.cmd` |
 | Una vuelta de Tung Tung Tung Sahur en Bala por Turnpike | `Probar_Turnpike.cmd` |
 | Una vuelta de emanem en Hot Rod por Banshee Boardwalk | `Probar_Banshee.cmd` |
 | Una vuelta de Nermal en Vórtice por Meteoro | `Probar_Meteoro.cmd` |
@@ -36,10 +38,10 @@ Extrae la carpeta completa en la PC con Unreal, cierra el editor y ejecuta **Pre
 | Probar Cañón con conducción automática | `Probar_en_UE.cmd` |
 | Generar la distribución de Windows | `Empaquetar.cmd` |
 
-Las salas de Internet usan EOS y códigos de invitación `PK10`. Todos los participantes deben usar esta misma versión del proyecto. El modo LAN por TCP 7777 permanece disponible para una red de confianza o una VPN compartida.
+Las salas de Internet usan EOS y códigos de invitación `PK11`. Todos los participantes deben usar esta misma versión del proyecto. El modo LAN por TCP 7777 permanece disponible para una red de confianza o una VPN compartida.
 
 ## Verificación
 
-Pasaron [108 carreras completas del simulador y tres vueltas de referencia](Tests/Sim/Resultados.txt), [pruebas de terreno](Tests/Sim/Terrenos.txt), [15 recorridos del muelle](Tests/Sim/Muelle.txt) y [ensayos locales de la sala](Tests/Net/LEEME.md). El código de esta revisión se ha probado fuera del motor. Falta compilar en UE 5.6.1, comprobar la cámara dentro del juego y verificar una sesión real de EOS entre dos PC.
+Pasaron [120 carreras completas del simulador y tres vueltas de referencia](Tests/Sim/Resultados.txt), [pruebas de terreno](Tests/Sim/Terrenos.txt), [15 recorridos del muelle](Tests/Sim/Muelle.txt) y [ensayos locales de la sala](Tests/Net/LEEME.md). El código de esta revisión se ha probado fuera del motor. Falta compilar en UE 5.6.1, comprobar la cámara dentro del juego y verificar una sesión real de EOS entre dos PC.
 
 [Guía de diagnóstico](LEEME.md) · [Poses de conducción](Tools/Models/Referencia-poses.jpg) · [Recursos](Informes/Recursos.md)

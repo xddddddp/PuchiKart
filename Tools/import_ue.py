@@ -75,7 +75,7 @@ if len(songs)!=42 or not {'Radio0_5','Radio1_4','Radio2_3','Ident0','Ident1','Id
 for sound in songs:
     import_one(sound,'Audio')
 probes=[]
-circuits=('Chavoltepec','Castle','Rocky','Canyon','Galaxy','Misty','Meteoro','Banshee','Turnpike')
+circuits=('Chavoltepec','Castle','Rocky','Canyon','Galaxy','Misty','Meteoro','Banshee','Turnpike','Chorros')
 for circuit in circuits:
     hdr=base/'MediaSource'/'Probes'/(circuit+'.hdr')
     if not hdr.is_file():

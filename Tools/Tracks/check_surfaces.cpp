@@ -195,23 +195,18 @@ void Flights() {
         Check(lip.hit.solid && lip.hit.custom,"dock entrance");
         RunFlight("Misty",lip.s,lip.side,-.17108,speed,128./(speed/3.6),3);
     }
-    for(const auto& name:{"Meteoro","Castle","Canyon"}) {
-        const double s=std::string(name)=="Meteoro"?488.:std::string(name)=="Castle"?643.:153.;
-        const auto road=Start(name);
-        RunFlight(name,s,s<200.?3.:-3.,road.Sample(s+16).yaw,150.,.86,1);
-    }
 }
 void Ramp(const char* name,double s,double side) {
     const auto r=Start(name);
     const auto h=Lane(r,s,side),safe=Lane(r,s,-side);
-    Check(h.solid && h.ramp && h.custom && h.z>safe.z+.65 && !safe.ramp && safe.solid,"half ramp");
+    Check(h.solid && !h.ramp && !h.custom && std::abs(h.z-safe.z)<.05 && !safe.ramp && safe.solid,"no artificial ramp");
 }
 }
 int main() {
     for(int side:{-1,1}) {
         const auto canyon=Start("Canyon");
-        Check(canyon.surfaces.Obstacle(2742,side,5.2,side*5.,0.)==0.,"bridge has no barrier");
-        Check(canyon.surfaces.Obstacle(356,1,5.2,5.,0.)==0.,"open side of rock");
+        Check(canyon.surfaces.Obstacle(2742,side,5.2,side*5.,0.)>=5.2,"guarded bridge");
+        Check(canyon.surfaces.Obstacle(356,1,5.2,5.,0.)>=5.2,"cliff side protected");
         Check(canyon.surfaces.Obstacle(356,-1,5.2,-9.,-1.6)==0.,"no snap during fall");
         for(const char* map:{"Canyon","Rocky"}) {
             const bool cliff=std::string(map)=="Canyon";
@@ -236,9 +231,9 @@ int main() {
             std::printf("%s side %+d: contact with solid geometry and forward motion OK\n",map,side);
         }
     }
-    for(const char* name:{"Banshee","Canyon","Castle","Chavoltepec","Galaxy","Meteoro","Misty","Rocky","Turnpike"}) {
+    for(const char* name:{"Banshee","Canyon","Castle","Chavoltepec","Galaxy","Meteoro","Misty","Rocky","Turnpike","Chorros"}) {
         auto r=Start(name);
-        int misses=0,open=0,guards=0,total=0;
+        int misses=0,open=0,guards=0,protectedSamples=0,total=0;
         for(double s=0;s<r.length;s+=.25) {
             const auto p=r.Sample(s);
             auto center=Lane(r,s,0);
@@ -247,14 +242,19 @@ int main() {
                 const auto h=Lane(r,s,side*(p.halfWidth+.65));
                 ++total;
                 if (h.wall) ++guards;
+                const double limit=r.surfaces.Obstacle(s,side,p.halfWidth,side*p.halfWidth,0.);
+                if(limit>0.) ++protectedSamples;
+                Check(limit==0. || limit>=p.halfWidth,"full road width");
+                if (h.wall) Check(limit==p.halfWidth,"rail collision mismatch");
                 if (h.solid) ++open;
                 Check(h.wall == r.surfaces.Wall(s,side),"wall agreement");
                 Check(!Lane(r,s,side*125.).solid,"infinite road");
             }
         }
-        std::printf("%-13s %.3f m, missing center %.2f m, patches %d, extra edges %.1f%%, protected %.2f%%\n",
-            name,r.length,misses*.25,int(r.surfaces.Patches().size()),open*100./total,guards*100./total);
-        Check(std::string(name)=="Canyon" ? guards==0 : guards>0 && guards<total/12,"guard coverage");
+        std::printf("%-13s %.3f m, missing center %.2f m, patches %d, extra edges %.1f%%, visible rail %.2f%%, colliders %.2f%%\n",
+            name,r.length,misses*.25,int(r.surfaces.Patches().size()),open*100./total,guards*100./total,protectedSamples*100./total);
+        Check(protectedSamples>=total*.97 && guards<total*.4,"guard coverage");
+        if(std::string(name)=="Canyon")Check(guards>0,"canyon rails");
         Check(misses==0 || (std::string(name)=="Banshee" && misses<=4),"missing center");
     }
     const auto rocky=Start("Rocky");
@@ -278,7 +278,19 @@ int main() {
     Span("Galaxy",star,754,949);
     const XY gravel[]={{668.7,526.5},{670.7,519.5},{677.9,496},{681.,488.}};
     Span("Rocky",gravel,5390,5520);
-    Check(Lane(Start("Turnpike"),435,9.5).solid,"shoulder on Turnpike");
+    const auto highway=Start("Turnpike");
+    Check(Lane(highway,435,8.4).solid && !Lane(highway,435,9.5).solid,"Turnpike guard stops access to paving behind wall");
+    Check(highway.surfaces.Obstacle(435,1,8.,8.,0.)==8.5,"Turnpike physical rail");
+    const auto grass=Start("Chavoltepec");
+    const auto grassHit=Lane(grass,432,grass.Sample(432).halfWidth+1.);
+    Check(grassHit.solid && grassHit.kind==5 && grassHit.grip<1. && grassHit.drag>0.,"grass slows rather than drops");
+    const auto chorros=Start("Chorros");
+    Check(chorros.surfaces.IsChorros() && chorros.surfaces.Rainy(),"Chorros wet profile");
+    for (double s=0.;s<chorros.length;s+=1.) {
+        const double width=chorros.Sample(s).halfWidth;
+        Check(std::abs(chorros.surfaces.Obstacle(s,-1,width,-width,0.)-7.15)<.001,"left rail");
+        Check(std::abs(chorros.surfaces.Obstacle(s,+1,width,width,0.)-7.30)<.001,"right mountain");
+    }
     Flights();
     for(double speed:{120.,150.,180.}) DockFromCenter(speed);
     for(double speed:{120.,150.,180.}) BridgeFromCenter(speed);

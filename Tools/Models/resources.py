@@ -38,7 +38,7 @@ def main():
         labels={'Diego':'pinneaplito','Barriga':'Edgar Vivar','Fasu':'Fasu Sanches','Misty':'Polvito',
                 'Box':'Barril','Burger':'BK','Pill':'Viagra','Torta':'Torta de Hígado',
                 'Jon':'Jon Speed','MotoNew':'Vórtice','Sahur':'Tung Tung Tung Sahur',
-                'Pizza':'Torta de jamón','Banshee':'Banshee Boardwalk'}
+                'Pizza':'Torta de jamón','Banshee':'Banshee Boardwalk','Rockfall':'roca de Chorros, ajustada a 3,50 × 3,30 × 2,12 m','Buddha':'Cuatro caras, malla simplificada e iconos'}
         name=', '.join(f'{k} ({labels[k]})' if k in labels else k for k in ids)
         if extras.get('source') or extras.get('author') or extras.get('license'):
             links.append(f'| {name} | {title} | {who} | {license_tag} |')

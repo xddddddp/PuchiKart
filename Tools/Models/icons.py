@@ -9,7 +9,7 @@ from PIL import Image
 from scene import ASSETS, DRIVERS, OUTPUT, PROPS, VEHICLES, MAPS, unit
 from convert import VERTEX
 
-ICONS = [*VEHICLES,*DRIVERS,*[p for p in PROPS if p not in ('Farola','Start','Garage','Explosion','Cone')]]
+ICONS = [*VEHICLES,*DRIVERS,*[p for p in PROPS if p not in ('Farola','Start','Garage','Explosion','Cone','Rockfall')]]
 
 def decode(name):
     data = BytesIO((OUTPUT/(name+'.pkm')).read_bytes())
@@ -155,6 +155,12 @@ def render(pieces,yaw,pitch,size=192,focus=None,width=None,roll=0,aa=2,eye=None,
     return Image.fromarray(out.reshape(side,side,4)).resize((size,size),Image.Resampling.LANCZOS)
 
 def portrait(name,pieces):
+    if name=='Buddha':
+        # 2x2 atlas in gameplay order: joy, calm, sadness, anger.
+        out=Image.new('RGBA',(192,192))
+        for k,angle in enumerate((135,45,225,315)):
+            out.paste(render(pieces,angle,3,size=96,aa=4),(96*(k%2),96*(k//2)))
+        return out
     if name in DRIVERS:
         v = np.vstack([p[0] for p in pieces])
         high = v[:,2].max()

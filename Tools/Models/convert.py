@@ -93,6 +93,12 @@ def regularize(s,v,n,base):
         if name=='WildWing':
             # Source is an exchangeable bare body with empty wheel arches.
             v[:,1] += .145
+    elif name=='Rockfall':
+        v -= (v.max(0)+v.min(0))/2
+        v[:,1] -= v[:,1].min()
+        scale=np.array([3.3,2.12,3.5])/np.ptp(v,axis=0)
+        v*=scale
+        n=unit(n/scale)
     elif name=='Cone':
         v -= (v.max(0)+v.min(0))/2
         v[:,1] -= v[:,1].min()
@@ -318,6 +324,9 @@ def finish(name,key,pieces,low):
     elif name=='Puchi':
         cell = np.where(v[:,2:3]>.59,.038,.061) if low else np.where(v[:,2:3]>.59,.0165,.026)
         v,f = cluster(v,f,cell,key[0]>=0)
+    elif name=='Buddha':
+        # Keep the four expressions and the scanner's UV seams in one draw.
+        v,f = cluster(v,f,.019,True)
     elif name=='Explosion':
         v,f = cluster(v,f,.022,False)
     elif low and len(f)>120:

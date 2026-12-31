@@ -8,7 +8,7 @@
 #include <iomanip>
 #include <iterator>
 #include <sstream>
-#include <stdexcept>
+#include <cstdlib>
 #include <string>
 
 static bool covered(const std::string& spans,double s,double length) {
@@ -23,14 +23,14 @@ static bool covered(const std::string& spans,double s,double length) {
 }
 static std::string read(const std::string& path) {
     std::ifstream in(path);
-    if(!in)throw std::runtime_error(path);
+    if(!in){std::fprintf(stderr,"Missing %s\n",path.c_str());std::exit(1);}
     return {std::istreambuf_iterator<char>(in),{}};
 }
 int main(int argc,char** argv) {
     const char* profile="Tools/Tracks/LampBake.csv";
     std::ostringstream out;
     out<<std::fixed<<std::setprecision(4);
-    for(const std::string map:{"Chavoltepec","Castle","Rocky","Canyon","Galaxy","Misty","Meteoro","Banshee","Turnpike"}) {
+    for(const std::string map:{"Chavoltepec","Castle","Rocky","Canyon","Galaxy","Misty","Meteoro","Banshee","Turnpike","Chorros"}) {
         const std::string name="Content/Puchi/Tracks/"+map;
         const auto spans=read(name+"_ceiling.csv");
         pk::Race race;

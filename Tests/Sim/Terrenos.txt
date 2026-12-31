@@ -1,15 +1,16 @@
 Canyon side -1: contact with solid geometry and forward motion OK
 Rocky side -1: contact with solid geometry and forward motion OK
 Rocky side +1: contact with solid geometry and forward motion OK
-Banshee       2329.766 m, missing center 0.75 m, patches 5, extra edges 92.6%, protected 1.29%
-Canyon        3216.856 m, missing center 0.00 m, patches 8, extra edges 27.6%, protected 0.00%
-Castle        2402.096 m, missing center 0.00 m, patches 16, extra edges 68.8%, protected 0.96%
-Chavoltepec   1166.920 m, missing center 0.00 m, patches 10, extra edges 49.0%, protected 1.80%
-Galaxy        1045.696 m, missing center 0.00 m, patches 14, extra edges 69.0%, protected 2.10%
-Meteoro       1863.212 m, missing center 0.00 m, patches 8, extra edges 49.2%, protected 1.66%
-Misty         1514.166 m, missing center 0.00 m, patches 10, extra edges 89.3%, protected 1.65%
-Rocky         5954.587 m, missing center 0.00 m, patches 6, extra edges 0.1%, protected 1.41%
-Turnpike      2121.061 m, missing center 0.00 m, patches 0, extra edges 98.4%, protected 1.60%
+Banshee       2329.766 m, missing center 0.75 m, patches 5, extra edges 91.0%, visible rail 2.66%, colliders 100.00%
+Canyon        3216.856 m, missing center 0.00 m, patches 0, extra edges 27.0%, visible rail 18.96%, colliders 100.00%
+Castle        2402.096 m, missing center 0.00 m, patches 0, extra edges 51.1%, visible rail 16.07%, colliders 100.00%
+Chavoltepec   1166.920 m, missing center 0.00 m, patches 10, extra edges 49.3%, visible rail 8.91%, colliders 98.33%
+Galaxy        1045.696 m, missing center 0.00 m, patches 14, extra edges 65.9%, visible rail 6.12%, colliders 98.66%
+Meteoro       1863.212 m, missing center 0.00 m, patches 0, extra edges 53.3%, visible rail 7.41%, colliders 100.00%
+Misty         1514.166 m, missing center 0.00 m, patches 10, extra edges 55.4%, visible rail 31.57%, colliders 98.71%
+Rocky         5954.587 m, missing center 0.00 m, patches 6, extra edges 53.3%, visible rail 14.38%, colliders 99.90%
+Turnpike      2121.061 m, missing center 0.00 m, patches 0, extra edges 48.8%, visible rail 0.00%, colliders 100.00%
+Chorros       2947.105 m, missing center 0.00 m, patches 0, extra edges 0.0%, visible rail 0.00%, colliders 100.00%
   Misty gap at -124.11,177.09 s 974.8 d -26.8
   Misty gap at -98.17,171.11 s 1002.8 d -32.1
   Misty gap at -68.91,169.50 s 1040.5 d -19.5
@@ -17,22 +18,19 @@ Misty branch 1605 probes, gaps=3, unsupported=23.52 m, highest seam 0.251 m
 Chavoltepec branch 1173 probes, gaps=0, unsupported=0.00 m, highest seam 0.194 m
 Galaxy branch 1242 probes, gaps=0, unsupported=0.00 m, highest seam 0.176 m
 Rocky branch 338 probes, gaps=0, unsupported=0.00 m, highest seam 0.034 m
-Chavoltepec 120 km/h | jumps 1 longest 0.842 s, recovered 0, end 1138.16 d=1.00, airborne 0.000
+Chavoltepec 120 km/h | jumps 1 longest 0.842 s, recovered 0, end 1138.71 d=-0.09, airborne 0.000
 Banshee 120 km/h | jumps 1 longest 0.642 s, recovered 0, end 1133.16 d=0.25, airborne 0.000
-Chavoltepec 150 km/h | jumps 1 longest 1.050 s, recovered 0, end 1148.02 d=1.97, airborne 0.008
+Chavoltepec 150 km/h | jumps 1 longest 1.050 s, recovered 0, end 1148.32 d=0.68, airborne 0.000
 Banshee 150 km/h | jumps 1 longest 0.625 s, recovered 0, end 1139.87 d=0.22, airborne 0.000
-Chavoltepec 180 km/h | jumps 2 longest 1.083 s, recovered 0, end 1155.22 d=5.02, airborne 0.000
+Chavoltepec 180 km/h | jumps 2 longest 1.083 s, recovered 0, end 1151.77 d=1.79, airborne 0.042
 Banshee 180 km/h | jumps 1 longest 0.608 s, recovered 0, end 1146.56 d=0.19, airborne 0.000
 Misty 120 km/h | jumps 3 longest 0.375 s, recovered 0, end 1060.26 d=-15.57, airborne 0.000
 Misty 150 km/h | jumps 3 longest 0.392 s, recovered 0, end 1058.69 d=-15.85, airborne 0.000
 Misty 180 km/h | jumps 3 longest 0.408 s, recovered 0, end 1058.20 d=-15.94, airborne 0.000
-Meteoro 150 km/h | jumps 1 longest 0.350 s, recovered 0, end 523.55 d=-2.91, airborne 0.000
-Castle 150 km/h | jumps 1 longest 0.258 s, recovered 0, end 678.67 d=-3.01, airborne 0.000
-Canyon 150 km/h | jumps 2 longest 0.400 s, recovered 0, end 188.67 d=3.92, airborne 0.000
-Dock entry 120 km/h, jumps 3, s 1084.30, side -1.80, recoveries 0
-Dock entry 150 km/h, jumps 3, s 1084.46, side -3.10, recoveries 0
-Dock entry 180 km/h, jumps 3, s 1084.68, side -5.75, recoveries 0
-Bridge entry 120 km/h, longest flight 0.817, s 1136.33, side -0.03, recoveries 0, waypoint 15
-Bridge entry 150 km/h, longest flight 0.825, s 1136.36, side 0.63, recoveries 0, waypoint 15
-Bridge entry 180 km/h, longest flight 0.833, s 1136.55, side 1.94, recoveries 0, waypoint 15
+Dock entry 120 km/h, jumps 3, s 1084.17, side -1.13, recoveries 0
+Dock entry 150 km/h, jumps 3, s 1084.18, side -2.45, recoveries 0
+Dock entry 180 km/h, jumps 3, s 1084.74, side -4.67, recoveries 0
+Bridge entry 120 km/h, longest flight 0.817, s 1136.48, side -0.45, recoveries 0, waypoint 15
+Bridge entry 150 km/h, longest flight 0.825, s 1136.48, side 0.03, recoveries 0, waypoint 15
+Bridge entry 180 km/h, longest flight 0.833, s 1136.44, side 0.93, recoveries 0, waypoint 15
 All terrain checks passed.

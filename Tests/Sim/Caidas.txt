@@ -1,4 +1,4 @@
-Canyon recto OK: salida 2742.4 m, lateral -20.9 m, caida 11.9 m, aire 0.93 s, rescate en t=4.775 s a 2731.6 m, +3 s a 2789.8 m y 120.5 km/h, derrape 0.00
-Canyon drift OK: salida 2383.8 m, lateral +31.9 m, caida 11.9 m, aire 0.97 s, rescate en t=4.300 s a 2374.6 m, +3 s a 2437.0 m y 128.8 km/h, derrape 1.00
-Canyon borde OK: salida 1478.0 m, lateral -19.9 m, caida 12.2 m, aire 1.27 s, rescate en t=4.525 s a 1470.7 m, +3 s a 1530.4 m y 124.8 km/h, derrape 0.00
-Rocky lluvia OK: salida 2989.9 m, lateral -29.7 m, caida 11.6 m, aire 0.81 s, rescate en t=3.508 s a 2980.9 m, +3 s a 3036.8 m y 116.7 km/h, derrape 1.00
+Canyon recto OK: contact 2739.8 m at 136.3 km/h, lateral -4.4 m, air 0.00 s, rescues 0, after 3 s at 2876.4 m and 183.3 km/h, drift 0.00
+Canyon drift OK: contact 2382.1 m at 127.8 km/h, lateral +4.3 m, air 0.00 s, rescues 0, after 3 s at 2516.7 m and 190.8 km/h, drift 0.97
+Canyon borde OK: contact 1500.2 m at 144.7 km/h, lateral -4.5 m, air 0.62 s, rescues 0, after 3 s at 1643.3 m and 184.1 km/h, drift 0.00
+Rocky lluvia OK: contact 2987.7 m at 186.5 km/h, lateral +6.5 m, air 0.10 s, rescues 0, after 3 s at 3147.2 m and 185.5 km/h, drift 0.91

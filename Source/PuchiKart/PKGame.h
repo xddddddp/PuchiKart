@@ -31,9 +31,9 @@ namespace PK {
     struct Circuit { const TCHAR* Id; const TCHAR* Name; const TCHAR* Sky; };
     extern const Vehicle Vehicles[pk::VehicleCount];
     extern const Pilot Pilots[pk::PilotCount];
-    extern const Circuit Maps[9];
-    extern const TCHAR* const Items[12];
-    extern const TCHAR* const Rewards[12];
+    extern const Circuit Maps[pk::TrackCount];
+    extern const TCHAR* const Items[pk::ItemCount];
+    extern const TCHAR* const Rewards[pk::ItemCount];
     extern const TCHAR* const Stations[4];
     pk::Build Specs(int PilotId,int VehicleId);
     FVector Position(const pk::Pose& P,double Height=0);

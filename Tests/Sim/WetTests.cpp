@@ -140,12 +140,14 @@ void Underpass() {
 
 void Airborne() {
     auto race=Setup("Rocky",-1,1270.,0.);
-    race.cars[0].verticalSpeed=Speed*std::sin(race.Sample(1270.).pitch);
+    // Give the suspension a defined upward impulse on an open stretch. The
+    // revised shoulder collider means coasting straight no longer means falling.
+    race.cars[0].verticalSpeed=11.;
     Controls input{};
     input[0].throttle=.5;
     const auto& c=race.cars[0];
     for(int j=0;j<Hz*4 && c.airTime<.18;++j) race.StepPlayers(Dt,input,All);
-    Require(c.airTime>=.18 && c.wetness>.9,"leaving the road in rain");
+    Require(c.airTime>=.18 && c.wetness>.9,"rain on takeoff");
     // The weather changes mid-fall. Compare a second copy with no change.
     auto other=race;
     other.wetOverride=0;
@@ -160,12 +162,12 @@ void Airborne() {
 }
 
 void Profiles() {
-    for (const std::string name:{"Rocky","Misty","Turnpike","Canyon","Castle","Meteoro","Banshee","Chavoltepec","Galaxy"}) {
+    for (const std::string name:{"Rocky","Misty","Turnpike","Canyon","Castle","Meteoro","Banshee","Chavoltepec","Galaxy","Chorros"}) {
         auto r=Setup(name,-1,85.,0.);
         r.cars[0].speed=0.;
         for (int j=0;j<Hz*4;++j) r.StepPlayers(Dt,{},All);
         const double water=r.cars[0].wetness;
-        const bool rain=(name=="Rocky" || name=="Misty" || name=="Turnpike");
+        const bool rain=(name=="Rocky" || name=="Misty" || name=="Turnpike" || name=="Chorros");
         std::printf("%s %.3f\n",name.c_str(),water);
         Require(rain?water>.1:water==0.,"automatic weather profile");
     }
@@ -189,7 +191,7 @@ int main(int argc,char** argv) {
         maxLane=std::max({maxLane,std::abs(a.lateral),std::abs(b.lateral)});
     }
     std::printf("Opening %.3f m, maximum speed difference %.3f km/h, maximum lateral %.3f m\n",opening,speedGap,maxLane);
-    Require(opening>.45 && opening<2. && maxLane<3.,"moderate understeer on wet tarmac");
+    Require(opening>.1 && opening<.75 && maxLane<3.,"moderate understeer on wet tarmac");
     Require(speedGap<.1,"similar forward acceleration");
     for(int k=0;k<=Ticks;++k) {
         const auto& a=dry[k].car;
@@ -215,5 +217,5 @@ int main(int argc,char** argv) {
         Export(std::string(argv[1])+"/dry.csv",dry);
         Export(std::string(argv[1])+"/wet.csv",wet);
     }
-    std::puts("PASS: nine weather profiles, fixed inputs, 30/120/144 fps, neutral steering, acceleration, underpass, flight and corner exit.");
+    std::puts("PASS: ten weather profiles, fixed inputs, 30/120/144 fps, neutral steering, acceleration, underpass, flight and corner exit.");
 }

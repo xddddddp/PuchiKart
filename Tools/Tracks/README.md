@@ -2,7 +2,13 @@
 
 El juego ya contiene las rutas, mallas convertidas y sondas. Para abrirlo únicamente se necesita el flujo normal del proyecto. Las herramientas de esta carpeta sirven para repetir el análisis o actualizar los datos cuando cambia el material de origen.
 
-## Orden de generación
+## Chorros
+
+El trazado, la sonda HDR, las seis muestras del vídeo, los carteles y el escenario ya están empaquetados. Para regenerar únicamente esta pista con NumPy, SciPy, OpenCV y Pillow, ejecuta `python -B Tools/Tracks/chorros.py`. El generador reutiliza las muestras desde Chorros.pkm. Con `--video RUTA_AL_MP4` vuelve a extraer las texturas del original. Los puntos de control toman como referencia el croquis del usuario. El trayecto de retorno por la carretera inferior y las cotas son adaptaciones para el juego.
+
+Tras editar el recorrido o los bordes, ejecuta `python Tools/Tracks/surfaces.py`, vuelve a compilar StreetLights con el simulador y ejecuta `StreetLights.exe --write`. Actualiza la ficha de la malla en `Tools/Models/inventory.json` si cambian sus cifras, ejecuta `python Tools/manifest.py` y comprueba `python Tools/verify.py`. Consulta [las pruebas de PK11](../../Informes/PK11.md).
+
+## Orden de generación de las nueve pistas anteriores
 
 Desde la raíz de PuchiKart, con Python 3.13, NumPy, OpenCV y Pillow, y la carpeta original `Modelos(Mapas)` junto a PuchiKart, ejecutar en este orden.
 

@@ -26,9 +26,6 @@ class SurfaceMap {
     static bool Between(double s, double a, double b) { return a <= s && s < b; }
     bool HasBranch(double s) const {
         switch (id_) {
-        case Map::Canyon: return Between(s,154,174);
-        case Map::Castle: return Between(s,644,664) || Between(s,895,915);
-        case Map::Meteoro: return Between(s,489,508);
         case Map::Misty: return Between(s, 888, 1106);
         case Map::Galaxy: return Between(s, 766, 934);
         case Map::Chavoltepec: return Between(s, 964, 1148);
@@ -43,8 +40,8 @@ class SurfaceMap {
         switch (kind) {
         case 2: out.grip = .91; out.drag = .9; break;
         case 3: out.grip = .95; out.drag = .18; break;
-        case 4: out.grip = .74; out.drag = 5.8; break;
-        case 5: out.grip = .68; out.drag = 7.4; break;
+        case 4: out.grip = .86; out.drag = 5.1; break;
+        case 5: out.grip = .83; out.drag = 6.6; break;
         default: break;
         }
     }
@@ -98,8 +95,16 @@ public:
     bool Active() const { return course_ != nullptr; }
     const std::vector<SurfacePatch>& Patches() const { return patches_; }
     bool Road(double s) const { return id_ != Map::Banshee || !Between(s, 1082, 1148); }
+    bool IsChorros() const { return id_==Map::Chorros; }
+    int Fork(double s) const {
+        if (id_==Map::Misty && Between(s,842,927)) return -1;
+        if (id_==Map::Chavoltepec && Between(s,958,1034)) return 1;
+        if (id_==Map::Galaxy && Between(s,738,794)) return 1;
+        if (id_==Map::Rocky && Between(s,5414,5455)) return 1;
+        return 0;
+    }
     bool Rainy() const {
-        return id_==Map::Misty || id_==Map::Rocky || id_==Map::Turnpike;
+        return id_==Map::Misty || id_==Map::Rocky || id_==Map::Turnpike || id_==Map::Chorros;
     }
     double WaterFilm(double fraction) const {
         if (!Rainy()) return 0.;
@@ -108,20 +113,13 @@ public:
             if (id_==roof.map && Between(fraction,roof.begin,roof.end)) return .24;
         return 1.;
     }
+    // Visual guard rail spans. Open-looking bends still have a physical
+    // outer limit at the end of the measured terrain, not at the paint.
     bool Wall(double s, int side) const {
-        switch(id_) {
-        case Map::Misty: return side > 0 ? Between(s,1330,1360) : Between(s,358,378);
-        case Map::Banshee: return side > 0 ? Between(s,120,150) : Between(s,312,342);
-        case Map::Chavoltepec: return side > 0 ? Between(s,462,482) : Between(s,743,765);
-        case Map::Castle: return side > 0 ? Between(s,2010,2034) : Between(s,1480,1502);
-        case Map::Galaxy: return side > 0 && (Between(s,274,296) || Between(s,736,758));
-        case Map::Rocky: return side > 0 ? Between(s,1716,1768) || Between(s,4574,4618)
-                                       : Between(s,1678,1718) || Between(s,4566,4598);
-        case Map::Canyon: return false; // Both edges open, including the two old guards.
-        case Map::Meteoro: return side > 0 ? Between(s,158,188) : Between(s,1092,1124);
-        case Map::Turnpike: return side > 0 ? Between(s,272,316) : Between(s,1521,1545);
-        default: return true;
-        }
+        if (!Active()) return true;
+        if (!(s>=0. && s<course_->length)) return false;
+        const int i=static_cast<int>(s*.25);
+        return (course_->edges[i].rails & (side<0?1:2))!=0;
     }
     // Signed crossfall around the main axis. Query samples this independently at each
     // wheel. Keep the lane's longitudinal grade and safe checkpoints on banked roads.
@@ -151,30 +149,33 @@ public:
         const double hi = side > 0 ? last.right : last.left;
         return (lo + (hi-lo)*f)*.25;
     }
-    // Solid mesh sections, in route metres. The rock foot (PKM section 2)
-    // follows the *outside* of the drivable shoulder. Never contain the
-    // opposite cliff. Leave flying/falling karts beyond the face alone.
-    double Obstacle(double s, int side, double halfWidth, double lateral, double dz) const {
+    // Physical clearance in metres from the guide curve. A zero result
+    // is reserved for an open route or a body already below the deck.
+    double Obstacle(double s, int side, double halfWidth, double lateral, double dz, bool enter=true) const {
+        if (!Active()) return halfWidth;
+        if (dz < -1.25 && id_!=Map::Banshee) return 0.;
+        // A kart that has already missed a separate deck must recover at
+        // its last checkpoint, never get dragged sideways onto the main road.
+        if (side*lateral>halfWidth+Shoulder(s,side)+1.5) return 0.;
         if (Wall(s,side)) return halfWidth;
-        if (dz < -1.25) return 0.;
-        double face=0.;
-        if (id_==Map::Canyon && side<0 && dz<5. &&
-            (s<125.8 || Between(s,211.2,562.7) || Between(s,678.3,750.7) ||
-             Between(s,775.1,925.3) || Between(s,1017.1,1166.9) ||
-             Between(s,1217.7,1271.2) || Between(s,1310.4,1456.5) || s>=3159.)) {
-            const double width=Shoulder(s,side);
-            if (width>=.75) face=halfWidth+width;
+        if (id_==Map::Chorros) return halfWidth+(side<0?.25:.40);
+        if (id_==Map::Rocky && Between(s,2370.,side<0?2524.7:2625.)) return side<0?5.43:5.29;
+        const double width=halfWidth+Shoulder(s,side);
+        // Enter at the authored openings only. Once committed to a branch,
+        // a driver can cross a gap without being snapped to the main lane.
+        if (HasBranch(s) && id_!=Map::Banshee && side==(id_==Map::Misty?-1:1)) {
+            if (side*lateral>width+.25) return 0.;
+            if (!enter) return width;
+            if (Fork(s)==side && ((id_==Map::Misty && s>=888.) || (id_==Map::Chavoltepec && s>=995.) ||
+                                  (id_==Map::Galaxy && s>=766.) || (id_==Map::Rocky && s>=5443.))) return 0.;
         }
-        // The covered gallery of Rocky Pass has two vertical walls.
-        if (id_==Map::Rocky && Between(s,2370.,side<0?2524.7:2625.) && dz<4.6)
-            face=side<0?5.43:5.29;
-        return side*lateral>face+.65 ? 0. : face;
+        return width;
     }
     bool Furniture(double s, int side) const { return !HasBranch(s) && Shoulder(s,side) < .5; }
     // A light sits on a short bracket beyond the *outer* driveable edge.
     // A wide shoulder is usable road, not a reason to remove the entire light row.
     bool LampSite(double s, int side, double halfWidth, double& offset, double& height) const {
-        if (!Active() || id_==Map::Meteoro) return false;
+        if (!Active() || id_==Map::Meteoro || (id_==Map::Chorros && side>0)) return false;
         double drop=0.;
         const double width=Shoulder(s,side,&drop);
         for (int step=-4; step<=4; ++step) {
@@ -199,8 +200,6 @@ public:
         const double extra = std::abs(lateral) - halfWidth;
         out.wall = Wall(s, side);
         if (Road(s) && extra <= 0) {
-            if ((id_ == Map::Canyon || id_ == Map::Castle || id_ == Map::Meteoro)
-                && HasBranch(s) && Triangle(x, y, out)) return out;
             out.z += Raise(s,lateral);
             Material(out, 1);
             return out;
@@ -213,7 +212,7 @@ public:
             const double blend = extra < 1.35 ? extra/1.35 : 1.;
             out.z += outer + (drop-outer)*blend*blend*(3. - 2.*blend);
             Material(out, id_ == Map::Misty || id_ == Map::Banshee ? 3
-                         : id_ == Map::Castle ? 4 : id_ == Map::Chavoltepec ? 5 : 2);
+                         : id_ == Map::Castle || id_ == Map::Rocky ? 4 : id_ == Map::Chavoltepec ? 5 : 2);
         }
         return out;
     }

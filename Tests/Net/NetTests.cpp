@@ -68,12 +68,11 @@ bool Same(const Input& a,const Input& b) {
         && a.shiftUp==b.shiftUp && a.shiftDown==b.shiftDown && a.back==b.back && a.use==b.use
         && a.assisted==b.assisted && a.recover==b.recover;
 }
-void Loop(int players,const std::string& folder) {
+void Loop(int players,const std::string& folder, int selectedMap) {
     std::array<Network,Drivers> net;
     Network& host=net[0];
     const int port=Open(host);
     Check(host.Server() && host.Slot()==0 && !host.Start({}),"host waits for peers");
-    const int selectedMap=players==8?8:0;
     for(int i=1;i<players;++i)
         Check(net[i].Join("127.0.0.1",port) && !net[i].Server(),"join");
     auto poll=[&](int n,double dt=0.) {
@@ -125,14 +124,14 @@ void Loop(int players,const std::string& folder) {
         }
     }
     std::array<Race,Drivers> races;
-    const std::string map=grid.map==8?"Turnpike":"Chavoltepec";
+    const std::string map=grid.map==9?"Chorros":grid.map==8?"Turnpike":"Chavoltepec";
     const std::string route=Read(folder+"/"+map+".csv"), items=Read(folder+"/"+map+"_items.csv");
     Check(!route.empty() && !items.empty(),"missing assets");
     for(int j=0;j<players;++j) {
         Race& r=races[j];
         Check(r.LoadCsv(route.c_str(),items.c_str()),"load circuit");
-        r.trafficEnabled=grid.map==8;
-        r.lapsToRun=1;
+        r.trafficEnabled=grid.map>=8;
+        r.lapsToRun=grid.map==9?3:1;
         std::array<Build,Drivers> builds{};
         for (int k=0;k<Drivers;++k) {
             const Grid& set=net[j].Setup();
@@ -157,7 +156,7 @@ void Loop(int players,const std::string& folder) {
     int connected=players, lost=-1, recoveries=0;
     bool takeover=false;
     constexpr double interval=1./60.;
-    for(int tick=0;tick<21000;++tick) {
+    for(int tick=0;tick<32000;++tick) {
         if (players==8 && tick==690) {
             lost=net[7].Slot();
             net[7].Close(); --connected;
@@ -224,7 +223,12 @@ void Loop(int players,const std::string& folder) {
     for(int i=1;i<connected;++i) {
         Check(received[i]==received[0] && races[i].done,"all frames drained");
         Check(races[i].traffic.size()==races[0].traffic.size() &&
-            races[i].traffic.empty()==(grid.map!=8),"same traffic mode");
+            races[i].traffic.empty()==(grid.map<8),"same traffic mode");
+        if(grid.map==9) {
+            const auto& slide=races[i].rockSlide;
+            Check(slide.Active() && slide.progress==races[0].rockSlide.progress && slide.lane==races[0].rockSlide.lane &&
+                  slide.trigger==races[0].rockSlide.trigger && slide.age==races[0].rockSlide.age,"same slide on all clients");
+        }
         for(std::size_t t=0;t<races[i].traffic.size();++t) {
             const Traffic& a=races[0].traffic[t];
             const Traffic& b=races[i].traffic[t];
@@ -270,6 +274,7 @@ int main(int argc,char** argv) {
         "invalid addresses and ports");
     Timeouts();
     std::puts("PASS invalid endpoint guard, lobby timeout, reconnect, load deadline, AI fallback and bounded catch-up.");
-    Loop(2,argv[1]);
-    Loop(8,argv[1]);
+    Loop(2,argv[1],0);
+    Loop(8,argv[1],8);
+    Loop(8,argv[1],9);
 }

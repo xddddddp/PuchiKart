@@ -30,9 +30,9 @@ VEHICLES = {'HotRod':'boom_karts_hot_rod','WildWing':'mkt_wild_wing',
             'MotoNew':'motorcycle','Bala':'minecraft_minecart_2nd','BulletBike':'BulletBike'}
 SKIES = {'Night':'sky-night.zip','Stars':'skybox_of_constellations','Space':'sonic_colors_space'}
 TRAFFIC = {'TrafficCar':'old_rusty_car_2','TrafficVan':'old_truck','TrafficTruck':'old_truck'}
-PROPS = {'Cone':'dystopian_bent_traffic_cone','Garage':'nfs-no-limits-garage.zip','Farola':'puchi-kart-farola-nocturna-ps1',
+PROPS = {'Rockfall':'rock','Cone':'dystopian_bent_traffic_cone','Garage':'nfs-no-limits-garage.zip','Farola':'puchi-kart-farola-nocturna-ps1',
          'Start':'puchi-kart-manta','Box':'barril_-_ejercicio_6','Coin':'3_pesos',
-         'Pill':'pill_capsule','Torta':'sandwich',
+         'Pill':'pill_capsule','Torta':'sandwich','Buddha':'buddha_-_four_faces',
          'Burrito':'burrito','Burger':'cat_burger','Gorra':'don_ramon_gorra_el_chavo',
          'Pizza':'pizza_sub','Quico':'quico_gorro','Pina':'pina','Varita':'varita_magicamagical_wad-',
          'Escoba':'escoba','Explosion':'explosion_action_effect_part'}

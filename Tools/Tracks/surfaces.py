@@ -9,19 +9,72 @@ from shortcut import arc
 
 TARGET = GAME / 'Source/PuchiKart/Sim/SurfaceData.h'
 SKIP = json.loads((OUT / 'skip.json').read_bytes())
-ORDER = sorted(FILES)
+ORDER = sorted([*FILES,'Chorros'])
+
+
+def wall_clearance(scene, p, n):
+    """Cast horizontal rays at bumper height into the retained scene mesh.
+
+    Return clear travel in metres beyond each painted edge. This catches
+    rock faces, guard rails and walls even on a flat apron behind them.
+    """
+    keep = (~scene.horizontal) & (np.ptp(scene.t[:,:,2],axis=1)*SCALES[scene.name]>.22)
+    keep[SKIP[scene.name]]=False
+    t=scene.t[keep]*SCALES[scene.name]
+    result=np.full((len(p),2),5.)
+    if not len(t): return result
+    lo,hi=t.min(axis=1),t.max(axis=1)
+    for start in range(0,len(p),32):
+        a=p[start:start+32]
+        q=a[:,:3].copy()
+        q[:,2]+=.12+.38
+        width=a[:,3,None]+5.
+        mask=(lo[:,2][None,:]<=q[:,2:3]) & (hi[:,2][None,:]>=q[:,2:3])
+        for k in (0,1):
+            mask&=(lo[:,k][None,:]<=q[:,k:k+1]+width)&(hi[:,k][None,:]>=q[:,k:k+1]-width)
+        i,j=np.nonzero(mask)
+        # Intersect each triangle with the vertical plane normal to the path.
+        delta=t[j]-q[i,None,:]
+        v=n[start+i]
+        along=delta[:,:,0]*v[:,1:2]-delta[:,:,1]*v[:,0:1]
+        m,k=np.nonzero((along>=0)!=(np.roll(along,-1,axis=1)>=0))
+        k2=(k+1)%3
+        f=along[m,k]/(along[m,k]-along[m,k2])
+        h=delta[m,k]+f[:,None]*(delta[m,k2]-delta[m,k])
+        lateral=(h[:,:2]*v[m]).sum(1)
+        valid=(h[::2,2]>=0)!=(h[1::2,2]>=0)
+        y=h[::2,2][valid]
+        u=y/(y-h[1::2,2][valid])
+        x=lateral[::2][valid]*(1.-u)+lateral[1::2][valid]*u
+        index=i[m[::2][valid]]
+        gap=np.abs(x)-a[index,3]
+        ok=(gap>=-.20)&(gap<5.)
+        np.minimum.at(result,(start+index[ok],(x[ok]>0).astype(int)),np.maximum(0.,gap[ok]))
+    return result
+
 
 
 def shoulders(scene, road):
     """Nearest continuous driveable world surface beyond each road edge, every 4 m."""
     name = scene.name
     _, selection = controls(scene)
+    # Continuous horizontal faces at the same elevation include grass, gravel
+    # and the mountain foot. Exclude narrow props and other levels of the track.
+    if name in ('Castle','Chavoltepec','Rocky','Meteoro','Canyon'):
+        selection |= np.abs(scene.norm[:,2]) > .88*np.linalg.norm(scene.norm,axis=1)
     selection[SKIP[name]] = False
     ground = Surface(scene.t[selection] * SCALES[name])
     d = arc(road)
     s = np.arange(0, d[-1], 4)
     p = np.stack([np.interp(s, d, np.r_[v, v[0]]) for v in road.T], axis=1)
     n = normal(p)
+    clearance = wall_clearance(scene,p,n)
+    # Detect outer edges where a kart tangent to the road will miss the
+    # next bend. Read 44 m ahead (0.72 s at 220 km/h). Higher-risk edges
+    # receive visible rails, the rest retain their drivable shoulders.
+    reach = np.stack([np.interp((s+44.)%d[-1], d, np.r_[v,v[0]]) for v in road[:,:2].T],axis=1)
+    error = np.sum((p[:,:2]-reach)*n,axis=1)
+    rails = np.zeros(len(s),dtype=int)
     out = []
     for side in (-1, 1):
         offsets = np.arange(.125, 5.01, .25)
@@ -30,10 +83,37 @@ def shoulders(scene, road):
         accept = (h < .28) & (h > -.55)
         count = np.cumprod(accept, axis=1).sum(1)
         count = np.minimum(count, np.minimum(np.roll(count, 1), np.roll(count, -1)))
+        # Preserve an open entrance to every authored branch. Do not add a
+        # second rail through the original route's walls or over the dock.
+        guard = (side*error>p[:,3]*1.25)
+        if name=='Canyon':
+            guard |= ((s>2708)&(s<2788)&(side<0)) | ((s>1458)&(s<1540)&(side<0)) | ((s>2360)&(s<2430)&(side>0))
+        if name=='Rocky':
+            guard |= (s>2955)&(s<3033)&(side<0)
+            guard &= ~((s>2350)&(s<2640))
+        exclude={'Misty':(855,1125),'Rocky':(5350,5560),'Chavoltepec':(948,1164),
+                 'Galaxy':(750,950),'Banshee':(1040,1180)}
+        keep = np.ones_like(guard)
+        if name in exclude:
+            a,b=exclude[name]
+            keep = (s<a)|(s>b)
+        limit = 20 if name=='Misty' else 10 if name in ('Rocky','Banshee','Castle') else 3
+        guard &= keep & (count<=limit)
+        guard = guard & (np.roll(guard,1)|np.roll(guard,-1))
+        guard = (guard|np.roll(guard,1)|np.roll(guard,2)|np.roll(guard,3)) & keep & (count<=limit)
+        rails |= guard.astype(int) * (1 if side<0 else 2)
+        # A flat layer behind a wall or rock face is not usable runoff.
+        # Keep a narrow surface on the approach side, rounded inwards.
+        count=np.minimum(count,np.floor(clearance[:,int(side>0)]*4).astype(int))
+        count[guard | np.roll(guard,1)] = 0
+        # Limit shoulder narrowing to 0.75 m per 4 m so a wide patch of
+        # grass does not stop abruptly and throw a driver across the road.
+        for _ in range(7):
+            count=np.minimum(count,np.minimum(np.roll(count,1),np.roll(count,-1))+3)
         # Store the substrate at the outer tyre. Suppress steps on segment boundaries.
         h_edge = np.where(count>0, h[np.arange(len(h)), np.maximum(0, count-1)], 0.)
         out.extend((count,np.rint(100*h_edge).astype(int)))
-    return np.stack(out, axis=1)
+    return np.stack([*out,rails], axis=1)
 
 
 def patches(scene):
@@ -103,19 +183,6 @@ def connections(name, road, source):
             ribbon.append((inner, outer))
         yield from strip(ribbon, kind)
 
-    def wedge(start, end, side, height):
-        # Low angled inside shoulder and a clear lane on the other half of the road.
-        rows = []
-        for t in [0., .5, 1.]:
-            s = start + (end-start)*t
-            a, b, c = point(s,.45*side), point(s,2.50*side), point(s,-.20*side,side)
-            a[2] += .025
-            for vertex in [b,c]:
-                vertex[2] += .025 + height*t**1.35
-            rows.append((a,b,c))
-        for j in [0,1]:
-            yield from strip([r[j:j+2] for r in rows], 1, True)
-
     if name in ('Misty', 'Chavoltepec', 'Rocky', 'Banshee'):
         surface = Surface(np.array([entry[4] for entry in source]))
         def floor(q):
@@ -152,15 +219,6 @@ def connections(name, road, source):
             [[-129.,91.,19.55],[-134.,98.,19.55]],
             [point(903,1.8), point(903,6.30)]
         ], 2)
-    elif name == 'Castle':
-        yield from wedge(647.,658.,-1,1.08)
-        yield from wedge(898.,909.,1,.97)
-    elif name == 'Meteoro':
-        yield from wedge(492.,502.,-1,1.35)
-    elif name == 'Canyon':
-        yield from wedge(157.,167.,1,.87)
-
-
 def fmt(row):
     return ','.join(f'{v:.5f}' for v in row)
 
@@ -191,7 +249,7 @@ def weather():
     # Keep deterministic grip under the same roofs used by the render pass.
     lines = ['struct Shelter { Map map; double begin, end; };',
              'inline constexpr Shelter shelters[] = {']
-    for name in ('Rocky', 'Misty', 'Turnpike'):
+    for name in ('Rocky', 'Misty', 'Turnpike', 'Chorros'):
         for row in (OUT / (name + '_ceiling.csv')).read_text(encoding='utf-8-sig').splitlines():
             if not row.strip():
                 continue
@@ -205,21 +263,21 @@ def generate():
     lines = ['// Generated by Tools/Tracks/surfaces.py. Original XYZ metres minus the 12 cm visual offset.',
              '#pragma once', 'namespace pk { namespace terrain {',
              'enum class Map { Unknown, ' + ', '.join(ORDER) + ' };',
-             'struct Edge { unsigned char left; signed char leftZ; unsigned char right; signed char rightZ; };',
+             'struct Edge { unsigned char left; signed char leftZ; unsigned char right; signed char rightZ; unsigned char rails; };',
              'struct Face { double xyz[9]; int kind; bool lip,draw; };',
              'struct Course { Map map; double x,y,z,length; const Edge* edges; int count; const Face* faces; int faceCount; };']
     table = []
     for name in ORDER:
-        scene = Scene(name)
+        scene = None if name=='Chorros' else Scene(name)
         road = np.loadtxt(OUT / (name + '.csv'), delimiter=',')
         if name == 'Rocky':
             lines.extend(banks(scene, road))
-        edges = shoulders(scene, road)
-        source = list(patches(scene))
+        edges = shoulders(scene, road) if scene else np.tile([1,0,1,0,0], (int(np.ceil(arc(road)[-1]/4.)),1))
+        source = list(patches(scene)) if scene else []
         faces = [*connections(name, road, source), *source]
         lines.append('inline constexpr Edge edges' + name + '[] = {')
         for row in range(0, len(edges), 14):
-            lines.append('    ' + ''.join('{%d,%d,%d,%d},' % tuple(edge) for edge in edges[row:row+14]))
+            lines.append('    ' + ''.join('{%d,%d,%d,%d,%d},' % tuple(edge) for edge in edges[row:row+14]))
         lines.append('};')
         if faces:
             lines.append('inline constexpr Face faces' + name + '[] = {')

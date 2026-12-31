@@ -5,7 +5,7 @@ param(
     [string] $Mode = 'Play',
     [string] $EngineRoot = '',
     [string] $SessionFlags = '',
-    [ValidateSet('Canyon','Meteoro','Polvito','Banshee','Turnpike')]
+    [ValidateSet('Canyon','Meteoro','Polvito','Banshee','Turnpike','Chorros')]
     [string] $DemoTrack = 'Canyon',
     [switch] $DetectOnly
 )

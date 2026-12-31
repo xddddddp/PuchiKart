@@ -280,7 +280,7 @@ struct FCameraPassPK {
 // Distances are measured along the guide. Each establishing shot has its own
 // cut, so a skipped frame never interpolates through the landscape.
 FCameraPassPK EstablishPK(int MapId,double Intro) {
-    static constexpr FCameraPassPK Shots[9][2]={
+    static constexpr FCameraPassPK Shots[10][2]={
         {{181,214,-2.8,-1.45,2.73,1.35,23,.9},{1008,1053,3.4,1.8,1.19,2.73,26,.8}},
         {{2011,2055,-2.1,-1.,2.8,1.2,22,1.},{2244,2290,2.6,1.2,1.32,2.78,28,.81}},
         {{1623,1660,-1.7,-.8,2.8,1.4,23,.95},{4610,4662,1.72,.82,1.1,2.65,25,.81}},
@@ -289,9 +289,10 @@ FCameraPassPK EstablishPK(int MapId,double Intro) {
         {{90,133,-1.8,-.6,2.4,1.6,23,.91},{275,314,1.8,.9,1.2,2.5,24,.85}},
         {{142,185,-1.5,-.7,2.25,1.35,19,1.},{480,517,1.6,.9,1.25,2.25,19,1.}},
         {{165,201,-2.2,-1.,1.15,2.65,21,.8},{806,847,1.8,.6,2.42,1.1,22,.9}},
-        {{854,898,-3.6,-1.4,3.8,2.42,29,.91},{1050,1097,1.7,3.1,2.7,3.6,26,1.}}
+        {{854,898,-3.6,-1.4,3.8,2.42,29,.91},{1050,1097,1.7,3.1,2.7,3.6,26,1.}},
+        {{1897,1936,-3.0,-1.7,3.5,1.5,27,.95},{2157,2202,-2.6,-.4,1.37,2.43,25,.90}}
     };
-    return Shots[FMath::Clamp(MapId,0,8)][Intro>3.50?0:1];
+    return Shots[FMath::Clamp(MapId,0,pk::TrackCount-1)][Intro>3.50?0:1];
 }
 double PassTimePK(double Intro) {
     return FMath::Clamp(((Intro>3.5?6.:3.5)-Intro)/2.50,0.,1.);
@@ -869,7 +870,7 @@ void APKDriver::Scene(bool Racing) {
     Stage->SetRootComponent(Root);Root->RegisterComponent();
     const int Id=Racing?(Cup?Round:Map):0;
     StreetFX->MapId=Id;
-    StreetFX->Wet=Racing&&(Id==2||Id==5||Id==8);
+    StreetFX->Wet=Racing&&Race.surfaces.Rainy();
     for(const TCHAR* Kind:{TEXT("Shell"),TEXT("Road"),TEXT("Track"),TEXT("Sky"),
                           TEXT("Glow"),TEXT("Cutout"),TEXT("Shadow"),TEXT("Haze")}) {
         const auto Path=FString::Printf(TEXT("/Game/PKGenerated/M_%s.M_%s"),Kind,Kind);
@@ -937,9 +938,9 @@ void APKDriver::Scene(bool Racing) {
         Geometry();
         // Race owns the deterministic traffic order and contacts. Each prop
         // gets one reusable mesh (including its footprint), with no UE physics.
-        static const TCHAR* const TrafficKeys[]={TEXT("Cone"),TEXT("TrafficCar"),TEXT("TrafficVan"),TEXT("TrafficTruck")};
+        static const TCHAR* const TrafficKeys[]={TEXT("Cone"),TEXT("TrafficCar"),TEXT("TrafficVan"),TEXT("TrafficTruck"),TEXT("Rockfall")};
         for(const auto& Obstacle:Race.traffic) {
-            auto* RoadUser=Model(TrafficKeys[FMath::Clamp(Obstacle.model,0,3)],TEXT("Shell"));
+            auto* RoadUser=Model(TrafficKeys[FMath::Clamp(Obstacle.model,0,4)],TEXT("Shell"));
             RoadUser->SetVisibility(false);
             StreetFX->TrafficBodies.Add(RoadUser);
             const double HalfX=Obstacle.length*50.,HalfY=Obstacle.width*50.;
@@ -955,7 +956,7 @@ void APKDriver::Scene(bool Racing) {
             const int Footprint=RoadUser->GetNumSections();
             RoadUser->SetProcMeshSection(Footprint,Shadow);
             RoadUser->SetMaterial(Footprint,Mat(TEXT("Shadow")));
-            if(!Obstacle.model)continue;
+            if(!Obstacle.model||Obstacle.model==4)continue;
             FProcMeshSection Spill;
             for(int Side:{-1,1}) {
                 const double Y=HalfY*.69*Side;
@@ -1409,7 +1410,7 @@ void APKDriver::UpdateVehicleFX(int Id,const FVector& Ground,const FRotator& Sur
         }
     }
     const bool NearPlayer=Id==LocalSlot||StreetFX->Views[Id].Active;
-    Toggle(LampsPK[Id],Visible&&!C.dismounted&&(!Low||NearPlayer||Race.countdown>0));
+    Toggle(LampsPK[Id],Visible&&C.buddha<=0.&&!C.dismounted&&(!Low||NearPlayer||Race.countdown>0));
     const bool Rush=Visible&&!C.finished&&C.speed>10.&&(C.boost>0.||C.draft>.14)&&(!Low||NearPlayer);
     Toggle(SpeedLinesPK[Id],Rush);
     if(Rush) {
@@ -1425,7 +1426,7 @@ void APKDriver::UpdateVehicleFX(int Id,const FVector& Ground,const FRotator& Sur
     // The thrown hats and pineapple already move in Race.shots. Show them only once.
     const bool Hand=C.thrown!=pk::Item::None&&C.thrown!=pk::Item::Gorra&&
                     C.thrown!=pk::Item::Gorro&&C.thrown!=pk::Item::Pina&&C.thrown!=pk::Item::Torta;
-    Toggle(CastProps[Id],Visible&&!Race.done&&C.cast>0&&Hand);
+    Toggle(CastProps[Id],Visible&&!Race.done&&(C.buddha>0.||(C.cast>0&&Hand)));
     if(!Visible)return;
     const double Phase=FMath::Max(C.invincible,C.shield);
     const bool Flash=!Race.done&&Phase>0&&FMath::Fmod(Phase,.36)>.18;
@@ -1473,6 +1474,26 @@ void APKDriver::UpdateVehicleFX(int Id,const FVector& Ground,const FRotator& Sur
     }
     if(CastProps[Id]->IsVisible()) {
         auto* Prop=CastProps[Id];
+        if(C.buddha>0.) {
+            // Reuse the hand prop component. A single four-sided scan is
+            // turned so the rolled expression faces the chase camera.
+            const int TokenPK=int(pk::Item::Buddha);
+            if(CastType[Id]!=TokenPK) {
+                CastType[Id]=TokenPK;
+                Model(PK::Items[TokenPK],TEXT("Driver"),Prop);
+            }
+            static constexpr double FaceYawPK[]={45.,135.,-45.,-135.};
+            const double ElapsedPK=pk::BuddhaDuration-C.buddha;
+            const double EntryPK=EasePK(ElapsedPK/.19);
+            const double WavePK=FMath::Sin(ElapsedPK*9.);
+            auto SpinPK=SurfaceDir;
+            SpinPK.Yaw+=FaceYawPK[FMath::Clamp(C.activeFace,0,3)]+360.*(1.-EntryPK);
+            SpinPK.Pitch*=.38;
+            SpinPK.Roll=WavePK*3.5;
+            Prop->SetWorldLocationAndRotation(Carrier+FVector(0.,0.,106.+7.*WavePK),SpinPK);
+            Prop->SetWorldScale3D(FVector(1.70*(.57+.43*EntryPK)*(.71+.29*EasePK(C.buddha/.14))));
+            return;
+        }
         if(CastType[Id]!=int(C.thrown)){
             CastType[Id]=int(C.thrown);
             Model(PK::Items[CastType[Id]],TEXT("Glow"),Prop);
@@ -1524,7 +1545,8 @@ void APKDriver::WorldEventsPK() {
         }
         auto Ground=Race.Sample(Event.distance,Event.lateral);
         const auto Hit=FloorPK(Race,Ground,Event.distance,Event.lateral);
-        if(Hit.solid)Ground.z=Hit.z;
+        if(Event.blastHeight>0.)Ground.z+=Event.blastHeight;
+        else if(Hit.solid)Ground.z=Hit.z;
         B.Time=Race.time;B.Center=PK::Position(Ground,Surface+.08);B.Rotation=PK::Facing(Ground);
         B.Flash->SetWorldLocation(B.Center+FVector(0,0,82));
         B.Wave->SetWorldLocationAndRotation(B.Center,B.Rotation);
@@ -1739,18 +1761,37 @@ void APKDriver::Geometry() {
                 // A narrow painted line replaces the continuous parapet. Only
                 // short guarded bends have amber paint. The deck still has depth.
                 const bool Guard=Race.surfaces.Wall((From+To)*.5,Side);
-                const double PaintWidth=Guard?.24:.105;
+                if(Guard && StreetFX->MapId!=9) {
+                    // Low double-fold steel rail with amber reflectors. The bottom
+                    // gap leaves the shoulder and the line visible from the cockpit.
+                    const FVector BasePK=P+RA*(Side*.045),EndPK=Q+RB*(Side*.045);
+                    const FVector H0PK(0.,0.,27.),H1PK(0.,0.,52.),H2PK(0.,0.,59.);
+                    QuadPK(Edge,BasePK+H0PK,EndPK+H0PK,EndPK+H1PK,BasePK+H1PK,FColor(68,84,96));
+                    QuadPK(Edge,BasePK+H1PK,EndPK+H1PK,EndPK+H2PK,BasePK+H2PK,FColor(141,157,166));
+                    QuadPK(Edge,BasePK+H2PK,EndPK+H2PK,EndPK+H2PK+RB*(Side*.12),BasePK+H2PK+RA*(Side*.12),FColor(105,118,133));
+                    const auto StrutPK=(EndPK-BasePK).GetSafeNormal()*10.;
+                    if(i%2==0) {
+                        QuadPK(Edge,BasePK,BasePK+StrutPK,BasePK+StrutPK+H0PK,BasePK+H0PK,FColor(71,79,85));
+                        const FVector MarkerPK=BasePK+H0PK+FVector(0.,0.,6.)-RA*(Side*.018);
+                        QuadPK(Line,MarkerPK,MarkerPK+StrutPK*2.,MarkerPK+StrutPK*2.+Up*12.,MarkerPK+Up*12.,FColor(242,133,29));
+                    }
+                }
+                const double PaintWidth=Guard?.19:.105;
                 const FVector Down(0.,0.,Viaduct?106.:32.);
                 QuadPK(Edge,P,Q,Q-Down,P-Down,FColor(13,14,18));
                 QuadPK(Line,P+Up,P-RA*(Side*PaintWidth)+Up,Q-RB*(Side*PaintWidth)+Up,Q+Up,
                        Guard?(i%2?FColor(232,124,27):FColor(49,39,28)):FColor(74,80,86));
             }
             if((i%6==1||i%6==2)&&StreetFX->MapId!=7) {
-                const int Extra=StreetFX->MapId==8?1:0;
+                const bool ThreeLanesPK=StreetFX->MapId==9;
+                const int Extra=StreetFX->MapId==8||ThreeLanesPK?1:0;
                 for(int Lane=-Extra;Lane<=Extra;++Lane) {
-                    const FVector X=L+RA*(Lane*A.halfWidth*.5)+FVector(0,0,1.5);
-                    const FVector Y=R+RB*(Lane*B.halfWidth*.5)+FVector(0,0,1.5);
-                    QuadPK(Line,X+RA*.056,X-RA*.056,Y-RB*.056,Y+RB*.056,FColor(85,88,94));
+                    if(ThreeLanesPK&&Lane==0)continue;
+                    const double StripePK=Lane*(ThreeLanesPK?1./3.:.5);
+                    const FVector X=L+RA*(StripePK*A.halfWidth)+FVector(0,0,1.5);
+                    const FVector Y=R+RB*(StripePK*B.halfWidth)+FVector(0,0,1.5);
+                    QuadPK(Line,X+RA*.056,X-RA*.056,Y-RB*.056,Y+RB*.056,
+                        ThreeLanesPK&&Lane<0?FColor(229,163,40):FColor(113,125,136));
                 }
             }
             if(i==0)for(int y=0;y<2;++y)for(int x=0;x<22;++x) {
@@ -1819,7 +1860,8 @@ void APKDriver::PrepareLights(bool Racing) {
         {.159f,.93f, 960.f,{.017f,.026f,.045f}}, // Polvito
         {.089f,.83f,1580.f,{.013f,.008f,.032f}}, // Meteoro
         {.322f,.98f, 730.f,{.011f,.033f,.033f}}, // Banshee
-        {.131f,.92f,1390.f,{.015f,.021f,.039f}}  // Turnpike
+        {.131f,.92f,1390.f,{.015f,.021f,.039f}}, // Turnpike
+        {.147f,.91f,1430.f,{.015f,.026f,.035f}}  // Chorros
     };
     static_assert(UE_ARRAY_COUNT(Profiles)==UE_ARRAY_COUNT(PK::Maps));
     const auto& Profile=Profiles[StreetFX->MapId];
@@ -1876,8 +1918,14 @@ void APKDriver::TokensView() {
         auto* RoadUser=StreetFX->TrafficBodies[i];
         if(size_t(i)>=Race.traffic.size()){RoadUser->SetVisibility(false);continue;}
         const auto& Obstacle=Race.traffic[i];
-        const double Reach=105.+GraphicsPK*35.;
-        const auto Pose=Race.Sample(Obstacle.distance,Obstacle.lateral);
+        const bool RockPK=Obstacle.model==4;
+        // The release is 125–160 m ahead of the leading kart, even on low.
+        const double Reach=RockPK?225.:105.+GraphicsPK*35.;
+        const auto& SlidePK=Race.rockSlide;
+        if(RockPK&&SlidePK.age<0.) { RoadUser->SetVisibility(false);continue; }
+        const double FallPK=RockPK?FMath::Clamp(SlidePK.age/pk::Race::RockSlide::FallSeconds,0.,1.):1.;
+        const double SidePK=Obstacle.lateral+(RockPK?4.95*(1.-FallPK):0.);
+        const auto Pose=Race.Sample(Obstacle.distance,SidePK);
         const auto InView=[&](double Origin,const APKDriver& Viewer) {
             const double Ahead=PKWrap(Obstacle.distance-Origin+Race.length*.5,Race.length)-Race.length*.5;
             if(FMath::Abs(Ahead)>Reach)return false;
@@ -1903,10 +1951,21 @@ void APKDriver::TokensView() {
             const auto& Second=Race.cars[Partner->LocalSlot];
             Draw=InView(Second.distance,*Partner.Get());
         }
-        Draw=Draw&&Obstacle.cooldown<=0.;
+        Draw=Draw&&(RockPK||Obstacle.cooldown<=0.);
         if(RoadUser->IsVisible()!=Draw)RoadUser->SetVisibility(Draw);
         if(!Draw)continue;
-        RoadUser->SetWorldLocationAndRotation(PK::Position(Pose,Surface+.012),PK::Facing(Pose));
+        auto FacingPK=PK::Facing(Pose);
+        double LiftPK=0.;
+        if(Obstacle.speed<0.) FacingPK.Yaw+=180.;
+        if(RockPK) {
+            const double BouncePK=FMath::Clamp((SlidePK.age-pk::Race::RockSlide::FallSeconds)/.31,0.,1.);
+            LiftPK=9.4*(1.-FallPK*FallPK)+1.27*BouncePK*(1.-BouncePK);
+            FacingPK.Yaw+=FMath::RadiansToDegrees(SlidePK.roll);
+            FacingPK.Roll+=(1.-FallPK)*318.;
+            if(RoadUser->GetNumSections()>0)
+                RoadUser->SetMeshSectionVisible(RoadUser->GetNumSections()-1,SlidePK.Active());
+        }
+        RoadUser->SetWorldLocationAndRotation(PK::Position(Pose,Surface+.012+LiftPK),FacingPK);
     }
     for(auto& B:StreetFX->Blasts)if(B.Core) {
         const double T=(Race.time+StreetFX->ResultSeconds-B.Time)/.61;
@@ -1984,10 +2043,11 @@ void APKDriver::TokensView() {
             ShotRibbonsPK[i]->SetProcMeshSection(0,Ribbon);
             ShotRibbonsPK[i]->SetMaterial(0,Mat(TEXT("Haze"),nullptr,2.8f));
         }
-        auto Pose=Race.Sample(Shot.distance,Shot.lateral);
+        auto Pose=Race.ShotPose(Shot);
         const auto Ground=FloorPK(Race,Pose,Shot.distance,Shot.lateral);
-        if(Ground.solid)Pose.z=Ground.z;
-        auto Dir=FloorRotationPK(Ground,Pose,Pose.yaw);
+        if(Ground.solid&&!Shot.released&&!Shot.aimed)Pose.z=Ground.z;
+        const auto GroundDirPK=FloorRotationPK(Ground,Pose,Pose.yaw);
+        auto Dir=Shot.airborne?PK::Facing(Pose):GroundDirPK;
         const bool Drop=Shot.item==pk::Item::Pina&&Shot.speed==0.;
         // Keep the real silhouette clear of the glow and in the chase camera.
         // During wind-up it rises over the driver's right shoulder.
@@ -1995,7 +2055,9 @@ void APKDriver::TokensView() {
         const double DrawUp=EasePK(Shot.age/.14);
         const double Height=Shot.item==pk::Item::Torta?pk::TortaHeight(Shot):(Wand?1.25:(Drop?.74:.93))+.055*FMath::Sin(Shot.age*16.)+Lift*(.83+.50*DrawUp);
         const FVector Origin=PK::Position(Pose,Height)+Dir.RotateVector(FVector(0.,Lift*49.*(1.-DrawUp),0.));
-        ShotGlows[i]->SetWorldLocationAndRotation(PK::Position(Pose,Surface+.065),Dir);
+        auto FootprintPK=Pose;
+        FootprintPK.z=Ground.z;
+        ShotGlows[i]->SetWorldLocationAndRotation(PK::Position(FootprintPK,Surface+.065),GroundDirPK);
         const double Glow=1.+.09*FMath::Sin(Shot.age*24.);
         ShotGlows[i]->SetWorldScale3D(FVector(Glow));
         ShotGlows[i]->SetVisibility(Ground.solid);
@@ -2251,12 +2313,17 @@ void APKDriver::View(float Dt) {
         const bool Reduced=!Local&&D>(1200.+GraphicsPK*735.+(Lod[i]?0.:520.));
         const bool Visible=!Scenic&&(Local||D<(9900.+GraphicsPK*3450.));
         auto& Rig=StreetFX->Axles[i];
-        if(Body->IsVisible()!=Visible) {
-            Body->SetVisibility(Visible,true);
-            if(Visible&&!Rig.Enabled)
+        const bool ShowKartPK=Visible&&C.buddha<=0.;
+        if(Body->IsVisible()!=ShowKartPK) {
+            Body->SetVisibility(ShowKartPK,true);
+            if(ShowKartPK&&!Rig.Enabled)
                 for(auto& Axle:Rig.Wheels)if(Axle.Mesh)Axle.Mesh->SetVisibility(false);
         }
-        if(!Visible){UpdateVehicleFX(i,FVector::ZeroVector,Dir,false);continue;}
+        if(!Visible){
+            Trails[i]->SetVisibility(false);
+            UpdateVehicleFX(i,FVector::ZeroVector,Dir,false);
+            continue;
+        }
         if(Lod[i]!=Reduced){Lod[i]=Reduced;ShowPilot(i);}
         Trails[i]->SetVisibility(!Race.done&&!C.finished&&C.boost>0);
         if(C.boost>0) {

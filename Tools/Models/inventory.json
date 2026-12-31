@@ -1831,5 +1831,63 @@
       40.04
     ],
     "maxTrianglesInSection": 489
+  },
+  "Buddha": {
+    "source": "buddha_-_four_faces",
+    "sizeBytes": 1035983,
+    "triangles": 13418,
+    "vertices": 10907,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -0.3507,
+      -0.3623,
+      -0.3996
+    ],
+    "maximumMeters": [
+      0.3505,
+      0.3622,
+      0.3999
+    ]
+  },
+  "Chorros": {
+    "source": "chorros",
+    "sizeBytes": 5758877,
+    "triangles": 51628,
+    "vertices": 100544,
+    "sections": 138,
+    "textures": 10,
+    "decodedTextureBytes": 7340032,
+    "minimumMeters": [
+      -1600.0,
+      -1600.0,
+      -74.0
+    ],
+    "maximumMeters": [
+      1600.0,
+      1600.0,
+      237.9531
+    ],
+    "maxTrianglesInSection": 2276
+  },
+  "Rockfall": {
+    "source": "rock",
+    "sizeBytes": 833115,
+    "triangles": 13728,
+    "vertices": 7106,
+    "sections": 1,
+    "textures": 1,
+    "decodedTextureBytes": 1048576,
+    "minimumMeters": [
+      -1.75,
+      -1.65,
+      0.0
+    ],
+    "maximumMeters": [
+      1.75,
+      1.65,
+      2.12
+    ]
   }
 }

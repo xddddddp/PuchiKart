@@ -1,27 +1,29 @@
 Derrape sin turbo 128.75 -> 167.54 km/h, pico con turbo 213.12 km/h
-400 eighth-place draws in close pack: Torta de Jamon 83, Viagra 11, Torta 12.
-PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, 207 builds, 11 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection, fairness, traffic, stun timings, glider, wake and AI pace.
-Seed 29 Chavoltepec: lap 32.595, P6, shifts 12, 3-4 5, contacts 7, hit interactions 2, drifts 12, swaps in race 0, overlaps 0
-Longest drift 1.550 s, two slots occupied 0.000 s, empty afterwards no, items used 2, hits given 0
-Seed 29 Canyon: lap 70.617, P3, shifts 13, 3-4 6, contacts 13, hit interactions 10, drifts 12, swaps in race 0, overlaps 0
-Longest drift 3.942 s, two slots occupied 1.750 s, empty afterwards yes, items used 11, hits given 7
-Seed 195 Canyon: lap 76.269, P7, shifts 18, 3-4 7, contacts 15, hit interactions 9, drifts 17, swaps in race 0, overlaps 0
-Longest drift 3.258 s, two slots occupied 0.000 s, empty afterwards no, items used 8, hits given 5
-PASS Castle       169.829s, P4, boxes 141, hits 51, pad/drift 164, shifts 211, edge samples 427
+400 eighth-place draws in close pack: Torta de Jamon 68, Viagra 8, Torta 8.
+PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, 207 builds, 12 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection, fairness, traffic, stun timings, glider, wake and AI pace.
+Seed 29 Chavoltepec: lap 29.927, P7, shifts 8, 3-4 4, contacts 6, hit interactions 2, drifts 11, swaps in race 0, overlaps 0
+Longest drift 1.667 s, two slots occupied 0.000 s, empty afterwards no, items used 1, hits given 0
+Seed 29 Canyon: lap 69.727, P6, shifts 14, 3-4 8, contacts 27, hit interactions 7, drifts 18, swaps in race 0, overlaps 0
+Longest drift 2.775 s, two slots occupied 0.000 s, empty afterwards no, items used 6, hits given 2
+Seed 195 Canyon: lap 72.344, P8, shifts 16, 3-4 9, contacts 8, hit interactions 6, drifts 17, swaps in race 0, overlaps 0
+Longest drift 2.475 s, two slots occupied 0.000 s, empty afterwards no, items used 6, hits given 2
+PASS Castle       154.688s, P2, boxes 121, hits 45, pad/drift 152, shifts 128, edge samples 174
 PASS Castle       10 extra seeds at 60 fps
-PASS Chavoltepec  87.503s, P3, boxes 53, hits 18, pad/drift 143, shifts 93, edge samples 346
+PASS Chavoltepec  78.342s, P2, boxes 34, hits 15, pad/drift 146, shifts 60, edge samples 110
 PASS Chavoltepec  10 extra seeds at 60 fps
-PASS Canyon       217.608s, P3, boxes 181, hits 68, pad/drift 198, shifts 248, edge samples 1034
+PASS Canyon       210.485s, P6, boxes 160, hits 61, pad/drift 202, shifts 156, edge samples 158
 PASS Canyon       10 extra seeds at 60 fps
-PASS Rocky        272.248s, P4, boxes 267, hits 81, pad/drift 299, shifts 299, edge samples 1020
+PASS Rocky        269.739s, P2, boxes 360, hits 125, pad/drift 244, shifts 296, edge samples 676
 PASS Rocky        10 extra seeds at 60 fps
-PASS Galaxy       82.313s, P1, boxes 68, hits 24, pad/drift 73, shifts 167, edge samples 546
+PASS Galaxy       78.061s, P2, boxes 56, hits 27, pad/drift 75, shifts 125, edge samples 113
 PASS Galaxy       10 extra seeds at 60 fps
-PASS Misty        104.894s, P1, boxes 95, hits 35, pad/drift 146, shifts 122, edge samples 288
+PASS Misty        104.388s, P2, boxes 86, hits 31, pad/drift 137, shifts 106, edge samples 155
 PASS Misty        10 extra seeds at 60 fps
-PASS Meteoro      120.362s, P3, boxes 112, hits 27, pad/drift 122, shifts 128, edge samples 193
+PASS Meteoro      125.003s, P6, boxes 116, hits 42, pad/drift 130, shifts 131, edge samples 155
 PASS Meteoro      10 extra seeds at 60 fps
-PASS Banshee      158.445s, P3, boxes 153, hits 64, pad/drift 125, shifts 161, edge samples 391
+PASS Banshee      149.957s, P1, boxes 127, hits 51, pad/drift 114, shifts 148, edge samples 555
 PASS Banshee      10 extra seeds at 60 fps
-PASS Turnpike     154.328s, P4, boxes 134, hits 40, pad/drift 48, shifts 155, edge samples 0
+PASS Turnpike     151.442s, P4, boxes 135, hits 29, pad/drift 52, shifts 158, edge samples 0
 PASS Turnpike     10 extra seeds at 60 fps
+PASS Chorros      200.050s, P6, boxes 166, hits 43, pad/drift 113, shifts 177, edge samples 0
+PASS Chorros      10 extra seeds at 60 fps

@@ -58,16 +58,17 @@ const Circuit Maps[]={
     {TEXT("Misty"),TEXT("Polvito"),TEXT("Night")},
     {TEXT("Meteoro"),TEXT("Meteoro"),TEXT("Space")},
     {TEXT("Banshee"),TEXT("Banshee Boardwalk"),TEXT("Night")},
-    {TEXT("Turnpike"),TEXT("Turnpike"),TEXT("Night")}
+    {TEXT("Turnpike"),TEXT("Turnpike"),TEXT("Night")},
+    {TEXT("Chorros"),TEXT("Chorros"),TEXT("Night")}
 };
-const TCHAR* const Items[]={TEXT("Box"),TEXT("Burrito"),TEXT("Burger"),TEXT("Gorra"),TEXT("Pizza"),TEXT("Quico"),TEXT("Pina"),TEXT("Varita"),TEXT("Escoba"),TEXT("Coin"),TEXT("Pill"),TEXT("Torta")};
-const TCHAR* const Rewards[]={TEXT("Vacío"),TEXT("Burrito"),TEXT("BK"),TEXT("Gorra de Ramón"),TEXT("Torta de jamón"),TEXT("Gorro de Quico"),TEXT("Piña"),TEXT("Varita mágica"),TEXT("Escoba"),TEXT("3 pesos"),TEXT("Viagra"),TEXT("Torta de Hígado")};
+const TCHAR* const Items[]={TEXT("Box"),TEXT("Burrito"),TEXT("Burger"),TEXT("Gorra"),TEXT("Pizza"),TEXT("Quico"),TEXT("Pina"),TEXT("Varita"),TEXT("Escoba"),TEXT("Coin"),TEXT("Pill"),TEXT("Torta"),TEXT("Buddha")};
+const TCHAR* const Rewards[]={TEXT("Vacío"),TEXT("Burrito"),TEXT("BK"),TEXT("Gorra de Ramón"),TEXT("Torta de jamón"),TEXT("Gorro de Quico"),TEXT("Piña"),TEXT("Varita mágica"),TEXT("Escoba"),TEXT("3 pesos"),TEXT("Viagra"),TEXT("Torta de Hígado"),TEXT("Cuatro caras")};
 const TCHAR* const Stations[]={TEXT("SupremaFM"),TEXT("InvasoraFM"),TEXT("GordilcarFM"),TEXT("Sin radio")};
 // Match the supplied tracks by integrated loudness. Sources keep their -18 dBFS peak.
 constexpr float MotorMix=.19f;
 constexpr float RadioMix[3][6]={
-    {1.549f,2.512f,1.349f,1.862f,1.514f,1.698f},
-    {1.820f,2.113f,1.950f,2.786f,2.291f,0.f},
+    {1.549f,1.928f,1.349f,1.862f,1.514f,1.514f},
+    {1.820f,2.113f,1.905f,2.786f,2.291f,0.f},
     {2.630f,3.273f,2.630f,2.630f,0.f,0.f}};
 constexpr float SfxMix=.20f;
 pk::Build Specs(int PilotId,int VehicleId) {
@@ -137,6 +138,7 @@ void APKDriver::BeginPlay() {
         Bot=true;Pilot=Vehicle=Round=0;Map=3;Cup=false;
         FString DemoPK;
         if(FParse::Value(FCommandLine::Get(),TEXT("PKDemo="),DemoPK)) {
+            if(DemoPK==TEXT("Chorros")){Map=9;Pilot=21;Vehicle=1;}
             if(DemoPK==TEXT("Turnpike")){Map=8;Pilot=20;Vehicle=7;}
             if(DemoPK==TEXT("Banshee")){Map=7;Pilot=19;Vehicle=0;}
             if(DemoPK==TEXT("Meteoro")){Map=6;Pilot=16;Vehicle=6;}
@@ -351,9 +353,9 @@ void APKDriver::BeginRace(bool Restart) {
     std::array<pk::Build,8> Stats;
     for (int i=0;i<8;++i) Stats[i]=PK::Specs(Grid[i],Cars[i]);
     const bool Loaded=LoadCircuit(Race,Id);
-    Race.trafficEnabled=Id==8;
+    Race.trafficEnabled=Id==8 || Id==9;
     const bool Preview=!OnlinePK&&!SplitPK&&FParse::Param(FCommandLine::Get(),TEXT("PKTest"))&&!Cup&&(Id==3||Id>=5);
-    Race.lapsToRun=Preview?1:(Id==2?2:pk::Laps);
+    Race.lapsToRun=Preview&&Id!=9?1:(Id==2?2:pk::Laps);
     if (!Loaded || !Race.Start(Stats,Seed+Round)) {
         Failure=FString::Printf(TEXT("No se pudo abrir la ruta %s. Revisa Content/Puchi/Tracks."),PK::Maps[Id].Id);
         Journal(TEXT("BAD_TRACK"),true);Garage();return;
@@ -378,7 +380,7 @@ void APKDriver::BeginRace(bool Restart) {
         Garage();return;
     }
     RainPK->Stop();
-    if(Id==2 || Id==5 || Id==8) {
+    if(Id==2 || Id==5 || Id==8 || Id==9) {
         if(auto* LoopPK=Sound(TEXT("Rain"))) {
             RainPK->SetSound(LoopPK);RainPK->SetVolumeMultiplier(.22f*FXGainPK());RainPK->Play();
         }
@@ -437,7 +439,7 @@ void APKDriver::DevKeys(int Step,bool Accept) {
     switch(DevRow) {
     case 0: Bot=!Bot;Race.autopilot=Bot;break;
     case 1: GodMode=!GodMode;Race.god=GodMode;break;
-    case 2: Race.Give(0,pk::Item(DevItem)); DevItem=DevItem%11+1;break;
+    case 2: Race.Give(0,pk::Item(DevItem)); DevItem=DevItem%(pk::ItemCount-1)+1;break;
     case 3: Race.ResetCar(0);CameraCut=true;break;
     case 4: GraphicsPK=Low?3:0;ApplyQualityPK();SaveSettingsPK();break;
     case 5: Journal(TEXT("MANUAL"),true);NotifyPK(TEXT("Estado guardado en Saved"));break;

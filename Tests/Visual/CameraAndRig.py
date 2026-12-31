@@ -19,7 +19,7 @@ from icons import decode, OUTPUT, DRIVERS, VEHICLES
 from gesture import pose_parts, rig
 
 Z = np.array([0., 0., 1.])
-MAPS = ('Chavoltepec', 'Castle', 'Rocky', 'Canyon', 'Galaxy', 'Misty', 'Meteoro', 'Banshee', 'Turnpike')
+MAPS = ('Chavoltepec', 'Castle', 'Rocky', 'Canyon', 'Galaxy', 'Misty', 'Meteoro', 'Banshee', 'Turnpike', 'Chorros')
 
 
 def ease(x):

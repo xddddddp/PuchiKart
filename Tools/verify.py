@@ -11,7 +11,7 @@ T=P/'Content/Puchi/Tracks'
 A=P/'MediaSource'
 UI=P/'Content/Puchi/UI'
 PILOTS='Chaves Chilindrina DonRamon Jirafales Florinda Barriga Jaimito Nono Diego Asuka Alex Burro Mauricio Fasu Puchi Jenny Nermal Harry Tori Emanem Sahur Subaru Bart'.split()
-TRACKS=('Castle','Chavoltepec','Rocky','Canyon','Misty','Galaxy','Meteoro','Banshee','Turnpike')
+TRACKS=('Castle','Chavoltepec','Rocky','Canyon','Misty','Galaxy','Meteoro','Banshee','Turnpike','Chorros')
 def ensure(ok,what):
     if not ok: raise RuntimeError(str(what))
 def png(data,source,limit=4096):
@@ -97,8 +97,8 @@ def check_bridge():
     race=(src/'Sim/Race.h').read_text(encoding='utf8')
     ensure(re.search(rf'\bPilotCount\s*=\s*{len(PILOTS)}\s*;',race),'pilot count')
     ensure(re.search(r'\bVehicleCount\s*=\s*9\s*;',race),'vehicle count')
-    for key,n in [('Vehicles',9),('Pilots',len(PILOTS)),('Maps',9),('Items',12),('Rewards',12)]:
-        count={'Pilots':'pk::PilotCount','Vehicles':'pk::VehicleCount'}.get(key,str(n))
+    for key,n in [('Vehicles',9),('Pilots',len(PILOTS)),('Maps',10),('Items',13),('Rewards',13)]:
+        count={'Pilots':'pk::PilotCount','Vehicles':'pk::VehicleCount','Maps':'pk::TrackCount','Items':'pk::ItemCount','Rewards':'pk::ItemCount'}.get(key,str(n))
         ensure(f'{key}[{count}]' in header,key+' declaration')
         entries=game.split(key+'[]={',1)[1].split('};',1)[0]
         pattern=r'TEXT\("([^"]+)"\)' if key in ('Items','Rewards') else r'\{\s*TEXT\("([^"]+)"\)'
@@ -123,7 +123,7 @@ def check_bridge():
         ensure(len(blob)==row['bytes'] and hashlib.sha256(blob).hexdigest()==row['sha256'],row['name'])
     ensure(hashlib.sha256((P/'ThirdParty/SDL3/SDL3.dll').read_bytes()).hexdigest()=='6cffcf8abea2d0368ac7685e1e9bdf02a4f8d02bc33f623801f5898de70c9aa1','SDL3 3.4.22 Win64')
     ensure('SettingsKeysPK(' in game and 'OptionsPK(*D)' in display and 'TapPK(7)' in game,'input settings bridge')
-    ensure('Race.trafficEnabled=Id==8' in game and catalog['Maps'][7:]==['Banshee','Turnpike'],'traffic circuit')
+    ensure('Race.trafficEnabled=Id==8 || Id==9' in game and catalog['Maps'][7:]==['Banshee','Turnpike','Chorros'],'traffic circuit')
     print('OK: runtime catalog and C4458 regression,',len(expected),'content hashes')
     return catalog
 def verify():
@@ -136,7 +136,7 @@ def verify():
     vehicles_and_pilots=set(PILOTS+catalog['Vehicles'])
     lods={name+'_Low' for name in vehicles_and_pilots}
     expected_icons=vehicles_and_pilots|set(catalog['Items'])
-    expected_models=expected_icons|lods|set(TRACKS)|{'Start','Farola','Night','Stars','Space','Garage','Explosion','TrafficCar','TrafficVan','TrafficTruck','Cone'}
+    expected_models=expected_icons|lods|set(TRACKS)|{'Start','Farola','Night','Stars','Space','Garage','Explosion','TrafficCar','TrafficVan','TrafficTruck','Cone','Rockfall'}
     ensure(set(inventory)==expected_models=={p.stem for p in M.glob('*.pkm')},'model inventory')
     for k,item in inventory.items():
         file=M/(k+'.pkm')
@@ -184,6 +184,8 @@ def verify():
     ensure(len(info)==len(list(A.glob('*.wav')))==42,'sound count')
     ensure({k for k in info if k.startswith('Radio')}=={f'Radio{i}_{j}' for i in range(3) for j in range(6-i)},'radio inventory')
     ensure('see ya' in info['Radio0_0']['file'].lower(),'startup track')
+    for key,original in {'Radio0_1':'lose control [Official Music Video].mp3','Radio0_5':'nattcalma.mp3','Radio1_2':'AltaFarra.mp3'}.items():
+        ensure(info[key]['file']==original,key)
     ensure({k for k in info if k.startswith('Ident')}=={'Ident0','Ident1','Ident2'},'station idents')
     for name,item in info.items():
         with wave.open(str(A/(name+'.wav')),'rb') as w:
@@ -201,13 +203,14 @@ def verify():
     ensure(len(table)==97,'96 item scenarios')
     for scenario in table[1:]:
         odds=list(map(float,scenario[6:]))
-        ensure(len(odds)==11 and min(odds)>=0 and abs(sum(odds)-100)<0.0001,scenario)
+        ensure(len(odds)==12 and min(odds)>=0 and abs(sum(odds)-100)<0.0001,scenario)
+        if int(scenario[1])<=4 or scenario[0]=='espera_deliberada':ensure(odds[11]==0,scenario)
         if scenario[1]=='1':
             ensure(not any(odds[i] for i in (0,1,3,4,6,9,10)),scenario)
         if scenario[0]=='espera_deliberada':
             ensure(not any(odds[i] for i in (1,3,6,9,10)),scenario)
     print('OK: 96 item-weight scenarios, totals, leader limits and waiting penalties')
-    for f in ('Probar_Turnpike.cmd','Probar_Banshee.cmd','ThirdParty/SDL3/SDL3.dll','ThirdParty/SDL3/LICENSE.txt','Preparar_y_jugar.cmd','Probar_en_UE.cmd','Empaquetar.cmd','Crear_partida.cmd','Local_2P.cmd','Unirse.cmd','Tools/Session.ps1','Tools/Integrity.ps1','Tools/ContentManifest.json','Tools/UE.ps1','Tools/import_ue.py','Source/PuchiKart/Sim/Race.cpp'):
+    for f in ('Preparar_online_PK11.cmd','Tools/ConfigurarPK11.ps1','Probar_Chorros.cmd','Probar_Turnpike.cmd','Probar_Banshee.cmd','ThirdParty/SDL3/SDL3.dll','ThirdParty/SDL3/LICENSE.txt','Preparar_y_jugar.cmd','Probar_en_UE.cmd','Empaquetar.cmd','Crear_partida.cmd','Local_2P.cmd','Unirse.cmd','Tools/Session.ps1','Tools/Integrity.ps1','Tools/ContentManifest.json','Tools/UE.ps1','Tools/import_ue.py','Source/PuchiKart/Sim/Race.cpp'):
         ensure((P/f).is_file(),f)
     if len(sys.argv)>1:
         with zipfile.ZipFile(sys.argv[1]) as z:
@@ -215,7 +218,8 @@ def verify():
             members=set(z.namelist())
             for f in P.rglob('*'):
                 rel=f.relative_to(P)
-                if rel.parts[0] in {'.git','.gitignore','.gitattributes','README.md'}:continue
+                if rel.parts[0] in {'.git','.gitignore','.gitattributes','README.md','Binaries','Saved','Intermediate','DerivedDataCache','.vs'}:continue
+                if rel.as_posix()=='Config/DefaultOnline.ini' or rel.parts[:2]==('Content','PKGenerated'):continue
                 if not f.is_file() or '__pycache__' in f.parts or f.suffix=='.pyc':continue
                 k=f.relative_to(P.parent).as_posix()
                 ensure(k in members and z.getinfo(k).file_size==f.stat().st_size,k)

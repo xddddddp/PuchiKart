@@ -3,17 +3,17 @@ function Test-PKContent {
     param([Parameter(Mandatory=$true)][string]$GameRoot)
     $file = Join-Path $GameRoot 'Tools\ContentManifest.json'
     $data = Get-Content -LiteralPath $file -Encoding UTF8 -Raw | ConvertFrom-Json
-    if ($data.version -ne 6 -or @($data.assets).Count -lt 200) { throw 'Manifiesto incompleto de Puchi Kart V6.' }
+    if ($data.version -ne 6 -or @($data.assets).Count -lt 200) { throw 'Manifiesto incompleto de Puchi Kart PK11.' }
     foreach ($entry in $data.assets) {
         $name = $entry.name
         $path = Join-Path $GameRoot $name
         if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Falta $name. Extrae la entrega completa." }
         if ((Get-Item -LiteralPath $path).Length -ne $entry.bytes -or
             (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry.sha256) {
-            throw "Contenido distinto en $name. Verifica que la carpeta corresponda a la V6."
+            throw "Contenido distinto en $name. Verifica que la carpeta corresponda a PK11."
         }
     }
-    Write-Host ("Integridad OK | {0} recursos de la V6" -f @($data.assets).Count)
+    Write-Host ("Integridad OK | {0} recursos de PK11" -f @($data.assets).Count)
 }
 function Test-PKImport {
     param([string]$GameRoot, [string]$LogFile)
@@ -36,13 +36,13 @@ function Test-PKImport {
         }
         $expectedAlbedos += $count
     }
-    if (!$report.complete -or $report.version -ne 6 -or $expectedAlbedos -le 0 -or $report.albedos -ne $expectedAlbedos -or $marker -notmatch '42 sounds \| 9 probes \| 8 materials') {
+    if (!$report.complete -or $report.version -ne 6 -or $expectedAlbedos -le 0 -or $report.albedos -ne $expectedAlbedos -or $marker -notmatch '42 sounds \| 10 probes \| 8 materials') {
         throw "Importacion incompleta. Revisa $LogFile"
     }
     foreach ($key in @('Shell','Track','Road','Glow','Sky','Cutout','Haze','Shadow')) {
         if ($report.materials.$key.nodes -lt 5) { throw "Material M_$key incompleto. Revisa $LogFile" }
     }
-    foreach ($key in @('Chavoltepec','Castle','Rocky','Canyon','Galaxy','Misty','Meteoro','Banshee','Turnpike')) {
+    foreach ($key in @('Chavoltepec','Castle','Rocky','Canyon','Galaxy','Misty','Meteoro','Banshee','Turnpike','Chorros')) {
         $bakeFile = Join-Path $GameRoot ("Content\Puchi\Baked\" + $key + ".pkb")
         if (!$report.baked.$key -or !(Test-Path -LiteralPath $bakeFile -PathType Leaf) -or
             (Get-Item -LiteralPath $bakeFile).Length -ne (12 + 4 * $report.baked.$key)) {
@@ -53,5 +53,5 @@ function Test-PKImport {
     if (Select-String -LiteralPath $LogFile -Pattern 'Failed to compile Material.*(PKGenerated|M_(Shell|Road|Track|Glow|Sky|Cutout|Haze|Shadow))|LogShaderCompilers: Error:' -Quiet) {
         throw "Fallo al compilar shaders. Revisa $LogFile"
     }
-    Write-Host "Importacion OK | 8 materiales, $expectedAlbedos texturas, 9 sondas, 9 precalculos de luz, 42 sonidos"
+    Write-Host "Importacion OK | 8 materiales, $expectedAlbedos texturas, 10 sondas, 10 precalculos de luz, 42 sonidos"
 }

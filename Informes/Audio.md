@@ -1,4 +1,4 @@
-# Audio de carrera · V6
+# Audio de carrera · PK11
 
 La carpeta `MediaSource` incluye 42 WAV PCM de 16 bits. Hay 24 efectos y tres identificaciones de emisora en mono a 32 kHz y 15 canciones estéreo a 44,1 kHz. Las canciones tienen un pico de muestra de −18 dBFS y los anuncios de −12 dBFS antes de aplicar los volúmenes de reproducción. El [inventario de audio](Audio.json) recoge el nombre, la duración, el pico y el formato de cada archivo.
 
@@ -6,9 +6,11 @@ La carpeta `MediaSource` incluye 42 WAV PCM de 16 bits. Hay 24 efectos y tres id
 
 | Emisora | Temas | Tema añadido | Archivo | Identificación |
 |---|---:|---|---|---|
-| SupremaFM | 6 | RØZ, Natt Calma & Mau Moctezuma · CORA DE HIELO (M-AI Instrumental) | Radio0_5.wav | Ident0.wav · 3,63 s |
-| InvasoraFM | 5 | Pq Sigues Fingiendo | Radio1_4.wav | Ident1.wav · 4,80 s |
-| GordilcarFM | 4 | Laundry | Radio2_3.wav | Ident2.wav · 4,81 s |
+| SupremaFM | 6 | lose control · nattcalma | Radio0_1.wav · Radio0_5.wav | Ident0.wav · 3,63 s |
+| InvasoraFM | 5 | AltaFarra | Radio1_2.wav | Ident1.wav · 4,80 s |
+| GordilcarFM | 4 | Sin cambios | — | Ident2.wav · 4,81 s |
+
+El script `python Tools/prepare_audio.py --pk11-only` procesa los tres reemplazos desde los originales de la carpeta Radio1. Las ganancias individuales de estos temas aproximan un nivel integrado de −23 LUFS antes del control de volumen de la emisora.
 
 **Al abrir el juego**, SupremaFM comienza con *fakemink + feng type beat see ya* desde el principio. El vídeo de demostración de Turnpike emplea la selección musical solicitada para ese montaje y abre con *Lie to me* de Luca Maxim.
 
@@ -20,7 +22,7 @@ La voz entra en 0,21 s y se desvanece en los últimos 0,72 s. La música se aten
 
 ## Clima y alertas
 
-- **Rain.wav** contiene 12 s de lluvia en bucle. Su volumen baja al pasar por los tramos cubiertos de Rocky Pass, Polvito y Turnpike. No afecta a la selección de emisora.
+- **Rain.wav** contiene 12 s de lluvia en bucle. Su volumen baja al pasar por los tramos cubiertos de Rocky Pass, Polvito, Turnpike y Chorros. No afecta a la selección de emisora.
 - **Warning.wav** contiene cuatro pulsos en 0,5 s. El aviso se dirige al jugador amenazado. Si los dos pilotos comparten pantalla, se oye en la salida común. La simulación evita repetir el mismo aviso y separa los de amenazas simultáneas al menos 0,57 s por piloto. Un impacto a quemarropa puede llegar sin tiempo de aviso.
 
 Ambos efectos se generaron con [weather_audio.py](../Tools/weather_audio.py).

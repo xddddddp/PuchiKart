@@ -1,0 +1,1 @@
+PASS: Chorros, 128 seeds, rain, two-way traffic, cones, lap-two trigger, falling and persistent rock, impact without stun, clear centre lane and restart.

@@ -571,7 +571,10 @@ void Objects() {
         race.Give(0,Item::Varita);
         race.Step(dt,use);
         StepFor(race,0.48);
-        Require(race.shots.empty() && race.cars[0].distance < race.cars[1].distance, "wand must hit");
+        Require(!race.cars[0].swap && race.cars[0].distance < race.cars[1].distance,
+            "a missed wand may keep flying past a rival");
+        StepFor(race,0.62);
+        Require(race.shots.empty() && race.cars[0].partner==-1,"missed wand expires without swapping");
     }
     {
         Race race = Fixture();
@@ -766,6 +769,9 @@ struct Summary {
     int place, boxes, hits, pads, shifts, sides;
 };
 bool Overlap(const Race& r, const Car& a,const Car& b) {
+    // A transformed racer has no kart footprint. ItemPhysics.cpp checks its
+    // sweep, contacts and exit separately. Test both karts again on expiry.
+    if (a.buddha>0. || b.buddha>0.) return false;
     if (std::abs(a.bodyZ+a.hop-b.bodyZ-b.hop)>1.05 || a.finished || b.finished || std::abs(std::remainder(a.distance-b.distance,r.length))>8.0) return false;
     const Pose pa=r.CarPose(static_cast<int>(&a-r.cars.data())),pb=r.CarPose(static_cast<int>(&b-r.cars.data()));
     const double ha=pa.yaw+a.hitSpin,hb=pb.yaw+b.hitSpin;
@@ -1212,20 +1218,20 @@ int main(int argc, char** argv) {
     NoStunChain();
     RoadTraffic();
     WakeAndGlide();
-    std::printf("PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, %d builds, 11 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection, fairness, traffic, stun timings, glider, wake and AI pace.\n",pk::PilotCount*pk::VehicleCount);
+    std::printf("PASS: start, 1-8 players, deterministic steps, disconnect, finish, dismount, run-over, DNF, blast, 150cc, downshift, anti-spam, reverse, drift, contacts, FIFO, roulette, %d builds, 12 items, pre-hit alerts, forced first, pill draw lock, sandwich tracking, first-place throws, protection, fairness, traffic, stun timings, glider, wake and AI pace.\n",pk::PilotCount*pk::VehicleCount);
     if (argc > 1) {
         ReferenceLap(argv[1],"Chavoltepec",29);
         ReferenceLap(argv[1],"Canyon",29);
         ReferenceLap(argv[1],"Canyon",195);
         if(argc>3) ReferenceLap(argv[1],"Canyon",static_cast<unsigned>(std::strtoul(argv[3],nullptr,10)));
-        for (const char* map : {"Castle","Chavoltepec","Canyon","Rocky","Galaxy","Misty","Meteoro","Banshee","Turnpike"}) {
+        for (const char* map : {"Castle","Chavoltepec","Canyon","Rocky","Galaxy","Misty","Meteoro","Banshee","Turnpike","Chorros"}) {
             if (argc>4 && std::string(argv[4])!=map) continue;
             const std::string base = std::string(argv[1]) + "/" + map;
             const std::string route = ReadFile(base + ".csv");
             const std::string objects = ReadFile(base + "_items.csv");
             Require(!route.empty(), "missing track");
             Require(!objects.empty(), "missing pickups");
-            const bool hasTraffic=std::string(map)=="Turnpike";
+            const bool hasTraffic=std::string(map)=="Turnpike" || std::string(map)=="Chorros";
             const int laps=std::string(map)=="Rocky"?2:3;
             const Summary low = Run(route,objects,30,202701,laps,hasTraffic);
             const Summary high = Run(route,objects,144,202701,laps,hasTraffic);

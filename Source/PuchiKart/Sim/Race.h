@@ -20,11 +20,13 @@ constexpr double MiniDuration = 3.5;
 constexpr double PillCooldown = 27.;
 constexpr int PilotCount = 23;
 constexpr int VehicleCount = 9;
-constexpr int TrackCount = 9;
+constexpr int TrackCount = 10;
 constexpr double RunOverDuration = 1.15;
 enum class PickupKind { Box, Pad, Coin };
-enum class Item { None, Burrito, CatBurger, Gorra, Pizza, Gorro, Pina, Varita, Escoba, Pesos, Pill, Torta };
-constexpr int ItemCount = static_cast<int>(Item::Torta) + 1;
+enum class Item { None, Burrito, CatBurger, Gorra, Pizza, Gorro, Pina, Varita, Escoba, Pesos, Pill, Torta, Buddha };
+constexpr int ItemCount = static_cast<int>(Item::Buddha) + 1;
+constexpr double BuddhaDuration = 2.7;
+constexpr double FaceSeconds[4] = {5., 4., 3., 1.}; // joy, calm, sadness, anger
 enum class Cue { Go, Shift, Error, Drift, Boost, Pickup, Coin, Launch, Hit, Explosion, Swap, Lap, Finish,
                  Contact = 13, Penalty = 14, StartBoost = 15, StartStall = 16,
                  EngineBrake = 17, Dismount = 18, RunOver = 19, Warning = 20 };
@@ -46,6 +48,10 @@ struct Input {
 struct Pose {
     double x = 0, y = 0, z = 0, yaw = 0, pitch = 0, halfWidth = 0;
 };
+struct FaceTimer {
+    int face = -1; // Index in the four-view HUD atlas.
+    double left = 0;
+};
 struct Car {
     // distance counts every lap and is negative on the start grid.
     double distance = 0, lateral = 0, speed = 0, steer = 0, yaw = 0, lean = 0;
@@ -55,6 +61,9 @@ struct Car {
     Item item = Item::None;
     Item reserve = Item::None, boostItem = Item::None;
     int reserveUses = 0;
+    FaceTimer face{}, reserveFace{};
+    double buddha = 0;
+    int activeFace = -1;
     double roulette = 0, mini = 0, stall = 0, engineBrake = 0, startBoost = 0;
     int rouletteSlot = -1; // 0 = active slot, 1 = reserve. -1 when not spinning.
     double finishAge = 0, danceDistance = 0, danceLateral = 0, runOver = 0;
@@ -83,7 +92,7 @@ struct Pickup {
     int padLap = 1;
 };
 struct Traffic {
-    int model = 0; // 0 cone, 1 car, 2 van, 3 truck
+    int model = 0; // 0 cone, 1 car, 2 van, 3 truck, 4 rockfall
     double distance = 0, lateral = 0, speed = 0, length = 0, width = 0;
     double cooldown = 0; // Displaced cones respawn after this many seconds.
 };
@@ -96,6 +105,12 @@ struct Shot {
     double age = 0;
     unsigned warned = 0;
     double remaining = 0; // Metres until the flying sandwich reaches the leader.
+    // The tangent is locked when the player aims. Route coordinates are only
+    // a local query for the surface, edge contacts and the minimap.
+    bool aimed = false, released = false;
+    double bearing = 0, x = 0, y = 0, z = 0;
+    double verticalSpeed = 0;
+    bool airborne = false;
 };
 double TortaHeight(const Shot& shot);
 struct Event {
@@ -104,6 +119,7 @@ struct Event {
     Item item;
     double distance, lateral;
     int other = -1;
+    double blastHeight = 0;
 };
 
 // The draw policy is testable without a running simulation. Weight 0 excludes
@@ -125,6 +141,14 @@ public:
     std::vector<Shot> shots;
     bool trafficEnabled = false; // Enable after LoadCsv, before Start.
     std::vector<Traffic> traffic;
+    // The host seed fixes the landing spot and warning interval on every client.
+    struct RockSlide {
+        double progress=0., trigger=0., lane=0., roll=0.;
+        double age=-1.; // seconds since release, collision begins at impact
+        static constexpr double FallSeconds=1.18;
+        bool Active() const { return age>=FallSeconds; }
+    } rockSlide;
+    bool chorros=false;
     double length = 0, countdown = 0, time = 0;
     int lapsToRun = Laps; // Change before Start for a shorter test or sprint.
     bool done = false, autoShift = false, god = false, autopilot = false;
@@ -143,6 +167,7 @@ public:
     SurfaceMap surfaces;
     int wetOverride = -1; // Offline A/B tests only. Gameplay derives conditions from the course.
     Pose CarPose(int i) const;
+    Pose ShotPose(const Shot& shot) const;
     Pose Sample(double distance, double lateral = 0) const;
     // Queue up to two items. None clears both slots, for the development menu.
     void Give(int car, Item item);
@@ -165,12 +190,14 @@ private:
         double residual = 0, turnRate = 0, bodySlip = 0, safeDistance = 0;
         double terrainGrip = 1, terrainDrag = 0, stuck = 0, timeOutside = 0;
         double station = 0, lane = 0, rampTime = 0, rebound = 0, runUp = 0;
+        double branchInput = 0; // Signed recent steering into optional forks.
         bool missed = false;
         double pace = 1, springVelocity = 0, railDelay = 0;
         bool recovering = false;
         bool pressedEarly = false;
         bool driftLatch = false;
         std::array<double, Drivers> contactDelay{};
+        unsigned swept = 0; // Victims already struck in this activation.
         std::array<bool, Drivers> touching{};
         double sustainedPlace = 1, stalling = 0;
         double aiDelay = 0, aiUseDelay = 0, aiLane = 0, aiSkill = 1;
@@ -207,12 +234,17 @@ private:
     void Contacts();
     void Airflow();
     void Suspension(int i);
+    void AdvanceTraffic();
     void TrafficContacts();
     void Knock(int i, Item item, double strength, double side);
     void Rank();
     void Collect(int i);
     Item Draw(int i);
     void Use(int i, bool back);
+    void GuideBuddha(int i);
+    void LandBuddha(int i);
+    void SweepBuddha(int source, int victim);
+    bool TraceShot(Shot& shot);
     int Ahead(int i) const;
     int Leader() const;
     void Boost(int i, double duration, double power, Item item);

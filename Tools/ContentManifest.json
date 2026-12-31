@@ -142,6 +142,11 @@
       "sha256": "395efa6fe35ed7b773cf39d5b0c4c95909623f1ab0cef98eaecc194368bc3430"
     },
     {
+      "name": "Content/Puchi/Models/Buddha.pkm",
+      "bytes": 1035983,
+      "sha256": "b5b9b0f62241ce8d9d8477a9385247b51af9701f754aecdaa084a18aff4c4448"
+    },
+    {
       "name": "Content/Puchi/Models/BulletBike.pkm",
       "bytes": 217807,
       "sha256": "95db656c836fdaf6e7232bccf5625bda29bb9ee6803bfa7f70d07b3928fa4497"
@@ -265,6 +270,11 @@
       "name": "Content/Puchi/Models/Chilindrina_Low.pkr",
       "bytes": 1852,
       "sha256": "38103171c5b084701b92a0359ae91ef604cb49fc43a1910a0a29c9a81fda0b18"
+    },
+    {
+      "name": "Content/Puchi/Models/Chorros.pkm",
+      "bytes": 5758877,
+      "sha256": "50074c074d8964cd6da62cdb6cd43112d2b1e2a7d3ffebaea85f518c04218b3d"
     },
     {
       "name": "Content/Puchi/Models/Coin.pkm",
@@ -525,6 +535,11 @@
       "name": "Content/Puchi/Models/Icons/Box.png",
       "bytes": 20852,
       "sha256": "076871bc72bbaedc3141fc04acb2141f187837f4f15f7442b8c47d6ba9bcacf6"
+    },
+    {
+      "name": "Content/Puchi/Models/Icons/Buddha.png",
+      "bytes": 63585,
+      "sha256": "ddaf972c43f77897e0773f5acd4d81d5803d92b177826b4f00acc22982d18ff1"
     },
     {
       "name": "Content/Puchi/Models/Icons/BulletBike.png",
@@ -1002,6 +1017,11 @@
       "sha256": "0e07dc7d89bc7adc8e4b5c535cbddfb0d20dddc4d831ff75ee880c182f8eea67"
     },
     {
+      "name": "Content/Puchi/Models/Rockfall.pkm",
+      "bytes": 833115,
+      "sha256": "c167c94d4f47c68395282b095b0f66d74acd1826e3702d82d5b2fe131955b1de"
+    },
+    {
       "name": "Content/Puchi/Models/Rocky.pkm",
       "bytes": 5946849,
       "sha256": "402b40717ce5f4e54355a7aead1be8f7cf9edb839131495005fc1a0935db68a6"
@@ -1220,6 +1240,21 @@
       "name": "Content/Puchi/Tracks/Chavoltepec_items.csv",
       "bytes": 1034,
       "sha256": "734304e0bd10df17935c8c8526673f5c1d0f34433af060f6369c674c0208145e"
+    },
+    {
+      "name": "Content/Puchi/Tracks/Chorros.csv",
+      "bytes": 56726,
+      "sha256": "554b3c5ae7e6e22d8e26c6c43b6f8d470a91e9d0eae1ea4ae5d201245693788f"
+    },
+    {
+      "name": "Content/Puchi/Tracks/Chorros_ceiling.csv",
+      "bytes": 21,
+      "sha256": "4b2f2030f0efa2f98f3fb5adee115f8e77808136254ac84049d6d7f7c318b725"
+    },
+    {
+      "name": "Content/Puchi/Tracks/Chorros_items.csv",
+      "bytes": 2268,
+      "sha256": "8cdbdd7b08336d3d2d51053b08f9b19a506ede854dd75bb96b5b79ada0f97c48"
     },
     {
       "name": "Content/Puchi/Tracks/Galaxy.csv",
@@ -1462,6 +1497,11 @@
       "sha256": "c26d505d0ca8e8934c933f2595195f5cf5efdf9d115a5c8bcf16f2e5eca91592"
     },
     {
+      "name": "MediaSource/Probes/Chorros.hdr",
+      "bytes": 153706,
+      "sha256": "998d42e259a054bba69e17779f1018ba91f90444d0cfaacb56d12ef786a4faad"
+    },
+    {
       "name": "MediaSource/Probes/Galaxy.hdr",
       "bytes": 197996,
       "sha256": "04c830f7f1d05721cae578af347a9809de4d32dc793c25c47b0edd633fff57f5"
@@ -1493,8 +1533,8 @@
     },
     {
       "name": "MediaSource/Radio0_1.wav",
-      "bytes": 26460204,
-      "sha256": "ed938c7da4a1143163ff57bef3a170ec74a0ba11dcb41b569153ecf445809177"
+      "bytes": 32653356,
+      "sha256": "7d6943b517c66d3a727599031366721618c72809532d076a32d894c0c26b1ec7"
     },
     {
       "name": "MediaSource/Radio0_2.wav",
@@ -1513,8 +1553,8 @@
     },
     {
       "name": "MediaSource/Radio0_5.wav",
-      "bytes": 29122604,
-      "sha256": "3439412489d4c89e263d1bbfc9127dfa708c9b92a35115298fd7cc27c85a9fe5"
+      "bytes": 29389868,
+      "sha256": "8417097540441a78199055f7bee1cf49b997cc1cf5c962a9a845605663e58c58"
     },
     {
       "name": "MediaSource/Radio1_0.wav",
@@ -1528,8 +1568,8 @@
     },
     {
       "name": "MediaSource/Radio1_2.wav",
-      "bytes": 41095212,
-      "sha256": "1ea7a63bc3d115642f0ca1c5a9e3dbbb4425199f7e1f2708446638a8a7cf283c"
+      "bytes": 28968748,
+      "sha256": "7d92d88c1657e801f8dbd3617f52ceaaedc6e7a523b25ccc5d7c9058f2f4e484"
     },
     {
       "name": "MediaSource/Radio1_3.wav",

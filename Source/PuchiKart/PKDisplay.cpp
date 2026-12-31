@@ -127,7 +127,7 @@ void APKDisplay::Workshop(APKDriver& D) {
     const bool Voted=D.SessionPK.LocalReady();
     const TCHAR* ActionPK=!Lobby?TEXT("SALIR A PISTA"):D.SessionPK.Slot()<0?TEXT("CONECTANDO..."):
         D.SessionPK.CanStart()?TEXT("INICIAR CARRERA"):Voted?TEXT("CANCELAR LISTO"):TEXT("LISTO");
-    Label(Lobby?TEXT("SALA DE ESPERA  /  PK10"):TEXT("TALLER  /  COPA DE MEDIANOCHE"),61,110,16,GoldPK,0,true,315,true);
+    Label(Lobby?TEXT("SALA DE ESPERA  /  PK11"):TEXT("TALLER  /  COPA DE MEDIANOCHE"),61,110,16,GoldPK,0,true,315,true);
     const TCHAR* Fields[]={TEXT("Piloto"),TEXT("Vehículo"),TEXT("Modo"),TEXT("Circuito"),TEXT("Cambio"),TEXT("Configuración"),ActionPK};
     const TCHAR* Choices[]={PK::Pilots[D.Pilot].Name,PK::Vehicles[D.Vehicle].Name,Lobby?TEXT("Online"):D.SplitPK?TEXT("Local 2P"):D.Cup?TEXT("Gran Premio"):TEXT("Carrera libre"),
         Guest&&D.SessionPK.Slot()<0?TEXT("Esperando"):D.Cup?TEXT("4 circuitos"):PK::Maps[D.Map].Name,D.Auto?TEXT("Asistido"):TEXT("Manual"),D.UsePad?TEXT("View"):TEXT("F2"),TEXT("")};
@@ -251,7 +251,7 @@ void APKDisplay::Route(APKDriver& D,float X,float Y,float W,float H,bool Live) {
         Disk(P.X,P.Y,i?2.9f:5.6f,i?GoldPK:FLinearColor(0.f,.88f,1.f));
     }
     for(const auto& Shot:D.Race.shots){
-        const auto P=ProjectPK(D.Race.Sample(Shot.distance,Shot.lateral));
+        const auto P=ProjectPK(D.Race.ShotPose(Shot));
         const auto Hue=Shot.item==pk::Item::Varita?FLinearColor(.68f,.23f,1.f):RosePK;
         const float R=5.6f+float(FMath::Sin(Shot.age*22.));
         for(int A:{-1,1})for(int B:{-1,1}){
@@ -287,25 +287,43 @@ void APKDisplay::Dashboard(APKDriver& D) {
         Label(C.runOver>0?TEXT("¡UY!"):TEXT("META"),195,603,20,FogPK);
         return;
     }
-    auto Slot=[&](pk::Item Value,int Uses,float X,float Y,float Radius) {
+    auto Slot=[&](pk::Item Value,int Uses,float X,float Y,float Radius,pk::FaceTimer RollPK) {
         const bool Filled=Value!=pk::Item::None;
         Disk(X,Y,Radius,InkPK);Disk(X,Y,Radius-3,Filled?IcePK:SlatePK);Disk(X,Y,Radius-6,InkPK);
         if(!Filled)return;
         const float Size=Radius*1.46f;
-        Photo(D.Icon(PK::Items[int(Value)]),X-Size*.5f,Y-Size*.5f,Size);
+        if(Value==pk::Item::Buddha) {
+            const int FacePK=RollPK.face<0?int(R.time*16.)%4:RollPK.face;
+            if(auto* ImagePK=D.Icon(PK::Items[int(Value)]))
+                DrawTexture(ImagePK,OX+(X-Size*.5f)*K,OY+(Y-Size*.5f)*K,Size*K,Size*K,
+                    .5f*(FacePK%2),.5f*(FacePK/2),.5f,.5f,FLinearColor::White,BLEND_Translucent);
+            if(RollPK.left>0.) {
+                const float U=X+Radius*.72f,V=Y+Radius*.62f;
+                Disk(U,V,16,InkPK);
+                Label(FString::Printf(TEXT("%d"),int(FMath::CeilToInt(RollPK.left))),U,V-10,19,
+                    RollPK.left<=1.?RosePK:GoldPK,.5f);
+            }
+        } else Photo(D.Icon(PK::Items[int(Value)]),X-Size*.5f,Y-Size*.5f,Size);
         if(Uses>1) {
             Disk(X+Radius*.67f,Y+Radius*.66f,14,InkPK);
             Label(FString::Printf(TEXT("×%d"),Uses),X+Radius*.67f,Y+Radius*.66f-9,16,GoldPK,.5f);
         }
     };
-    // Two revolutions through the eleven rewards. Drawing stays independent of gameplay RNG.
+    // Reel animation never consumes a simulation RNG draw.
     const int Spinner=C.roulette>0?C.rouletteSlot:-1;
-    const int Reel=1+FMath::Clamp(int((1.-C.roulette/pk::RouletteDuration)*22.),0,21)%11;
-    Slot(Spinner==0?pk::Item(Reel):C.item,Spinner==0?1:C.uses,94,88,55);
-    Slot(Spinner==1?pk::Item(Reel):C.reserve,Spinner==1?1:C.reserveUses,183,70,35);
+    constexpr int ChoicesPK=pk::ItemCount-1;
+    const int Reel=1+FMath::Clamp(int((1.-C.roulette/pk::RouletteDuration)*ChoicesPK*2.),0,ChoicesPK*2-1)%ChoicesPK;
+    Slot(Spinner==0?pk::Item(Reel):C.item,Spinner==0?1:C.uses,94,88,55,Spinner==0?pk::FaceTimer{}:C.face);
+    Slot(Spinner==1?pk::Item(Reel):C.reserve,Spinner==1?1:C.reserveUses,183,70,35,Spinner==1?pk::FaceTimer{}:C.reserveFace);
+    if(C.buddha>0.) {
+        Rect(36,193,249,8,InkPK);
+        Rect(36,193,249.f*float(C.buddha/pk::BuddhaDuration),8,GoldPK);
+    }
     if(C.item!=pk::Item::None&&Spinner!=0) {
         Rect(36,153,249,32,InkPK);
-        Label(PK::Rewards[int(C.item)],48,160,16,WPK,0,true,147);
+        static const TCHAR* const FaceNamesPK[]={TEXT("Muy alegre"),TEXT("Normal"),TEXT("Triste"),TEXT("Enojada")};
+        const TCHAR* CaptionPK=C.item==pk::Item::Buddha?FaceNamesPK[FMath::Clamp(C.face.face,0,3)]:PK::Rewards[int(C.item)];
+        Label(CaptionPK,48,160,16,WPK,0,true,147);
         const FString UseKeyPK=GuestView?D.BindingPK(7,1)+TEXT(" / O"):D.BindingPK(7,D.UsePad);
         Label(UseKeyPK,276,159,17,IcePK,1,true,75);
     }
