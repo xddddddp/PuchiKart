@@ -1,17 +1,19 @@
 # Puchi Kart · Copa de medianoche
 
-Proyecto fuente **PK11 para Windows x64 y Unreal Engine 5.6.1**. Las [pruebas de red](Tests/Net/LEEME.md) cubren dos y ocho participantes en una misma PC, dos procesos independientes y el regreso a la sala entre carreras. La comprobación de la versión anterior en Unreal y EOS corresponde a PK9. Queda pendiente compilar PK11 en UE 5.6.1 y probar el juego y las invitaciones entre equipos.
+Proyecto fuente **PK13 para Windows x64 y Unreal Engine 5.6.1**. Las [pruebas de red](Tests/Net/LEEME.md) cubren dos y ocho participantes en una misma PC, dos procesos independientes y el regreso a la sala entre carreras. La comprobación de la versión anterior en Unreal y EOS corresponde a PK9. Queda pendiente compilar PK13 en UE 5.6.1 y probar el juego y las invitaciones entre equipos.
 
-## Cómo probar PK11
+## Cómo probar PK13
 
-Para compilar en otra PC, arrastra la carpeta extraída de PK9 sobre `Preparar_online_PK11.cmd` si aún no tienes la configuración privada de EOS en el proyecto. Después usa `Empaquetar.cmd` con UE 5.6.1 para generar una distribución de Windows. Conserva las dos versiones en carpetas distintas. Todos los participantes deben abrir PK11.
+Para compilar en otra PC, arrastra la carpeta extraída de PK9 sobre `Preparar_online_PK13.cmd` si aún no tienes la configuración privada de EOS en el proyecto. Después usa `Empaquetar.cmd` con UE 5.6.1 para generar una distribución de Windows. Conserva las dos versiones en carpetas distintas. Todos los participantes deben abrir PK13.
 
-Consulta las [rutas y bordes](Informes/Terrenos.md) y la [guía de pruebas de conducción](Informes/PK11.md).
+Consulta las [rutas y bordes](Informes/Terrenos.md) y la [guía de pruebas de conducción](Informes/PK13.md).
 
 El modo de [online privado con EOS](Informes/Online.md) permite crear una sala con **O**, compartir el código copiado y entrar desde otra computadora con **J**. Los lanzadores Crear_online.cmd y Unirse_online.cmd hacen lo mismo al abrir el juego. Este modo requiere Config/DefaultOnline.ini con la configuración del producto EOS. Los controles **H** para LAN y **L** para pantalla dividida se conservan.
 
 | Prueba | Lanzador | Qué observar |
 |---|---|---|
+| London | `Probar_London.cmd` | Lluvia, dos puentes y trazado urbano |
+| Kalimari | `Probar_Kalimari.cmd` | Tres vueltas, dos cruces de tren y arcenes de tierra |
 | Chorros | `Probar_Chorros.cmd` | Lluvia, doble sentido, derrumbe junto a Tadisa en la segunda vuelta |
 | Turnpike | `Probar_Turnpike.cmd` | Sahur con Bala, lluvia, tráfico, conos y rebufo |
 | Banshee Boardwalk | `Probar_Banshee.cmd` | emanem con Hot Rod entre bancos de niebla |
@@ -19,7 +21,7 @@ El modo de [online privado con EOS](Informes/Online.md) permite crear una sala c
 | Meteoro | `Probar_Meteoro.cmd` | Nermal con Vórtice, faro delantero y cruce a dos alturas |
 | Polvito | `Probar_Polvito.cmd` | Jenny con Jon Speed, iluminación y lluvia bajo techo |
 
-Estos lanzadores preparan el proyecto y arrancan una vuelta con IA, salvo Chorros que hace las tres. También puedes indicar `-PKTest -PKDemo=Turnpike` o `-PKTest -PKDemo=Banshee` al ejecutable. La [demostración MP4](Media/Turnpike-V6.mp4) usa una simulación externa. En el montaje se oye *Lie to me* al inicio. En el juego comienza *fakemink + feng type beat see ya*.
+Estos lanzadores preparan el proyecto y arrancan una vuelta con IA, salvo Chorros y Kalimari, donde se corren las tres. También puedes indicar `-PKTest -PKDemo=Turnpike` o `-PKTest -PKDemo=Banshee` al ejecutable. La [demostración MP4](Media/Turnpike-V6.mp4) usa una simulación externa. En el montaje se oye *Lie to me* al inicio. En el juego comienza *fakemink + feng type beat see ya*.
 
 Para probar los nuevos modelos desde Unreal puedes añadir `-PKPilot=Subaru -PKVehicle=BulletBike` o `-PKPilot=Bart -PKVehicle=BulletBike` al iniciar el juego. Los dos pilotos están al final de la fila y la moto al final de la selección de vehículos.
 
@@ -29,8 +31,8 @@ En el taller están los 23 pilotos, incluidos Subaru y Bart Simpson con su traje
 
 1. Extrae la carpeta completa en una ruta local corta con permiso de escritura, por ejemplo `D:\Juegos\PuchiKart`. Conserva juntos `PuchiKart.uproject`, `Source`, `Content`, `MediaSource`, `Config`, `Tools` y `ThirdParty`.
 2. Comprueba que la instalación de Unreal incluya el compilador de proyectos C++. En Windows se utiliza Visual Studio con la carga de desarrollo de juegos con C++, MSVC y Windows SDK compatibles con la versión instalada. Cierra el editor antes de preparar los archivos.
-3. Ejecuta **Preparar_y_jugar.cmd**. Detecta la instalación, compila el módulo de editor, importa los 42 sonidos, las texturas y las diez sondas, genera los materiales y abre el taller en una ventana de 1280 × 720. La primera compilación de sombreadores puede tardar. Las siguientes ejecuciones reutilizan las importaciones sin cambios.
-4. Elige con las flechas o la cruceta. Pulsa **Espacio** o **Start** para salir con los ajustes actuales. El cambio manual está seleccionado de inicio. Puedes escoger el cambio asistido en el taller y en la pausa.
+3. Ejecuta **Preparar_y_jugar.cmd**. Detecta la instalación, compila el módulo de editor, importa los 44 sonidos, las texturas y las doce sondas, genera los materiales y abre el mundo libre en una ventana de 1280 × 720. La primera compilación de sombreadores puede tardar. Las siguientes ejecuciones reutilizan las importaciones sin cambios.
+4. Abre el menú con E o Triángulo / Y. Elige con las flechas o la cruceta. Pulsa **Espacio** o **Start** para salir con los ajustes actuales. El cambio manual está seleccionado de inicio. Puedes escoger el cambio asistido en el taller y en la pausa.
 5. Ejecuta **Empaquetar.cmd** para generar una versión Windows Development. Una vez que termine, prueba el ejecutable y comparte la carpeta de salida completa de `EntregaWin64`, incluidas sus dependencias. El archivo ZIP fuente requiere el motor para generar esa versión.
 
 Si hay varias instalaciones se da preferencia a 5.6.1, después a otra revisión 5.6 y a continuación a la versión 5.x posterior más alta. Se puede pasar la carpeta de otra instalación como único argumento.
@@ -47,10 +49,10 @@ El escenario se crea al pulsar Play en tiempo de ejecución, sobre el nivel de e
 
 ## Jugadores en red
 
-1. Usen la misma compilación y los mismos recursos. Las invitaciones empiezan por **PK11.** y son incompatibles con las versiones anteriores. Por Internet, el anfitrión pulsa **O** o **X de Xbox**, comparte el código y los invitados lo copian y pulsan **J**. En LAN se crea con **H** o **Crear_partida.cmd** y se entra con **Unirse.cmd** y la IPv4 del anfitrión.
-2. En la sala aparecen las ocho plazas, el piloto, el vehículo y el estado de cada participante. El anfitrión elige el circuito. Cada participante, incluido el anfitrión, marca **Listo** con **Espacio / Start** o con **Intro / A** en la última fila. **Esc / B** cancela la confirmación. Cambiar de piloto, vehículo o tipo de cambio también la cancela. Cambiar el circuito borra todas las confirmaciones.
+1. Usen la misma compilación y los mismos recursos. Las invitaciones empiezan por **PK13.** y son incompatibles con las versiones anteriores. Por Internet, el anfitrión pulsa **O** o **X de Xbox**, comparte el código y los invitados lo copian y pulsan **J**. En LAN se crea con **H** o **Crear_partida.cmd** y se entra con **Unirse.cmd** y la IPv4 del anfitrión.
+2. En la sala aparecen las ocho plazas, el piloto, el vehículo y el estado de cada participante. El anfitrión elige carrera libre o Gran Premio en Modo, y el circuito o la copa en la cuarta fila. Cada participante, incluido el anfitrión, marca **Listo** con **Espacio / Start** o con **Intro / A** en la última fila. **Esc / B** cancela la confirmación. Cambiar de piloto, vehículo o tipo de cambio también la cancela. Cambiar el circuito borra todas las confirmaciones.
 3. Con dos a ocho personas confirmadas, el anfitrión pulsa **Iniciar carrera**. La IA cubre los puestos vacíos. Se espera a que cada PC cargue el circuito antes de iniciar la presentación. Durante la carrera se bloquean las incorporaciones. Mantener **Esc / Start** durante 1,5 s abandona la sala.
-4. Al terminar, pulsa **Intro / A** para volver a la misma sala o espera diez segundos. El juego sincroniza los últimos resultados antes de reabrirla. Se conserva el anfitrión, el código y las plazas ocupadas. Pueden entrar nuevos jugadores. Para la siguiente carrera todos vuelven a marcar **Listo**.
+4. Entre mangas de una copa hay ocho segundos de clasificación y se carga el siguiente circuito en la misma sala. Al terminar la copa se muestra la general. En carrera libre, pulsa **Intro / A** para volver a la misma sala o espera diez segundos. El juego sincroniza los últimos resultados antes de reabrirla. Se conserva el anfitrión, el código y las plazas ocupadas. Pueden entrar nuevos jugadores. Para la siguiente carrera todos vuelven a marcar **Listo**.
 5. En la sala, **Esc / B** sin estar listo sale de la sesión. Si se va un invitado en carrera, lo sustituye la IA. Si se va el anfitrión, la sala se cierra.
 
 Se admite una persona por PC. El anfitrión comparte entradas a 60 Hz y la física avanza a 120 Hz. Cada PC controla la cámara y la emisora. La latencia afecta a la respuesta. EOS admite retransmisión cuando hace falta. La opción LAN usa TCP 7777 sin cifrado ni autenticación y requiere una red de confianza. El juego no cambia la configuración de red.
@@ -88,13 +90,15 @@ En el taller elige **Configuración** o pulsa **F2** o **View**. En una carrera 
 | Derrapar mientras se gira | A / cruz | Espacio o X |
 | Usar objeto | B / círculo | F |
 | Lanzar hacia atrás cuando el objeto lo permita | Stick hacia abajo + B o mirar atrás + B | Mayús izq. + F |
-| Mirar atrás | Y / triángulo | C |
+| Menú del mundo libre | Y / triángulo | E |
+| Mirar atrás | Mantener Y / triángulo | C |
+| Emote en carrera | Tres toques de Y / triángulo | Tres toques de T (P2 usa N) |
 | Recolocarse en la vía | X / cuadrado | R |
 | Cambiar de radio | Cruceta arriba y abajo en carrera, levas en taller | Re Pág y Av Pág |
 | Configuración del taller | View | F2 |
 | Pausa | Start / Options | P o Esc |
 | Menú de desarrollo en carrera | View + Y / Share + triángulo | F3 |
-| Abandonar el taller | B / círculo | Esc |
+| Volver del taller al mundo libre | B / círculo | Esc |
 
 El proyecto incluye [SDL3](ThirdParty/SDL3/LICENSE.txt) para mandos compatibles con Windows, incluidos DualShock y GameCube USB. Si no encuentra mandos por SDL, intenta XInput. Un joystick USB sin perfil usa una asignación inicial genérica. Comprueba el contador de mandos en Configuración y reasigna los botones si hace falta. Da el foco a la ventana del juego. El sistema busca de nuevo los mandos que se desconectan.
 
@@ -106,14 +110,14 @@ En red y en pantalla dividida se desactiva el menú de desarrollo. En el menú d
 
 - Todas las carreras son de 150 cc. Las referencias de las marchas son 50, 90, 135 y 180 km/h. La punta depende del vehículo, las monedas y el impulso. Se puede reducir de cuarta a tercera a alta velocidad. El motor retiene y sube de tono. El abuso de pulsaciones consecutivas sigue penalizado.
 - Para el turbo de salida aprieta al menos la mitad de RT o pulsa W durante los últimos 0,40 s del 2 y mantén hasta la salida. El impulso dura 0,91 s. Acelerar antes deja el kart trabado 0,78 s sin sonido de golpe. A partir del 1 sales normalmente.
-- Gira y mantén A para iniciar el derrape por encima de 36 km/h. El kart salta 14 cm durante 0,30 s. Mantén la dirección o corrige con el stick. Las chispas pasan de rojo a rosa y violeta según se acumula carga. El morado indica el nivel máximo. Suelta para obtener el miniturbo. La protección tras un golpe se muestra con parpadeo. Dura al menos 1,2 s y cubre todo el aturdimiento.
-- El Gran Premio recorre Chavoltepec, Castillo, Rocky Pass y Cañón. Rocky Pass tiene dos vueltas, calzada jugable de 10,3 m y 41 hileras de barriles. Los demás circuitos tienen tres vueltas. En carrera libre también están Órbita, Polvito, Meteoro, Banshee Boardwalk, Turnpike y Chorros.
+- Gira y mantén A para iniciar el derrape por encima de 36 km/h. El kart salta 14 cm durante 0,30 s. Mantén la dirección o corrige con el stick. Las chispas rojas pasan a morado al completarse la carga. El morado indica el nivel máximo. Suelta para obtener el miniturbo. La protección tras un golpe se muestra con parpadeo. Dura al menos 1,2 s y cubre todo el aturdimiento.
+- La Copa de Medianoche recorre Chavoltepec, Castillo, Rocky Pass y Cañón. Rocky Pass tiene dos vueltas, calzada jugable de 10,3 m y 41 hileras de barriles. Los demás circuitos tienen tres vueltas. La Copa Horizonte incluye London, Turnpike, Chorros y Kalimari. En carrera libre también están Órbita, Polvito, Meteoro, Banshee Boardwalk, Turnpike, Chorros, Kalimari y London.
 - **Rebufo.** Alinea el kart a menos de 26 m detrás de un rival en movimiento. La resistencia puede bajar hasta un 13 %, lo que da hasta un 7,2 % más de velocidad punta en cuarta. Al apartarte, el efecto desaparece gradualmente. La IA también puede aprovecharlo.
 - **Bala.** Esta vagoneta tiene una respuesta de giro más rápida que el cambio de trayectoria. Cuatro rayos verticales contra la superficie local de la carretera gobiernan la suspensión. Al pasar por debajo de un cruce se usa el tramo actual.
 - **Tráfico.** En Turnpike circulan 24 turismos, furgonetas y camiones repartidos en cuatro carriles. Sus velocidades oscilan entre 39,6 y 64,8 km/h. Un choque te deja parado en segunda durante 2 s. Los 18 conos quitan un 7 % de velocidad al tocarlos y reaparecen después de 5 s.
 - Los rivales anticipan la entrada y salida de las curvas, eligen por dónde adelantar, valoran si compensa desplazarse para recoger objetos y reservan los ataques según la distancia y orientación del objetivo. Se adaptan progresivamente al jugador humano más adelantado, con una corrección entre −2,5 % y +5,8 %. El ajuste solo se aplica a los rivales controlados por IA.
 - La posición y el tiempo se fijan al cruzar la meta. El piloto baja tras el derrape final y comienza a bailar. Quienes siguen en pista pueden derribarlo. En red y local se espera a los demás jugadores hasta 45 segundos desde la primera llegada humana. Se reparten 15, 12, 10, 8, 6, 4, 2 y 1 puntos. Los DNF se quedan sin puntos. En caso de empate en la copa se comparan victorias y después la última posición.
-- SupremaFM, InvasoraFM y GordilcarFM ofrecen seis, cinco y cuatro temas, respectivamente. Al cambiar de estación se escucha otra canción con un fundido. Los anuncios tienen una espera independiente de 42 s desde la salida de cada emisora. La cuarta opción silencia la radio. Consulta los [temas nuevos y la mezcla](Informes/Audio.md).
+- SupremaFM, InvasoraFM y GordilcarFM ofrecen seis, cinco y cinco temas, respectivamente. Al cambiar de estación se escucha otra canción con un fundido. Los anuncios tienen una espera independiente de 42 s desde la salida de cada emisora. La cuarta opción silencia la radio. Consulta los [temas nuevos y la mezcla](Informes/Audio.md).
 
 ## Objetos de carrera
 
@@ -132,9 +136,11 @@ Hay dos casillas vacías al salir. La ruleta muestra los doce objetos durante 0,
 | 3 pesos | Suma tres monedas hasta un máximo de diez | — | — |
 | Viagra | Encoge al 52 % a los rivales sin protección durante 3,5 s. Bloqueo global de 27 s desde el sorteo | 2,25 s | 1.ª |
 | Torta de Hígado | Vuela hacia el líder. Si cambia el líder, cambia de objetivo | 1,5 s | 3.ª |
-| Cuatro caras | Guía el kart a 240 km/h durante 2,7 s. Aparta a los rivales que alcanza | 0,8 s | 3.ª |
+| Cuatro caras | Guía el kart a 240 km/h durante 4 s. Aparta a los rivales que alcanza | 0,8 s | 3.ª |
 
 **Cuatro caras.** El plazo comienza al revelarse la cara, incluso en reserva. Muy alegre da 5 s, normal 4 s, triste 3 s y enfadada 1 s. Si pasa el tiempo, desaparece. La probabilidad base para los puestos quinto a octavo es de 3 %, 6 %, 10 % y 16 %. En los cuatro primeros puestos es cero.
+
+Los golpes efectivos de objetos quitan hasta tres monedas y pueden dejarte en cero. Puedes recoger un barril con espacio en el inventario incluso si acabas de recibir un golpe o estás en miniatura. En octavo lugar sin esperar deliberadamente, con diez monedas o justo después de recibir 3 pesos, quedan excluidos los 3 pesos del sorteo.
 
 Tras el impacto hay que recuperar velocidad antes de subir de marcha. El modo asistido vuelve a cambiar automáticamente al alcanzar el régimen adecuado. Las pulsaciones de cambio durante el aturdimiento se ignoran. El turbo del suelo y el miniturbo del derrape mantienen el choque normal entre karts.
 
@@ -160,7 +166,7 @@ Tras el impacto hay que recuperar velocidad antes de subir de marcha. El modo as
 
 El error C4458 de la V4 se debía a una variable local de frecuencia del baile con el mismo nombre que el contador de rendimiento del jugador. En la V6 se distinguen como ClipFps y SmoothedFpsPK. Si el registro vuelve a mostrar la declaración antigua Fps, comprueba la ruta del proyecto en la primera línea del lanzador y extrae el proyecto completo en una carpeta nueva. El código 6 de Build.bat por sí solo no identifica la causa.
 
-- Ante un fallo de compilación, guardar la primera línea de error y el registro de compilación de `Saved/Logs`. Si falla la preparación, buscar `PK-Import-*.log` y el marcador `Saved/PKReady.txt`. Una preparación completa debería indicar 42 sonidos, 10 sondas y 8 materiales. El informe `Saved/PKMaterials.json` debe indicar `complete` activo y versión 6.
+- Ante un fallo de compilación, guardar la primera línea de error y el registro de compilación de `Saved/Logs`. Si falla la preparación, buscar `PK-Import-*.log` y el marcador `Saved/PKReady.txt`. Una preparación completa debería indicar 44 sonidos, 12 sondas y 8 materiales. El informe `Saved/PKMaterials.json` debe indicar `complete` activo y versión 6.
 - El juego registra inicios, configuración, sorteos, llegada y estado periódico en `Saved/Logs`. El último estado queda en `Saved/PuchiLastState.txt`. Si se produce un cierre inesperado, revisar también `Saved/Crashes` si Unreal ha podido crearlo. En versiones empaquetadas, revisar también `%LOCALAPPDATA%\PuchiKart\Saved`.
 - Medir en la PC mínima con el juego empaquetado a 720p. Usar `stat unit`, `stat fps` y `stat gpu` si está disponible. Comparar tres recorridos con el mismo vehículo y la misma semilla. Objetivo provisional de 33,3 ms por fotograma a 30 FPS y 16,7 ms a 60 FPS. No hay mediciones de GPU hechas en esta entrega.
 - Revisar en especial la espiral del Castillo, los enlaces del viaducto de Cañón, las horquillas de Rocky Pass y las compuertas de Órbita. Comprobar el ajuste de manos, pies y cámara en la moto y en las combinaciones de distinta altura.

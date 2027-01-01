@@ -6,6 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "Sim/Network.h"
 #include "PKPad.h"
+#include "Sim/Paddock.h"
 #include "PKRadio.h"
 #include "PKGame.generated.h"
 
@@ -24,7 +25,7 @@ namespace pk { class EOSRoom; }
 
 DECLARE_LOG_CATEGORY_EXTERN(LogPuchi, Log, All);
 
-enum class EPKPage : uint8 { Garage, Race, Pause, Results, Cup };
+enum class EPKPage : uint8 { Yard, Garage, Race, Pause, Results, Cup };
 namespace PK {
     struct Vehicle { const TCHAR* Id; const TCHAR* Name; pk::Build Stats; double SeatX,SeatZ; };
     struct Pilot { const TCHAR* Id; const TCHAR* Name; int Bias; };
@@ -95,7 +96,15 @@ public:
     UTexture2D* GraphicPK(const FString& Key);
     EPKPage Page=EPKPage::Garage;
     int Pilot=0,Vehicle=0,Map=0,Row=0,Round=0,Station=0,Song=0;
-    int Grid[8]={},Cars[8]={},Points[8]={},Wins[8]={},Last[8]={};
+    int Grid[8]={},Cars[8]={},SeriesPK=1;
+    pk::Standings TablePK;
+    pk::Paddock YardPK;
+    pk::Gesture GesturesPK[8];
+    bool HubMenuPK=false;
+    int HubChoicePK=0;
+    int CoursePK() const {return pk::Course(Cup?SeriesPK:0,Round,Map);}
+    const TCHAR* CupTitlePK() const {return SeriesPK==2?TEXT("Copa Horizonte"):TEXT("Copa de Medianoche");}
+    bool MoreHeatsPK() const {return Cup && Round+1<pk::HeatCount;}
     int PauseRow=0,DevRow=0,DevItem=1;
     bool Cup=true,Auto=false,Dev=false,Low=false,UsePad=false,CameraCut=true;
     float Clock=0,NoticeLeft=0,ShiftWarn=0,SmoothedFpsPK=60,MenuStick=0,RadioWait=0;
@@ -109,6 +118,7 @@ public:
     void NotifyPK(const FString& Message,float Duration=1.6f);
     int Overall(int Id) const;
     FString RaceName() const;
+    FVector EmoteAnchorPK(int SeatPK) const;
     void Audio(const FString& Key,float Gain=0.75f,float Pitch=1.0f);
 private:
     UPROPERTY() TArray<TObjectPtr<UObject>> Pins;
@@ -162,6 +172,10 @@ private:
     int Sector=-1;
     bool Bot=false,GodMode=false,LookBack=false,WasIdle=true;
     void Garage(bool KeepRoom=false);
+    void FreeDrivePK();
+    void BuildYardPK();
+    void YardViewPK(float Dt);
+    void HubActionPK();
     void BeginRace(bool Restart=false);
     void Advance();
     void Finish();
@@ -208,6 +222,8 @@ private:
     void Route(APKDriver& D,float X,float Y,float W,float H,bool Live);
     void OptionsPK(APKDriver& D);
     void Workshop(APKDriver& D);
+    void HubPK(APKDriver& D);
+    void ReactionsPK(APKDriver& D);
     void Dashboard(APKDriver& D);
     void Results(APKDriver& D);
     void Overlay(APKDriver& D);

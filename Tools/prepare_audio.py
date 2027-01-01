@@ -62,6 +62,10 @@ def convert(src, name, music=False, limit=None, offset=None):
     assert abs(db-actual)<0.005
     manifest[name]=dict(file=src.name,offset=offset,peak_dBFS=round(actual,3),seconds=round(len(arr)/rate,3),rate=rate,channels=ch)
     print(name,manifest[name]['seconds'],flush=True)
+if '--pk12-only' in sys.argv:
+    convert(root/'Radio1'/'Radio2'/'Anna Yvette - Red Line [NCS Release] - Synthwave (1).mp3','Radio2_4',True)
+    inventory.write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
+    raise SystemExit(0)
 if '--pk11-only' in sys.argv:
     replacements={
         'Radio0_1':('Default','lose control [Official Music Video].mp3'),
@@ -89,7 +93,7 @@ if '--v3-only' in sys.argv:
 for st,folder in enumerate(['Default','Radio1','Radio2']):
     # Stable IDs from Audio.json preserve radio keys across releases.
     directory=root/'Radio1'/folder
-    keys=[f'Radio{st}_{n}' for n in range((6,5,4)[st])]
+    keys=[f'Radio{st}_{n}' for n in range((6,5,5)[st])]
     sources=sorted(p for p in directory.iterdir() if p.suffix.lower() in ('.mp3','.wav','.flac','.ogg'))
     assigned={manifest[key]['file'] for key in keys if key in manifest}
     new=iter(p for p in sources if p.name not in assigned)
@@ -100,7 +104,7 @@ for st,folder in enumerate(['Default','Radio1','Radio2']):
     if len(sources)!=len(keys):raise ValueError('Unexpected track count in '+folder)
     ident=('supremafm','invasorafm','gordilcarfm')[st]
     convert(root/'Radio1'/'Anunciantes'/(ident+'.mp3'),f'Ident{st}',limit=30.)
-if len(manifest)!=42 or not all((out/(name+'.wav')).is_file() for name in manifest):
+if len(manifest)!=43 or not all((out/(name+'.wav')).is_file() for name in manifest):
     raise ValueError('Incomplete audio set. Run weather_audio.py for rain and proximity alerts.')
 (project/'Informes').mkdir(exist_ok=True)
 (project/'Informes'/'Audio.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')

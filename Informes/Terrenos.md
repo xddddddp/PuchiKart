@@ -13,15 +13,16 @@ Las distancias siguen el trazado principal en metros desde la meta. El signo lat
 | Rocky Pass | Peraltes de 956 a 1076, de 4800 a 4948 y de 5068 a 5196. Desvío a la derecha cerca del 5448. | Peraltes hasta 5°. La grava es una escapatoria sin salida. Hay que girar para reincorporarse. |
 | Meteoro | Curva de entrada en torno al metro 492. | Paso continuo tras retirar la rampa parcial. |
 | Castillo | Puentes del 647 al 658 y del 898 al 909. | Se retiraron las dos rampas que cortaban el carril. |
-| Cañón | Entrar al descenso entre el 157 y el 167. | La calzada sigue su pendiente, sin la rampa añadida. Hay contención en los bordes de la ruta principal. |
-| Chorros | Tadisa, en torno al 76 % de la vuelta. | Hacia la derecha hay roca y hacia la izquierda un guardarraíl. La piedra que cae en la segunda vuelta ocupa parte del carril derecho. |
+| Cañón | Entrar al descenso entre el 157 y el 167. | La calzada sigue su pendiente, sin la rampa añadida. La pintura roja y ámbar discontinua marca los precipicios sin contención. |
+| Chorros | Tadisa, en torno al 76 % de la vuelta. | Hacia la derecha hay roca y hacia la izquierda un guardarraíl. El derrumbe en la segunda vuelta tapa dos carriles y conserva el paso por la izquierda. |
 | Turnpike | Entre los metros 400 y 500, probar a 9,5 m a la derecha. | Arcén con menor agarre. En el cruce elevado se usa la altura de la calzada correspondiente al tramo. |
+| Kalimari | Probar los arcenes al acercarse a la vía y pasar por los dos cruces. | Separación entre calzada, tierra y zona de paso del tren. |
 
 ## Bordes y luces
 
-La ruta principal dispone de límites laterales que respetan el ancho del terreno transitable. Los rieles visibles señalan curvas de riesgo. Fuera de esos sectores se comprueba el extremo de la zona útil, incluidos el pie de roca, la hierba, los arcenes y la galería de Rocky Pass. Se puede salir de la ruta principal por entradas concretas. Consulta [las pruebas de PK11](PK11.md).
+La ruta principal dispone de límites laterales que respetan el ancho del terreno transitable. Los rieles visibles señalan curvas de riesgo. Fuera de esos sectores se comprueba el extremo de la zona útil, incluidos el pie de roca, la hierba, los arcenes y la galería de Rocky Pass. Se puede salir de la ruta principal por entradas concretas. Consulta [los bordes y las zonas de caída de PK12](Bordes.md).
 
-Las farolas se apoyan fuera del arcén transitable. La iluminación horneada usa las mismas 388 posiciones que el cálculo de farolas del juego. Si cambian los márgenes o la geometría, recompila la prueba StreetLights descrita en PK10, ejecuta `StreetLights.exe --write` para regenerar `Tools/Tracks/LampBake.csv` y después comprueba los resultados ejecutándola de nuevo sin argumentos.
+Las farolas se apoyan fuera del arcén transitable. La iluminación horneada usa las mismas posiciones que el cálculo de farolas del juego. Si cambian los márgenes o la geometría, recompila la prueba StreetLights descrita en PK10, ejecuta `StreetLights.exe --write` para regenerar `Tools/Tracks/LampBake.csv` y después comprueba los resultados ejecutándola de nuevo sin argumentos.
 
 ## Qué se ha reconstruido
 
@@ -36,8 +37,8 @@ El tipo de suelo responde a una decisión de diseño por zona. La malla decorati
 | Calzada | 1,00 | 0 |
 | Arcén | 0,91 | 0,90 |
 | Madera | 0,95 | 0,18 |
-| Grava | 0,74 | 5,80 |
-| Césped | 0,68 | 7,40 |
+| Grava | 0,86 | 5,10 |
+| Césped | 0,83 | 6,60 |
 
 ## Repetir las comprobaciones
 
@@ -56,7 +57,7 @@ zig c++ -std=c++17 -O2 -Wall -Wextra -Werror Tools/Tracks/check_surfaces.cpp Sou
 
 ### Resultados locales
 
-- El recorrido central se sondeó cada 25 cm en las diez pistas. Solo Banshee dio muestras sin apoyo en el eje, concentradas en los 75 cm medidos sobre el hueco del tablero.
+- El recorrido central se sondeó cada 25 cm en las once pistas. Solo Banshee dio muestras sin apoyo en el eje, concentradas en los 75 cm medidos sobre el hueco del tablero.
 - Se hicieron 4.358 consultas cada 12 cm en cuatro ramales. Polvito tuvo tres interrupciones que suman 23,52 m sobre la trayectoria de prueba. Las demás trazadas probadas tuvieron apoyo continuo.
 - A 120, 150 y 180 km/h iniciales, la simulación de 120 Hz registró los tres saltos de Polvito, la recepción de P6 en Chavoltepec y el descenso de Banshee sin recuperación automática. Las cuatro rampas artificiales de PK10 ya no forman parte de estos ensayos.
 - Otras tres pasadas con dirección y acelerador partieron del centro de Polvito en el metro 868. Las tres llegaron de nuevo a la carretera tras los tres saltos sin recolocar el kart. A 180 km/h queda poco margen para volver.

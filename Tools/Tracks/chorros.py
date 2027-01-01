@@ -1,8 +1,10 @@
 """Generate the authored mountain loop from the supplied Los Chorros references.
 
 From the project root: python -B Tools/Tracks/chorros.py
-Reuses the packed video texture samples if the private recording is absent.
+Reuses packed video and foliage texture samples if the originals are absent.
 To resample pass --video PATH_TO_CHORROS_MP4. No audio is read.
+Use --trees PATH_TO_ARBOLES to recompile the five masked woodland materials.
+Use --scenery-only to leave the route, ceiling and item data unchanged.
 Requires Python 3, numpy, scipy, pillow and opencv-python.
 """
 from pathlib import Path
@@ -131,7 +133,46 @@ def png(img):
     b=io.BytesIO()
     img.save(b,format='PNG',compress_level=9)
     return b.getvalue()
-def materials(video):
+def woodland_materials(folder):
+    # Stable slots 10..14. Unreal creates mipmaps for power-of-two textures.
+    # Slot 11 doubles as a distant ridge silhouette in the canyon.
+    sources=[('arbol.png',512,256),('arboles2.png',1024,512),
+             ('arboles3.webp',512,512),('arbooles.webp',512,512),
+             ('a-lush-cluster-*.webp',512,256)]
+    for name,w,h in sources:
+        path,=tuple(folder.glob(name))
+        with Image.open(path) as src:
+            im=src.convert('RGBA')
+        bbox=im.getchannel('A').point(lambda a:255 if a>40 else 0).getbbox()
+        if not bbox:raise ValueError(path)
+        img=np.array(im.crop(bbox).resize((w-16,h-16),Image.Resampling.LANCZOS))
+        # Fade the sides of the distant tree lines into one another and hide
+        # white matte in semitransparent fringes when mips blend at distance.
+        alpha=img[:,:,3].astype(float)/255.
+        x=np.linspace(0.,1.,img.shape[1])
+        alpha*=np.clip(np.minimum(x,1.-x)*12.,0.,1.)
+        alpha[:2]=alpha[-2:]=0.
+        rgb=img[:,:,:3].astype(float)
+        y=rgb@np.array([.23,.68,.09])
+        rgb=.70*rgb+.30*y[:,:,None]
+        rgb=np.maximum(0.,rgb-[6.,8.,2.])*[.88,.95,1.06]
+        # Bleed nearby opaque colour outwards, without expanding the mask.
+        keep=(alpha>.67).astype(float)
+        blur=lambda a:cv2.GaussianBlur(a,(11,11),2.)
+        donor=blur(rgb*keep[:,:,None])/np.maximum(1.e-6,blur(keep)[:,:,None])
+        img[:,:,:3]=np.clip(np.where((alpha>.67)[:,:,None],rgb,donor),0,255)
+        img[:,:,3]=np.clip(alpha*270.,0,255)
+        tile=np.pad(img,((8,8),(8,8),(0,0)),mode='edge')
+        yield png(Image.fromarray(tile))
+
+def materials(video,trees):
+    packed=[]
+    if not video or not trees:
+        # Packed PNGs are the canonical texture sources in a clean checkout.
+        with MODEL.open('rb') as f:
+            magic,n=struct.unpack('<II',f.read(8))
+            assert magic==0x314d4b50 and n in (10,15)
+            packed=[f.read(struct.unpack('<I',f.read(4))[0]) for _ in range(n)]
     if video:
         pics=video_surfaces(video)
         pics.extend([
@@ -139,12 +180,11 @@ def materials(video):
             panel('LOS CHORROS','CARRETERA PANAMERICANA   •   CA-1',(12,74,69),(239,255,220),1024),
             panel('PRECAUCIÓN','ZONA DE DERRUMBES',(244,167,29),(32,24,25)),
             panel('LAS LAJAS','PEDRERA   /   200 m',(53,71,107),(255,233,178))])
-        return [png(tile) for tile in pics]
-    # The packed PNGs are the canonical texture sources in a clean checkout.
-    with MODEL.open('rb') as f:
-        magic,n=struct.unpack('<II',f.read(8))
-        assert magic==0x314d4b50 and n==10
-        return [f.read(struct.unpack('<I',f.read(4))[0]) for _ in range(n)]
+        packed=[png(tile) for tile in pics]+packed[10:]
+    if trees:
+        packed=packed[:10]+list(woodland_materials(trees))
+    if len(packed)!=15:raise ValueError('Missing tree textures. Supply --trees FOLDER')
+    return packed
 
 class Scene:
     def __init__(self,p):
@@ -161,11 +201,11 @@ class Scene:
         delta[...,2]=0.
         f=norm(delta)
         return p,f,np.cross(UP,f)
-    def quad(self,pts,tex=-1,rgb=(255,255,255),uv=None,glow=False,n=None):
+    def quad(self,pts,tex=-1,rgb=(255,255,255),uv=None,glow=False,n=None,masked=False):
         q=np.asarray(pts,dtype=float)
         if uv is None:uv=((0,1),(1,1),(1,0),(0,0))
         if n is None:n=norm(np.cross(q[1]-q[0],q[3]-q[0]))
-        main=self.sections.setdefault((tex,2 if glow else 0),[])
+        main=self.sections.setdefault((tex,1 if masked else 2 if glow else 0),[])
         main.append(np.column_stack([q,np.broadcast_to(n,(4,3)),uv,np.broadcast_to(rgb,(4,3))]))
     def block(self,c,a,b,h,rgb,glow=False):
         floor=np.array([c-a-b,c+a-b,c+a+b,c-a+b])
@@ -195,7 +235,9 @@ class Scene:
                     chunks.append((key,quads))
                     continue
                 xy=np.asarray(quads)[:,:,:2].mean(axis=1)
-                cells=np.floor((xy+105.)/225.).astype(int)
+                # Masked silhouettes are small and repeated. Wider bins
+                # reduce draw calls without splitting every stand into cards.
+                cells=np.floor((xy+105.)/(425. if key[1]==1 else 225.)).astype(int)
                 _,ids=np.unique(cells,axis=0,return_inverse=True)
                 for k in np.unique(ids):
                     chunks.append((key,[quads[i] for i in np.flatnonzero(ids.ravel()==k)]))
@@ -295,14 +337,7 @@ def cliffs(m):
     m.strip(bank,valley,3,(201,218,208))
     m.strip(foot,bank,3,(165,188,177))
     m.strip(deep,foot,4,(97,115,134))
-    for i in range(0,n,2):
-        if i%10==0:continue
-        center=bank[i]-r[i]*rng.uniform(1.,5.)
-        tree(m,center,rng.uniform(5.6,12.2),rng.uniform(3.3,6.4))
-    for i in range(0,n,3):
-        tree(m,peak[i]-UP*1.5,rng.uniform(3.5,7.2),rng.uniform(2.15,4.5))
-    for i in range(0,n,5):
-        tree(m,canopy[i]-UP*1.1,rng.uniform(5.,11.),rng.uniform(3.,5.3))
+    woodland(m,p,f,r,valley,bank,foot,peak,canopy)
     for j in range(2):
         a=np.arange(145)/144*math.tau
         d=np.column_stack([np.cos(a),np.sin(a),np.zeros_like(a)])
@@ -319,28 +354,49 @@ def cliffs(m):
     m.quad(np.array([[-1600,-1600,-43],[1600,-1600,-43],[1600,1600,-43],[-1600,1600,-43]]),
            3,(33,59,81),[(0,0),(65,0),(65,65),(0,65)])
 
-def tree(m,root,h,radius):
-    # Crossed masses are faceted trunk and canopy solids, not camera billboards.
-    rng=m.random
-    alpha=rng.uniform(0,math.tau)
-    a=np.arange(4)*math.tau/4+alpha
-    d=np.column_stack([np.cos(a),np.sin(a),np.zeros_like(a)])
-    c=root+UP*h*.41
-    drift=(rng.random(3)-.5)*radius*.33
-    drift[2]=0.
-    btm=c+d*radius*.61
-    mid=c+d*radius*rng.uniform(.84,1.12,(4,1))+UP*h*.24
-    tip=c+d*radius*.46+UP*h*.59+drift
-    light=rng.uniform(.72,1.01)
-    for j in range(4):
-        v=(j+1)%4
-        tint=np.array([158,191,160])*light
-        m.quad([btm[j],btm[v],mid[v],mid[j]],3,tint*.80)
-        m.quad([mid[j],mid[v],tip[v],tip[j]],3,tint*1.24)
-    m.quad(tip,3,tint*1.29,n=UP)
-    m.quad(btm[::-1],3,tint*.55,n=-UP)
-    for axis in d[:2]:
-        m.quad([root-axis*.18,root+axis*.18,c+axis*.13+.5*UP,c-axis*.13+.5*UP],4,(101,95,80))
+def woodland(m,p,f,r,valley,bank,foot,peak,canopy):
+    # Each cluster bends around the bank on a fixed arc. A second set is
+    # angled across the first for parallax from both driving directions.
+    from scipy.spatial import cKDTree
+    road=cKDTree(m.p[:,:2])
+    rng=np.random.default_rng(13207)
+    def cluster(i,root,side,w,h,texture,angle,tint):
+        axis=f[i]*np.cos(angle)+r[i]*np.sin(angle)
+        inward=-side*r[i]
+        u=np.linspace(0.,1.,5)
+        base=root+w*(u[:,None]-.5)*axis
+        base+=inward*(w*-.094*(2.*u[:,None]-1.)**2)
+        # Check each curved segment against the complete path, including
+        # nearby switchbacks. The camera, gantries and lamps stay clear.
+        if road.query(base[:,:2])[0].min()<9.75:return
+        top=base+UP*h
+        normal=norm(inward+.38*UP)
+        col=np.clip(np.array(tint)*rng.uniform(.82,1.1),0.,255.)
+        if rng.random()<.5:u=u[::-1]
+        for j in range(4):
+            uv=((u[j],1.),(u[j+1],1.),(u[j+1],0.),(u[j],0.))
+            m.quad([base[j],base[j+1],top[j+1],top[j]],texture,col,uv,n=normal,masked=True)
+    count=len(p)
+    for i in range(0,count,2):
+        # A low verge and taller staggered stands leave occasional views
+        # into the valley. The bases disappear into the sloped ground.
+        if rng.random()<.72:
+            cluster(i,valley[i]-r[i]*1.44-UP*1.04,-1,rng.uniform(7.5,13.),rng.uniform(2.2,5.7),
+                    rng.choice([10,14]),rng.uniform(-.27,.27),(179,190,198))
+        cluster(i,bank[i]-UP*2.05-r[i]*rng.uniform(-1.8,1.8),-1,
+                rng.uniform(12.,20.),rng.uniform(8.,16.),rng.choice([11,12,13]),
+                rng.uniform(-.68,.68),(207,221,239))
+        if i%4==0:
+            cluster(i,bank[i]-UP*2.5+r[i]*1.15,-1,rng.uniform(7.,13.),rng.uniform(7.,14.),
+                    rng.choice([10,13,14]),rng.choice([-1.,1.])*rng.uniform(.92,1.45),(184,211,226))
+    for i in range(0,count,4):
+        cluster(i,foot[i]-UP*3.12,-1,rng.uniform(26.,39.),rng.uniform(18.,29.),
+                rng.choice([11,12,13]),rng.uniform(-.6,.6),(168,201,239))
+    for i in range(0,count,3):
+        cluster(i,peak[i]-UP*2.1,1,rng.uniform(14.,21.),rng.uniform(5.,10.),
+                rng.choice([10,13,14]),rng.uniform(-.37,.37),(151,177,192))
+        cluster(i,canopy[i]-UP*3.3,1,rng.uniform(17.,30.),rng.uniform(8.,18.),
+                rng.choice([11,12,13]),rng.uniform(-.6,.6),(156,188,223))
 
 
 def gantry(m,station,texture,w,h,dz,post):
@@ -436,25 +492,29 @@ def details(m):
             b=c+.037*facing-normal*.11+UP*.46*half
             m.quad([a,b,b-normal*.31,a-normal*.31],rgb=(245,161,33),glow=True)
 
-def generate(video=None):
+def generate(video=None,trees=None,scenery_only=False):
     p=route()
     metrics(p)
-    export(p)
+    if scenery_only:
+        assert np.allclose(p,np.loadtxt(OUT/'Chorros.csv',delimiter=','),rtol=0.,atol=5.1e-6)
+    else:
+        export(p)
     m=Scene(p)
     cliffs(m)
     bridge(m)
     details(m)
-    m.save(materials(video))
+    m.save(materials(video,trees))
 def probe():
     import probes
-    probes.SKIES[NAME]='Night'
     image=probes.cast(NAME)
     assert np.isfinite(image).all()
     assert cv2.imwrite(str(probes.DEST/'Chorros.hdr'),image)
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--video',type=Path)
+    parser.add_argument('--trees',type=Path)
+    parser.add_argument('--scenery-only',action='store_true')
     parser.add_argument('--no-probe',action='store_true')
     args=parser.parse_args()
-    generate(args.video)
+    generate(args.video,args.trees,args.scenery_only)
     if not args.no_probe:probe()

@@ -9,7 +9,7 @@ GAME = HERE.parents[1]
 SRC = GAME.parent / 'Modelos(Mapas)'
 OUT = GAME / 'Content/Puchi/Tracks'
 REPORT = GAME / 'Informes'
-FILES = dict(Turnpike='*turnpike*.glb',Banshee='*banshee*.glb',Meteoro='*tkgcz*.glb',Castle='*castle.glb',Chavoltepec='*chavoltepec*.glb',Canyon='*canyon*.glb',Rocky='*rocky*.glb',Misty='*misty*.glb',Galaxy='super-star*.zip')
+FILES = dict(London='london-city.zip',Kalimari='*kalimari*.glb',Turnpike='*turnpike*.glb',Banshee='*banshee*.glb',Meteoro='*tkgcz*.glb',Castle='*castle.glb',Chavoltepec='*chavoltepec*.glb',Canyon='*canyon*.glb',Rocky='*rocky*.glb',Misty='*misty*.glb',Galaxy='super-star*.zip')
 
 def local(n):
     if 'matrix' in n:
@@ -27,7 +27,7 @@ class Scene:
         path=next(SRC.glob(FILES[name]))
         if path.suffix=='.zip':
             with zipfile.ZipFile(path) as z:
-                data=z.read('source/GallaxharsShip.glb')
+                data=z.read('source/traffic_slam_2_map.glb' if name=='London' else 'source/GallaxharsShip.glb')
         else:
             data=path.read_bytes()
         length=struct.unpack_from('<I',data,12)[0]

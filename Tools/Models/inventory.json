@@ -1853,12 +1853,12 @@
   },
   "Chorros": {
     "source": "chorros",
-    "sizeBytes": 5758877,
-    "triangles": 51628,
-    "vertices": 100544,
-    "sections": 138,
-    "textures": 10,
-    "decodedTextureBytes": 7340032,
+    "sizeBytes": 7405132,
+    "triangles": 47332,
+    "vertices": 83442,
+    "sections": 164,
+    "textures": 15,
+    "decodedTextureBytes": 12582912,
     "minimumMeters": [
       -1600.0,
       -1600.0,
@@ -1867,7 +1867,7 @@
     "maximumMeters": [
       1600.0,
       1600.0,
-      237.9531
+      237.4704
     ],
     "maxTrianglesInSection": 2276
   },
@@ -1889,5 +1889,64 @@
       1.65,
       2.12
     ]
+  },
+  "Train": {
+    "source": "industrial_train_dr14",
+    "sizeBytes": 2223784,
+    "triangles": 17906,
+    "vertices": 15191,
+    "sections": 2,
+    "textures": 1,
+    "decodedTextureBytes": 4194304,
+    "minimumMeters": [
+      -9.0,
+      -2.05,
+      0.0
+    ],
+    "maximumMeters": [
+      9.0,
+      2.05,
+      6.1
+    ]
+  },
+  "Kalimari": {
+    "source": "3ds_-_mario_kart_7_-_n64_kalimari_desert",
+    "sizeBytes": 1583895,
+    "triangles": 16697,
+    "vertices": 15275,
+    "sections": 31,
+    "textures": 10,
+    "decodedTextureBytes": 3343360,
+    "minimumMeters": [
+      -273.0,
+      -443.6445,
+      74.1
+    ],
+    "maximumMeters": [
+      312.0,
+      351.0,
+      167.7
+    ],
+    "maxTrianglesInSection": 1680
+  },
+  "London": {
+    "source": "london-city.zip",
+    "sizeBytes": 8125334,
+    "triangles": 36693,
+    "vertices": 68863,
+    "sections": 151,
+    "textures": 7,
+    "decodedTextureBytes": 16777216,
+    "minimumMeters": [
+      -466.4348,
+      -1368.5419,
+      -39.7529
+    ],
+    "maximumMeters": [
+      463.4905,
+      124.2856,
+      375.5895
+    ],
+    "maxTrianglesInSection": 2356
   }
 }

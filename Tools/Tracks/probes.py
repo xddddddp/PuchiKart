@@ -10,7 +10,8 @@ from mesh import FILES, OUT, GAME
 from pkm import loadpkm
 from sample import normal,distances
 
-SKIES=dict(Turnpike='Night',Banshee='Night',Meteoro='Space',Castle='Stars',Chavoltepec='Night',Canyon='Stars',Misty='Night',Rocky='Night',Galaxy='Space')
+SKIES=dict(London='Night',Kalimari='Night',Turnpike='Night',Banshee='Night',Meteoro='Space',Castle='Stars',Chavoltepec='Night',Canyon='Stars',Misty='Night',Rocky='Night',Galaxy='Space')
+SKIES['Chorros']='Night'
 DEST=GAME/'MediaSource/Probes'
 W,H=512,256
 BLOCK=8
@@ -51,13 +52,30 @@ def gather(name):
     _,parts=loadpkm('Farola')
     ceilings=np.loadtxt(OUT/(name+'_ceiling.csv'),delimiter=',',ndmin=2)
     hues=LAMP if name!='Banshee' else np.array([[.58,1.,.47],[.71,1.,.38]],np.float32)
+    if name=='Chorros':
+        # Use the physical left-bank sockets. The hill has no lamps.
+        hues=np.array([[.155,.44,1.],[1.,.50,.285]],np.float32)
+    if name=='London':
+        # Position exactly the poles that survived the runtime geometry checks.
+        import csv
+        with (GAME/'Tools/Tracks/LampBake.csv').open() as f:
+            london=np.array([[float(a) for a in row[1:]] for row in csv.reader(f) if row[0]==name])
     for idx,m in enumerate([] if name=="Meteoro" else np.arange(0,s[-1]-12,66 if name=='Banshee' else 33)):
         if any(a<=m/s[-1]<=b for a,b in ceilings):continue
         side=-1 if idx%2 else 1
+        if name=='Kalimari' and min(abs(m-377.21695),abs(m-631.62814))<19.:continue
+        if name=='Chorros' and side>0:continue
         row=at(m,p);to=at(m,roadnormal)*side
         pos=row[:3]+np.r_[to*(row[3]+.03),.64]
+        if name=='Chorros':pos=row[:3]+np.r_[to*(row[3]+1.65),.155]
+        if name=='London':
+            delta=london[:,1:3]-row[:2]
+            nearest=np.linalg.norm(delta,axis=1).argmin()
+            if np.linalg.norm(delta[nearest])>17. or london[nearest,0]!=side: continue
+            pos=london[nearest,1:]+np.r_[to*1.10,-3.10]
         if np.linalg.norm(pos-origin)>242:continue
         light=pos+np.r_[-to*1.10,3.16]
+        if name in ('Chorros','London'):light=pos+np.r_[-to*1.10,3.10]
         lamp.append((light-origin,hues[idx%2]))
         rot=np.array([[-to[0],-to[1],0],[to[1],-to[0],0],[0,0,1]])
         for tid,flags,t,uv,c in parts:

@@ -1,0 +1,9 @@
+PASS London 2482.59 m, 36693 triangles, 11773 building faces, 9931 route samples at 25 cm
+PASS 870 facade samples within 4.90 m of the kerb; minimum collision margin 0.20 m
+PASS west bridge, 3 support rays at each of 443 stations
+PASS 39 grounded lamps, maximum vertical error 0.003 m
+PASS 42 box, 51 coin, 3 pad
+London 27 facade and bridge impacts at 95/180/240 km/h, terrain contact and speed loss OK
+London        2482.587 m, missing center 0.00 m, patches 0, extra edges 67.7%, visible rail 21.83%, colliders 100.00%
+PASS London: 68863 lit vertices, 275464 bytes
+OK London: 2 establishing shots, 8 launch and 8 dismount orbits, 7446 route rays

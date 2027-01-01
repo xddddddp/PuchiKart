@@ -114,15 +114,14 @@ def sample_channel(t,v,query,rot):
     val=np.stack([np.interp(query,t,row) for row in v.T],axis=1)
     return unit(val) if rot else val
 
-@lru_cache(None)
-def dance_source():
-    s=Scene('Dance')
+def sample_animation(s,joints):
+    """World transforms of the requested joints, with all animated ancestors."""
     clip=s.doc['animations'][0]
     end=max(s.acc(k['input'])[-1,0] for k in clip['samplers'])
     times=np.linspace(0,end,int(round(float(end)*FPS)),endpoint=False)
     keys={}
     used=set()
-    for j in SOURCE:
+    for j in joints:
         while j is not None:
             used.add(j)
             j=s.parents[j]
@@ -147,8 +146,13 @@ def dance_source():
         else:local=np.broadcast_to(matrix(s.nodes[i]),(len(times),4,4))
         p=s.parents[i]
         seq[i]=seq[p]@local if p is not None else local
+    return np.stack([seq[j] for j in joints],axis=1)
+
+@lru_cache(None)
+def dance_source():
+    s=Scene('Dance')
     rest=np.stack([s.world[i] for i in SOURCE])
-    animated=np.stack([seq[j] for j in SOURCE],axis=1)
+    animated=sample_animation(s,SOURCE)
     delta=(animated@np.linalg.inv(rest))[:,:,:3,:3]
     # Ignore inherited non-uniform FBX scaling in the skin's rotations.
     u,_,v=np.linalg.svd(delta)

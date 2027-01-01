@@ -239,7 +239,9 @@ void Routes() {
     Require(race.Start(Fleet(),2) && race.lapsToRun==3,"restore normal race");
 }
 void Gears() {
-    Race race = Fixture();
+    // A neutral stick on a 350 m radius now scrapes the outer wall. Isolate
+    // the gearbox by staying on a nearly straight section for this run.
+    Race race = Fixture(100000.);
     Input gas;
     gas.throttle = 1;
     Input up = gas;
@@ -1038,7 +1040,9 @@ void WakeAndGlide() {
     // Identical AI commands on an open road. Only the reference human moves.
     double speeds[2]{};
     for (int trailing:{0,1}) {
-        r=Fixture();
+        r=Fixture(100000.); // Stay off barriers when measuring unassisted engine speed.
+        // Keep the six parked test cars out of the 150 m measurement corridor.
+        for(int parked=2;parked<Drivers;++parked) r.cars[parked].distance=150.-20.*parked;
         r.cars[0].distance=ai.distance+(trailing?270.:-210.);
         r.cars[0].speed=ai.speed=50.;
         r.cars[0].gear=ai.gear=4;
@@ -1132,7 +1136,7 @@ Summary Run(const std::string& routes, const std::string& pickups, int fps, unsi
     race.lapsToRun=laps;
     Require(race.LoadCsv(routes.c_str(),pickups.c_str()),"load test data");
     race.trafficEnabled=hasTraffic;
-    Require(race.Start(GridFor(seed),seed) && race.traffic.empty()!=hasTraffic,"initialize grid");
+    Require(race.Start(GridFor(seed),seed) && (!race.traffic.empty() || race.train.enabled)==hasTraffic,"initialize grid");
     Summary out{};
     std::array<double,Drivers> lastDistance{};
     std::array<int,Drivers> rescues{}, stalled{};
@@ -1176,7 +1180,14 @@ Summary Run(const std::string& routes, const std::string& pickups, int fps, unsi
         }
         Require(positions == 510, "unique order");
         for (int i=0;i<Drivers;++i) for (int j=i+1;j<Drivers;++j)
-            Require(!Overlap(race,race.cars[i],race.cars[j]),"active vehicle footprints overlap");
+            if(Overlap(race,race.cars[i],race.cars[j])) {
+                for(int id:{i,j}){
+                    const Car& oc=race.cars[id];
+                    std::fprintf(stderr,"seed %u time %.4f pilot %d s %.4f y %.4f z %.4f falling %d heading %.3f yaw %.3f stun %.2f\n",
+                        seed,race.time,id,oc.distance,oc.lateral,oc.bodyZ,int(oc.falling),oc.heading,oc.yaw,oc.stun);
+                }
+                Require(false,"active vehicle footprints overlap");
+            }
         for (const Event& e : race.events) {
             if (e.cue == Cue::Pickup) ++out.boxes;
             if (e.cue == Cue::Hit) ++out.hits;
@@ -1224,14 +1235,14 @@ int main(int argc, char** argv) {
         ReferenceLap(argv[1],"Canyon",29);
         ReferenceLap(argv[1],"Canyon",195);
         if(argc>3) ReferenceLap(argv[1],"Canyon",static_cast<unsigned>(std::strtoul(argv[3],nullptr,10)));
-        for (const char* map : {"Castle","Chavoltepec","Canyon","Rocky","Galaxy","Misty","Meteoro","Banshee","Turnpike","Chorros"}) {
+        for (const char* map : {"Castle","Chavoltepec","Canyon","Rocky","Galaxy","Misty","Meteoro","Banshee","Turnpike","Chorros","Kalimari","London"}) {
             if (argc>4 && std::string(argv[4])!=map) continue;
             const std::string base = std::string(argv[1]) + "/" + map;
             const std::string route = ReadFile(base + ".csv");
             const std::string objects = ReadFile(base + "_items.csv");
             Require(!route.empty(), "missing track");
             Require(!objects.empty(), "missing pickups");
-            const bool hasTraffic=std::string(map)=="Turnpike" || std::string(map)=="Chorros";
+            const bool hasTraffic=std::string(map)=="Turnpike" || std::string(map)=="Chorros" || std::string(map)=="Kalimari";
             const int laps=std::string(map)=="Rocky"?2:3;
             const Summary low = Run(route,objects,30,202701,laps,hasTraffic);
             const Summary high = Run(route,objects,144,202701,laps,hasTraffic);

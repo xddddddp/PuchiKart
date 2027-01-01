@@ -83,7 +83,19 @@ def profile(s):
     ctrl,m=controls(s)
     road=Surface(s.t[m]*scale)
     p=sample(ctrl*scale)
-    if s.name in ('Turnpike','Banshee'):
+    if s.name=='London':
+        p=sample(gauss(p,5.8))
+        width=np.full(len(p),7.8/.78)
+    elif s.name=='Kalimari':
+        p=sample(gauss(p,3.5))
+        # Recenter only on the main road, never on the parallel railway bed.
+        # Preserve the two crossings when the rail texture replaces the road.
+        for _ in range(4):
+            center,_=recenter(p.copy(),road,12.5)
+            p[:,:2]=gauss(center[:,:2],1.32)
+        p=sample(p)
+        width=np.full(len(p),6.9/.78)
+    elif s.name in ('Turnpike','Banshee'):
         p=sample(gauss(p,2.35 if s.name=='Turnpike' else 3.8))
         width=np.full(len(p),8./.78 if s.name=='Turnpike' else 5.5/.78)
     elif s.name=='Meteoro':
@@ -110,7 +122,7 @@ def profile(s):
             p=gauss(p,1.9)
     # Minimizar estrechamientos, dejar distancia de seguridad a paredes y
     # evitar que se invierta el borde interior de la cinta en horquillas.
-    lo,hi={'Turnpike':(8,8),'Banshee':(5.5,5.5),'Meteoro':(5.15,6.3),'Castle':(4.9,7.2),'Chavoltepec':(5.4,7.6),'Galaxy':(4.5,6.6),'Rocky':(5.15,6.25),'Misty':(5.1,6.4),'Canyon':(5.2,6.2)}[s.name]
+    lo,hi={'London':(7.8,7.8),'Kalimari':(6.9,6.9),'Turnpike':(8,8),'Banshee':(5.5,5.5),'Meteoro':(5.15,6.3),'Castle':(4.9,7.2),'Chavoltepec':(5.4,7.6),'Galaxy':(4.5,6.6),'Rocky':(5.15,6.25),'Misty':(5.1,6.4),'Canyon':(5.2,6.2)}[s.name]
     width=gauss(np.clip(width*.78,lo,hi),5)
     width=np.minimum(width,0.67/np.maximum(.01,abs(curvature(p))))
     width=gauss(width,2)
@@ -122,6 +134,14 @@ def profile(s):
     top=np.where(good,h,-np.inf).max(1)
     ok=good.any(1)
     p[ok,2]=top[ok]
+    if s.name=='London':
+        # A second crossing at the west quay. Smooth approaches are level
+        # with the abutments. The original suspension bridge is untouched.
+        west=(p[:,0]<-189*scale)&(p[:,1]<-575*scale)&(p[:,1]>-675*scale)
+        u=(-p[west,1]/scale-575.)/100.
+        p[west,2]=-9.72*scale+.93*np.sin(np.pi*u)**2
+        ok[west]=True
+        assert ok.all(), 'London requires continuous support between quays'
     # Suavizar cambios de altura a ambos lados de rampas y uniones.
     # La envolvente impide que el piso antiguo atraviese el nuevo.
     z=gauss(p[:,2],1.7)

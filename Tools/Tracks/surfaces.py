@@ -12,7 +12,7 @@ SKIP = json.loads((OUT / 'skip.json').read_bytes())
 ORDER = sorted([*FILES,'Chorros'])
 
 
-def wall_clearance(scene, p, n):
+def wall_clearance(scene, p, n, height=.38):
     """Cast horizontal rays at bumper height into the retained scene mesh.
 
     Return clear travel in metres beyond each painted edge. This catches
@@ -21,14 +21,15 @@ def wall_clearance(scene, p, n):
     keep = (~scene.horizontal) & (np.ptp(scene.t[:,:,2],axis=1)*SCALES[scene.name]>.22)
     keep[SKIP[scene.name]]=False
     t=scene.t[keep]*SCALES[scene.name]
-    result=np.full((len(p),2),5.)
+    reach=8.5 if scene.name=='London' else 5.
+    result=np.full((len(p),2),reach)
     if not len(t): return result
     lo,hi=t.min(axis=1),t.max(axis=1)
     for start in range(0,len(p),32):
         a=p[start:start+32]
         q=a[:,:3].copy()
-        q[:,2]+=.12+.38
-        width=a[:,3,None]+5.
+        q[:,2]+=.12+height
+        width=a[:,3,None]+reach
         mask=(lo[:,2][None,:]<=q[:,2:3]) & (hi[:,2][None,:]>=q[:,2:3])
         for k in (0,1):
             mask&=(lo[:,k][None,:]<=q[:,k:k+1]+width)&(hi[:,k][None,:]>=q[:,k:k+1]-width)
@@ -48,7 +49,7 @@ def wall_clearance(scene, p, n):
         x=lateral[::2][valid]*(1.-u)+lateral[1::2][valid]*u
         index=i[m[::2][valid]]
         gap=np.abs(x)-a[index,3]
-        ok=(gap>=-.20)&(gap<5.)
+        ok=(gap>=-.20)&(gap<reach)
         np.minimum.at(result,(start+index[ok],(x[ok]>0).astype(int)),np.maximum(0.,gap[ok]))
     return result
 
@@ -62,6 +63,8 @@ def shoulders(scene, road):
     # and the mountain foot. Exclude narrow props and other levels of the track.
     if name in ('Castle','Chavoltepec','Rocky','Meteoro','Canyon'):
         selection |= np.abs(scene.norm[:,2]) > .88*np.linalg.norm(scene.norm,axis=1)
+    if name == 'Kalimari':
+        selection |= (scene.id==0)&scene.horizontal  # kd_sand01 around the concrete crossings
     selection[SKIP[name]] = False
     ground = Surface(scene.t[selection] * SCALES[name])
     d = arc(road)
@@ -69,6 +72,18 @@ def shoulders(scene, road):
     p = np.stack([np.interp(s, d, np.r_[v, v[0]]) for v in road.T], axis=1)
     n = normal(p)
     clearance = wall_clearance(scene,p,n)
+    if name=='London':
+        # Resolve door recesses, columns and overhangs instead of testing
+        # just the ground line. Each interval owns the worst sampled gap,
+        # including endpoints, so interpolation cannot cut across a corner.
+        station=np.arange(0,d[-1],.5)
+        dense=np.stack([np.interp(station,d,np.r_[v,v[0]]) for v in road.T],axis=1)
+        dn=normal(dense)
+        for height in (.25,.77,1.76,2.45):
+            gaps=wall_clearance(scene,dense,dn,height)
+            for shift in (0,1):
+                np.minimum.at(clearance,((station//4).astype(int)+shift)%len(s),gaps)
+        clearance=np.maximum(0,clearance-.16)
     # Detect outer edges where a kart tangent to the road will miss the
     # next bend. Read 44 m ahead (0.72 s at 220 km/h). Higher-risk edges
     # receive visible rails, the rest retain their drivable shoulders.
@@ -81,6 +96,20 @@ def shoulders(scene, road):
         q = p[:, None, :3] + side * np.c_[n, np.zeros(len(n))][:, None, :] * (p[:, 3, None] + offsets)[:, :, None]
         h = ground.query(q).reshape(len(p), -1) - p[:, 2:3] - .12
         accept = (h < .28) & (h > -.55)
+        if name=='Kalimari':
+            # A packed sand apron covers the camber of the imported road
+            # (+12 cm visual surface, falling to -6 cm on the apron).
+            # Clip before rising banks, vertical geometry and railway signals.
+            accept=(h<-.028)&(h>-3.)
+            h[:]=-.06
+            near=np.minimum(abs(s-(377.217-16.)),abs(s-(631.628-16.)))
+            clearance[near<4.,int(side>0)]=.75
+        if name=='London':
+            # Road curbs, masonry frontages and entrances between buildings.
+            # The second bridge uses integral rails and has no open shoulder.
+            accept=(h<.35)&(h>-.60)
+            accept[(s>1096.)&(s<1218.)]=False
+            h=np.clip(h,-.24,.18)
         count = np.cumprod(accept, axis=1).sum(1)
         count = np.minimum(count, np.minimum(np.roll(count, 1), np.roll(count, -1)))
         # Preserve an open entrance to every authored branch. Do not add a
@@ -97,6 +126,10 @@ def shoulders(scene, road):
         if name in exclude:
             a,b=exclude[name]
             keep = (s<a)|(s>b)
+        if name=='London':
+            guard|=((s>=1096.)&(s<1218.))|((s>=2272.)&(s<2382.))
+            count[guard]=0
+        if name=='Kalimari': guard[:]=False  # nothing across the train tracks
         limit = 20 if name=='Misty' else 10 if name in ('Rocky','Banshee','Castle') else 3
         guard &= keep & (count<=limit)
         guard = guard & (np.roll(guard,1)|np.roll(guard,-1))
@@ -110,6 +143,11 @@ def shoulders(scene, road):
         # grass does not stop abruptly and throw a driver across the road.
         for _ in range(7):
             count=np.minimum(count,np.minimum(np.roll(count,1),np.roll(count,-1))+3)
+        if name=='London':
+            # Bits 2/3 reserve façade space for lamps while bits 0/1
+            # continue to identify the steel guard rail on either edge.
+            tight=clearance[:,int(side>0)] < (count*.25+2.1)
+            rails |= ((tight|np.roll(tight,1)|np.roll(tight,-1)).astype(int)*(4 if side<0 else 8))
         # Store the substrate at the outer tyre. Suppress steps on segment boundaries.
         h_edge = np.where(count>0, h[np.arange(len(h)), np.maximum(0, count-1)], 0.)
         out.extend((count,np.rint(100*h_edge).astype(int)))
@@ -249,7 +287,7 @@ def weather():
     # Keep deterministic grip under the same roofs used by the render pass.
     lines = ['struct Shelter { Map map; double begin, end; };',
              'inline constexpr Shelter shelters[] = {']
-    for name in ('Rocky', 'Misty', 'Turnpike', 'Chorros'):
+    for name in ('Rocky', 'Misty', 'Turnpike', 'Chorros', 'London'):
         for row in (OUT / (name + '_ceiling.csv')).read_text(encoding='utf-8-sig').splitlines():
             if not row.strip():
                 continue
@@ -273,6 +311,9 @@ def generate():
         if name == 'Rocky':
             lines.extend(banks(scene, road))
         edges = shoulders(scene, road) if scene else np.tile([1,0,1,0,0], (int(np.ceil(arc(road)[-1]/4.)),1))
+        if name=='London':
+            from london import lamps
+            lines.append('inline constexpr double londonLamps[] = {'+fmt(lamps(scene,road,edges))+'};')
         source = list(patches(scene)) if scene else []
         faces = [*connections(name, road, source), *source]
         lines.append('inline constexpr Edge edges' + name + '[] = {')

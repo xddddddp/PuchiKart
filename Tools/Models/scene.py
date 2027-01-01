@@ -10,7 +10,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
 OUTPUT = Path(__file__).resolve().parents[2] / 'Content' / 'Puchi' / 'Models'
-MAPS = {'Castle':'el_chavo_kart_mobile_castle', 'Chavoltepec':'el_chavo_kart_mobile_-_chavoltepecchapultepec',
+MAPS = {'London':'london-city.zip','Kalimari':'3ds_-_mario_kart_7_-_n64_kalimari_desert','Castle':'el_chavo_kart_mobile_castle', 'Chavoltepec':'el_chavo_kart_mobile_-_chavoltepecchapultepec',
         'Canyon':'nfs_carbon_canyon_racer','Rocky':'nfs_iii_hot_pursuit_-_rocky_pass',
         'Misty':'play_misty_for_me','Galaxy':'super-star-kartz-ds-gallaxhars-spaceship.zip',
         'Meteoro':'map_tkgcz','Turnpike':'n64_toads_turnpike','Banshee':'n64_banshee_boardwalk'}
@@ -30,7 +30,7 @@ VEHICLES = {'HotRod':'boom_karts_hot_rod','WildWing':'mkt_wild_wing',
             'MotoNew':'motorcycle','Bala':'minecraft_minecart_2nd','BulletBike':'BulletBike'}
 SKIES = {'Night':'sky-night.zip','Stars':'skybox_of_constellations','Space':'sonic_colors_space'}
 TRAFFIC = {'TrafficCar':'old_rusty_car_2','TrafficVan':'old_truck','TrafficTruck':'old_truck'}
-PROPS = {'Rockfall':'rock','Cone':'dystopian_bent_traffic_cone','Garage':'nfs-no-limits-garage.zip','Farola':'puchi-kart-farola-nocturna-ps1',
+PROPS = {'Train':'industrial_train_dr14','Rockfall':'rock','Cone':'dystopian_bent_traffic_cone','Garage':'nfs-no-limits-garage.zip','Farola':'puchi-kart-farola-nocturna-ps1',
          'Start':'puchi-kart-manta','Box':'barril_-_ejercicio_6','Coin':'3_pesos',
          'Pill':'pill_capsule','Torta':'sandwich','Buddha':'buddha_-_four_faces',
          'Burrito':'burrito','Burger':'cat_burger','Gorra':'don_ramon_gorra_el_chavo',

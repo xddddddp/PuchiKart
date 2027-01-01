@@ -17,6 +17,8 @@ Banshee 0.000
 Chavoltepec 0.000
 Galaxy 0.000
 Chorros 1.000
+Kalimari 0.000
+London 1.000
 Straight 3 s: 185.512 / 185.512 km/h, lateral difference 0.0000 m
 Underpass: minimum 0.516, after exit 0.818
-PASS: ten weather profiles, fixed inputs, 30/120/144 fps, neutral steering, acceleration, underpass, flight and corner exit.
+PASS: twelve weather profiles, fixed inputs, 30/120/144 fps, neutral steering, acceleration, underpass, flight and corner exit.

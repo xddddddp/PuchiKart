@@ -197,6 +197,17 @@ Weights ItemWeights(const DrawContext& context) {
         w[ItemIndex(Item::Escoba)]    = 13 - 8 * recovery;
         w[ItemIndex(Item::Pesos)]     = 35 - 30 * recovery;
     }
+    // The back of a close pack needs a useful draw even at a small gap.
+    // Don't reward deliberately stopping or hand out a second coin bundle.
+    const double tailHelp = Unit((rank-4.)/4.)*(1.-Unit(context.stalling));
+    if (rank>=5) {
+        w[ItemIndex(Item::Pesos)] *= .38*(1.-tailHelp);
+        w[ItemIndex(Item::Burrito)] += 11.*tailHelp;
+        if(context.sustainedPlace>=5. && context.stalling<.45)
+            w[ItemIndex(Item::Pizza)] += 9.*tailHelp;
+    }
+    if (context.coins>=10 || context.previous==Item::Pesos)
+        w[ItemIndex(Item::Pesos)]=0.;
     const int prior = ItemIndex(context.previous);
     if (prior > 0 && prior < ItemCount) w[prior] *= 0.55;
     // Allocate a probability, not a constant weight: the other weights vary
@@ -344,13 +355,19 @@ bool Race::Start(const std::array<Build, Drivers>& builds, std::uint32_t seed) {
     traffic.clear();
     chorros=surfaces.IsChorros();
     rockSlide={};
-    if (trafficEnabled && chorros) {
+    train={};
+    if(trafficEnabled && surfaces.IsKalimari()) {
+        std::uint32_t rng=Mix(seed^0x83472ba1u);
+        train.enabled=true;
+        train.lead=rail::Crossings[0][1]-TrainState::Speed*(8.05+Draw01(rng)*.95);
+        for(double& seconds:train.eta)seconds=100.;
+    } else if (trafficEnabled && chorros) {
         // Equal spacing and speed per stream leave the centre lane free.
         // This generator is independent of the AI and pickup random streams.
         std::uint32_t rng=Mix(seed ^ 0x7a4ce237u);
         rockSlide.progress=.76*length+(Draw01(rng)-.5)*11.;
-        rockSlide.trigger=length+rockSlide.progress-125.-Draw01(rng)*35.;
-        rockSlide.lane=4.53+.53*Draw01(rng);
+        rockSlide.trigger=length+rockSlide.progress-106.-Draw01(rng)*13.;
+        rockSlide.lane=4.39+.09*Draw01(rng);
         rockSlide.roll=Draw01(rng)*FullTurn;
         constexpr double lengths[]={.56,4.1,5.2,6.8}, widths[]={.56,1.9,2.,2.25};
         const int count=std::max(3,int(length/205.));
@@ -365,8 +382,9 @@ bool Race::Start(const std::array<Build, Drivers>& builds, std::uint32_t seed) {
             for(int n=0;n<3;++n)
                 traffic.push_back({0,group*length+4.6*n,group<.4?-2.32:2.32,0.,.56,.56});
         }
-        // One dedicated mesh slot exists from the start, invisible until released.
-        traffic.push_back({4,rockSlide.progress,rockSlide.lane,0.,3.50,3.30,1.});
+        // Two fragments from the cliff. Both are hidden until their release.
+        traffic.push_back({4,rockSlide.progress,rockSlide.lane,0.,4.90,4.42,1.});
+        traffic.push_back({4,rockSlide.progress+1.4,.05,0.,4.83,4.64,1.});
     } else if (trafficEnabled && length>=240.) {
         // Four lanes, one speed per lane. Offset platoons leave passing
         // holes. Equal-speed vehicles cannot pile up, even on later laps.
@@ -614,6 +632,21 @@ Input Race::Think(int i, double targetSpeed) {
         if (t.model && eta<.42 && std::abs(c.lateral-t.lateral)<clearance-.75)
             targetSpeed=std::min(targetSpeed,t.speed<0.?32.:t.speed+15.);
     }
+    if (chorros && rockSlide.age>=0.) {
+        const double ahead=Gap(rockSlide.progress,c.distance);
+        if(ahead>=-12. && ahead<110.) {
+            target=-4.6;
+            if (ahead>0 && ahead<48. && c.lateral>-3.2)
+                targetSpeed=std::min(targetSpeed,std::max(9.,ahead*.62));
+        }
+    }
+    if(train.enabled)for(int k=0;k<2;++k) {
+        const double ahead=Gap(rail::Crossings[k][0],c.distance);
+        const double eta=ahead/std::max(c.speed,1.);
+        if(ahead>0. && ahead<92. && train.Warn(k) && train.eta[k]<eta+.30 &&
+                (train.Closed(k) || train.clearIn[k]>eta-.15))
+            targetSpeed=std::min(targetSpeed,std::sqrt(47.*std::max(0.,ahead-7.)));
+    }
     target = Bound(target, -0.82 * laneWidth, 0.82 * laneWidth);
     const double anticipation = c.speed * std::sin(c.slip) * 0.27;
     const double steering = (target - c.lateral - anticipation) / (2.6 + c.speed * 0.13);
@@ -658,6 +691,8 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     Decay(d.shiftDelay);
     Decay(d.gearHold);
     Decay(d.driftDelay);
+    Decay(d.scrape); Decay(d.shoveGuard);
+    if (d.scrape<=0.) d.wallLoad=std::max(0.,d.wallLoad-StepSeconds*1.8);
     d.spam = std::max(0.0, d.spam - 2.0 * StepSeconds);
     Decay(d.warnDelay);
     Decay(d.pickupDelay);
@@ -719,7 +754,7 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
         }
         return;
     }
-    if (input.use && !blocked) Use(i, input.back);
+    if (input.use && !blocked && !c.falling) Use(i, input.back);
     if (c.buddha>0.) { GuideBuddha(i); return; }
     const Point road = Interpolate(c.distance);
     const double verge=Unit(1.-d.terrainGrip);
@@ -767,7 +802,7 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     const double landing = d.hopTime > 0 && d.driftLatch && canDrift ? Unit(1.0 - d.hopTime/.19) : 0;
     c.driftBlend = Blend(c.driftBlend, c.drifting ? 1.0 : landing, StepSeconds*(c.drifting ? 9.0 : 11.0));
     if (c.driftBlend < .001) c.driftBlend = 0;
-    if (c.drifting) {
+    if (c.drifting && d.scrape<=0.) {
         const double load = d.neutralTime > 0 ? 0 : Unit(.46 + std::abs(c.steer) * .79 + std::abs(road.curvature) * 7.0);
         const double chargeRate = load * Unit(c.speed / 19.0) * (1.0 - verge) * c.gripBlend *
             (1.13 + 0.045 * c.build.miniTurbo);
@@ -848,6 +883,12 @@ void Race::Drive(int i, const Input& input, double targetSpeed) {
     else if (c.speed > boostCap) c.speed = std::max(boostCap, c.speed - ((c.engineBrake>0?21.5:10.0) + loss) * StepSeconds);
     else c.speed = Bound(c.speed + (thrust + downhill - loss) * StepSeconds, 0.0, boostCap);
 
+    // Sliding friction acts on the tangential speed, including boosts.
+    // Preserve low-speed steering authority when backing out of a jam.
+    if (d.scrape>0. && c.speed>5. && c.grounded) {
+        const double friction=(.58+1.50*d.wallLoad)*Unit(d.scrape/.055);
+        c.speed-=StepSeconds*(c.speed-5.)*friction;
+    }
     Travel(i,human,gas);
 
     // Better places count straight away. A worse position must be sustained.
@@ -887,7 +928,9 @@ void Race::PlaceOnGround(int i) {
     d.terrainDrag=h.drag;
     d.residual=d.turnRate=d.bodySlip=d.timeOutside=d.stuck=d.rampTime=d.rebound=d.runUp=0.;
     d.branchInput=0.;
-    d.missed=false;
+    d.missed=c.falling=false;
+    d.scrape=d.wallLoad=d.shoveGuard=d.unverifiedTravel=0.;
+    d.airborneStart=c.distance;
     d.station=c.distance; d.lane=c.lateral;
     d.safeDistance=c.distance;
 }
@@ -974,8 +1017,13 @@ void Race::Contain(int i) {
     Driver& d=drivers_[i];
     const Pose p=Sample(c.distance,c.lateral);
     const double side=c.lateral>=0?1.:-1.;
+    if (c.falling) return;
     const bool enter=d.branchInput*side>0. && c.impact<=0.;
-    const double width=surfaces.Obstacle(Wrap(c.distance),int(side),p.halfWidth,c.lateral,c.bodyZ-p.z,enter);
+    const double station=Wrap(c.distance);
+    double width=surfaces.Obstacle(station,int(side),p.halfWidth,c.lateral,c.bodyZ-p.z,enter);
+    // Absorb the shove at the lip for a brief reaction window.
+    if (surfaces.Cliff(station,int(side)) && (d.shoveGuard>0. || c.stun>0.) &&
+        std::abs(c.lateral)<p.halfWidth+.25) width=p.halfWidth;
     if (width<=0.) return;
     const double edge=LaneLimit(c,width);
     if (std::abs(c.lateral)<=edge) return;
@@ -988,18 +1036,29 @@ void Race::Contain(int i) {
         c.impact=.40;
         Emit(Cue::Contact,i);
     }
-    if (normal>0.) {
-        // Glide past a scrape, lose speed on a direct hit. Small inward
-        // deflection and removal of outward yaw give steering back immediately.
+    if (normal>0. && approach>0.) {
+        // Resolve normal and tangential velocity separately. Friction removes
+        // energy instead of redirecting a head-on strike along the course.
         const double tangent=std::cos(c.slip);
-        const double inward=Bound(.20*normal,0.,.11);
-        c.speed*=1.-.76*(1.-std::abs(tangent));
-        c.slip=(tangent>=0.?0.:.5*FullTurn)-side*inward*(tangent>=0.?1.:-1.)*(c.reverse?-1.:1.);
-        if (side*d.turnRate*(c.reverse?-1.:1.)>0.) d.turnRate*=.2;
+        const double normalSpeed=c.speed*normal;
+        const bool fresh=d.scrape<=0.;
+        const double drag=Bound(.34*normal+(fresh?.065*Unit(normalSpeed/3.):0.),0.,.46);
+        c.speed*=std::abs(tangent)*(1.-drag*Unit(c.speed/7.));
+        d.wallLoad=Unit(d.wallLoad+StepSeconds*2.5+(fresh?.16:0.));
+        d.scrape=.18;
+        // Only a small fraction of the normal motion rebounds. The separate
+        // bumper impulse decays on the tyre contact patch and never powers
+        // forward acceleration, including when the kart strikes nearly square.
+        const double rebound=std::min(5.4,.13*approach);
+        d.bumper=-side*rebound;
+        const double before=c.slip;
+        c.slip=tangent>=0.?0.:.5*FullTurn;
+        d.bodySlip=Bound(d.bodySlip+Angle(before-c.slip),-1.2,1.2);
+        if (side*d.turnRate*(c.reverse?-1.:1.)>0.) d.turnRate*=.38;
         c.heading=Angle(p.yaw+c.slip);
         c.yaw=Angle(c.slip+d.bodySlip);
-    }
-    if (d.bumper*side>0.) d.bumper=0.;
+        if (normalSpeed>6.) c.driftCharge=0.;
+    } else if (d.bumper*side>0.) d.bumper=0.;
 }
 void Race::Support(int i,double gas) {
     Car& c=cars[i]; Driver& d=drivers_[i];
@@ -1035,7 +1094,22 @@ void Race::Support(int i,double gas) {
     const double floorSpeed=Bound(slope*c.speed*(c.reverse?-1.:1.),-18.,13.);
     const bool wasDown=c.grounded;
     const double gravity=34.;
-    if (h.solid) c.groundZ=h.z;
+    // A falling kart can cross the projected route while still *under* it.
+    // Lock the fall until recovery, and refuse a landing that skips a bend
+    // by stretching route coordinates much faster than the flight distance.
+    if (wasDown) {
+        d.airborneStart=d.previousDistance;
+        d.unverifiedTravel=0.;
+    }
+    d.unverifiedTravel+=dt*(c.speed+std::abs(d.bumper));
+    const bool exposed=!h.solid && surfaces.Cliff(Wrap(c.distance),c.lateral>0.?1:-1) &&
+        std::abs(c.lateral)>p.halfWidth;
+    // A rising road can cross the trajectory without ever losing the deck.
+    // A real cut requires leaving it, unlike a jump above continuous asphalt.
+    const bool skipped=!h.solid && c.distance-d.airborneStart>3.+1.38*d.unverifiedTravel;
+    const bool below=h.solid && c.bodyZ<prior-.55 && c.bodyZ<h.z-.55 && c.verticalSpeed<=0.;
+    if (exposed || (!wasDown && d.runUp<=0. && (skipped || below))) c.falling=true;
+    if (!c.falling && h.solid) c.groundZ=h.z;
     // Jump pads are one-way lips, not an upward force on the entire ramp.
     // Partition the existing speed once, preserving the horizontal component.
     if (wasDown && d.rampTime>0. && (!h.solid || h.z<prior-.35) && c.speed>8. && !c.reverse) {
@@ -1049,7 +1123,8 @@ void Race::Support(int i,double gas) {
     // teleport the kart upward. Dampen the contact over four substeps.
     if (!wasDown && h.solid && (h.custom || d.runUp>0.) &&
         c.bodyZ<h.z-.42 && c.verticalSpeed<=0.) d.missed=true;
-    const bool support=h.solid && !d.missed && (!wasDown || h.z>=prior-.32);
+    if (d.missed) c.falling=true;
+    const bool support=h.solid && !c.falling && (!wasDown || h.z>=prior-.32);
     const double stiffness=1850./(1.+.035*(c.build.weight-5.));
     const double damping=1.72*std::sqrt(stiffness);
     const double step=.25*dt;
@@ -1083,7 +1158,7 @@ void Race::Support(int i,double gas) {
     // Keep the run-up available even if a pilot stalls just before a gap.
     if (c.grounded && !h.ramp && !h.custom && std::abs(c.lateral)<p.halfWidth*.77 &&
         std::abs(c.slip)<.8 && c.speed>4. && !c.reverse) d.safeDistance=c.distance;
-    const bool outside=d.missed || c.bodyZ<p.z-13. || (!h.solid && c.bodyZ<c.groundZ-5.) || c.airTime>1.45 ||
+    const bool outside=d.missed || (c.falling && c.airTime>.33) || c.bodyZ<p.z-13. || (!h.solid && c.bodyZ<c.groundZ-5.) || c.airTime>1.45 ||
         std::abs(d.residual)>42. || std::abs(c.lateral)>p.halfWidth+43.;
     d.timeOutside=outside?d.timeOutside+dt:0.;
     d.stuck=(gas>.48 && !c.reverse && !c.stall && !c.stun && c.speed<.72 && !c.boost)?
@@ -1186,12 +1261,16 @@ void Race::Contacts() {
     // values on the inside of a hairpin need more clearance than on a straight.
     // Resolve the shortest penetration first. A pinned kart transfers its
     // unused correction to the other one. Repeat only when a pair moved.
-    for (int pass=0; pass<9; ++pass) {
+    double beforeS[Drivers],beforeY[Drivers];
+    for(int i=0;i<Drivers;++i){beforeS[i]=cars[i].distance;beforeY[i]=cars[i].lateral;}
+    const bool gates=train.Closed(0)||train.Closed(1);
+    if(gates)TrainContacts();
+    for (int pass=0; pass<(gates?20:9); ++pass) {
         bool moved=false;
         for (int i=0; i<Drivers; ++i) for (int j=i+1; j<Drivers; ++j) {
             Car& a=cars[i];
             Car& b=cars[j];
-            if (a.finished || b.finished) continue;
+            if (a.finished || b.finished || a.falling || b.falling) continue;
             if (a.buddha>0. || b.buddha>0.) {
                 drivers_[i].touching[j]=false;
                 if (pass==0 && !(a.buddha>0. && b.buddha>0.)) {
@@ -1231,7 +1310,9 @@ void Race::Contacts() {
             const double side=dy>=0?1.0:-1.0;
             const double along=ds>=0?1.0:-1.0;
             const auto room=[this](const Car& car,const Pose& pose,double sign) {
-                const double width=surfaces.Obstacle(Wrap(car.distance),int(sign),pose.halfWidth,car.lateral,car.bodyZ-pose.z,false);
+                const auto s=Wrap(car.distance);
+                const double width=surfaces.Cliff(s,int(sign)) ? pose.halfWidth :
+                    surfaces.Obstacle(s,int(sign),pose.halfWidth,car.lateral,car.bodyZ-pose.z,false);
                 return width<=0.?100.:std::max(0.,LaneLimit(car,width)-sign*car.lateral);
             };
             const double roomA=room(a,pa,side), roomB=room(b,pb,-side);
@@ -1249,8 +1330,19 @@ void Race::Contacts() {
                 // Convert metres of longitudinal overlap into arc distance.
                 const double ratio=std::abs(ds)>.1?Bound(std::abs(dx/ds),.45,1.45):1.0;
                 const double amount=(overlapX+.012)/ratio;
-                a.distance+=along*amount*moveA;
-                b.distance-=along*amount*(1.0-moveA);
+                // At a closed crossing a queued kart cannot push the one in front
+                // into the train. Propagate the missing space down the queue.
+                const bool queue=gates && HazardAhead(a.distance)>0. && HazardAhead(a.distance)<25.;
+                const double portion=queue?(along>0.?0.:1.):moveA;
+                const double shiftA=along*amount*portion;
+                const double shiftB=-along*amount*(1.0-portion);
+                a.distance+=shiftA;
+                b.distance+=shiftB;
+                // Contact corrections are actual movement caused by another
+                // kart. Do not classify a sustained shove over a crest as
+                // an airborne corner cut by the receiving driver.
+                if (!a.grounded) drivers_[i].airborneStart+=shiftA;
+                if (!b.grounded) drivers_[j].airborneStart+=shiftB;
                 Contain(i);
                 Contain(j);
             }
@@ -1266,7 +1358,9 @@ void Race::Contacts() {
             // lateral strike kicks harder than two parallel karts rubbing.
             const double closingSide=Bound(-side*(a.speed*std::sin(a.slip)+da.bumper
                 -b.speed*std::sin(b.slip)-db.bumper),0.,14.);
-            const double shove=(flanks?7.2+.62*closingSide:4.2)+relative*.25;
+            // A glancing rub should settle, not produce a kick at walking speed.
+            const double load=Unit((closingSide+.40*relative)/3.8+.042*std::min(a.speed,b.speed));
+            const double shove=(flanks?1.65+5.55*load+.53*closingSide:1.1+3.1*load)+relative*.22;
             da.bumper=Bound(da.bumper+side*moveA*shove,-8.5,8.5);
             db.bumper=Bound(db.bumper-side*(1.0-moveA)*shove,-8.5,8.5);
             if (!flanks && !a.reverse && !b.reverse) {
@@ -1279,6 +1373,7 @@ void Race::Contacts() {
             const double drag=Bound(.055+.005*relative+.006*closingSide,.055,.21);
             a.speed*=1.0-(powerA?.025:drag)*moveA;
             b.speed*=1.0-(powerB?.025:drag)*(1.0-moveA);
+            da.shoveGuard=db.shoveGuard=.80;
             a.contactSide=-side;
             b.contactSide=side;
             a.impact=std::max(a.impact,.40);
@@ -1294,6 +1389,23 @@ void Race::Contacts() {
             }
         }
         if (!moved) break;
+        if(gates)TrainContacts();
+    }
+    // The overlap solver runs after suspension. Carry the tyre contact to the
+    // new patch once, without another integration step or injecting lift.
+    for(int i=0;i<Drivers;++i) {
+        Car& c=cars[i];
+        if(!c.grounded || c.falling || c.finished || c.buddha>0. ||
+           (beforeS[i]==c.distance && beforeY[i]==c.lateral))continue;
+        const auto p=Sample(c.distance,c.lateral),body=CarPose(i);
+        const auto h=surfaces.Query(body.x,body.y,c.bodyZ,Wrap(c.distance),c.lateral,p.z,p.halfWidth);
+        if(!h.solid || std::abs(h.z-c.groundZ)>.32)continue;
+        const double compression=Bound(c.bodyZ-c.groundZ,-.045,.012);
+        c.groundZ=h.z;
+        c.bodyZ=h.z+compression;
+        const double slope=h.custom?h.gx*std::cos(c.heading)+h.gy*std::sin(c.heading):std::tan(p.pitch)*std::cos(c.slip);
+        const double target=Bound(slope*c.speed*(c.reverse?-1.:1.),-18.,13.);
+        c.verticalSpeed=Bound(c.verticalSpeed,target-1.4,target+.65);
     }
 }
 void Race::Rank() {
@@ -1301,7 +1413,7 @@ void Race::Rank() {
     for (int i = 0; i < Drivers; ++i) {
         Car& c = cars[i];
         order[i] = i;
-        if (c.finished) continue;
+        if (c.finished || c.falling || (!c.grounded && c.buddha<=0.)) continue;
         const int lap = std::clamp(1 + static_cast<int>(std::floor(c.distance / length)), 1, lapsToRun);
         if (c.distance >= drivers_[i].reclaimAfter) {
             if (lap > c.lap) Emit(Cue::Lap, i);
@@ -1333,7 +1445,9 @@ void Race::Rank() {
         // The distances change as the karts coast into their parking spaces.
         // Resolve a true dead heat once by slot, never by post-finish motion.
         if (lhs.finished) return a < b;
-        if (lhs.distance != rhs.distance) return lhs.distance > rhs.distance;
+        const double left=lhs.falling?std::min(lhs.distance,drivers_[a].safeDistance):lhs.distance;
+        const double right=rhs.falling?std::min(rhs.distance,drivers_[b].safeDistance):rhs.distance;
+        if (left!=right) return left>right;
         return a < b;
     });
     for (int k = 0; k < Drivers; ++k) {
@@ -1497,8 +1611,70 @@ void Race::Suspension(int i) {
     c.springPitch=Blend(c.springPitch,Bound(pitch,-.18,.18),StepSeconds*13.);
     c.springRoll=Blend(c.springRoll,Bound(roll,-.18,.18),StepSeconds*13.);
 }
+double Race::HazardAhead(double progress) const {
+    if(chorros && rockSlide.age>=0.) {
+        const double s=Gap(rockSlide.progress,progress);
+        if(s>=-1. && s<155.)return std::max(.01,s);
+    }
+    if(train.enabled)for(int k=0;k<2;++k)if(train.Warn(k)) {
+        const double s=Gap(rail::Crossings[k][0],progress);
+        if(s>=0. && s<140.)return std::max(.01,s);
+    }
+    return 0.;
+}
+
+void Race::TrainContacts() {
+    for(int i=0;i<Drivers;++i) {
+        Car& c=cars[i];
+        if(c.finished || c.falling)continue;
+        auto& d=drivers_[i];
+        for(int k=0;k<2;++k) {
+            if(!train.Closed(k))continue;
+            const double s=rail::Crossings[k][0];
+            const double gap=Gap(s,c.distance);
+            if(std::abs(gap)>22.) continue;
+            // Waiting for a closed crossing is not a stuck vehicle or intentional sandbagging.
+            if(gap>=0.)d.stuck=d.stalling=0.;
+            // Project the stop line onto this lane at the angle of each crossing.
+            const auto track=rail::Sample(rail::Crossings[k][1]);
+            const double angle=Interpolate(s).yaw-track.yaw;
+            const double stop=gap-c.lateral*std::cos(angle)/std::sin(angle);
+            const double reach=3.05/std::abs(std::sin(angle))+.5*c.build.length;
+            if(std::abs(stop)>=reach)continue;
+            // A vehicle already clearing the far side may finish crossing.
+            if(stop<0. && !c.reverse)continue;
+            c.distance+=stop-(stop<0.?-1.:1.)*(reach+.002);
+            if(d.gateContactDelay<=0.) {
+                c.impact=.23;
+                Emit(Cue::Contact,i,Item::None,-4);
+            }
+            d.gateContactDelay=.5;
+            c.speed=c.rpm=d.residual=d.bumper=0.;
+            c.gear=c.recommended=1;
+            if(c.buddha<=0.) {
+                c.boost=c.driftCharge=0.;c.boostItem=Item::None;c.drifting=false;
+            }
+            d.stalling=0.;
+        }
+    }
+}
+
 void Race::AdvanceTraffic() {
+    if(train.enabled) {
+        train.lead=std::fmod(train.lead+TrainState::Speed*StepSeconds+rail::Length,rail::Length);
+        for(int k=0;k<2;++k) {
+            const double tail=TrainState::Spacing*(TrainState::Cars-1)+21.;
+            double delta=rail::Crossings[k][1]-train.lead;
+            if(delta< -tail)delta+=rail::Length;
+            if(delta>rail::Length-tail)delta-=rail::Length;
+            train.eta[k]=(delta-21.)/TrainState::Speed;
+            train.clearIn[k]=(delta+tail)/TrainState::Speed;
+        }
+    }
     if (chorros && trafficEnabled && lapsToRun>=2) {
+        // Stop incoming traffic upstream, letting vehicles in the sector clear it.
+        if(!rockSlide.trafficHeld) for(const auto& runner:cars)
+            if(runner.distance>.94*length)rockSlide.trafficHeld=true;
         if (rockSlide.age<0.) {
             for (const Car& runner:cars) {
                 if (!runner.finished && runner.distance>=rockSlide.trigger && runner.distance<2.*length) {
@@ -1510,24 +1686,28 @@ void Race::AdvanceTraffic() {
     }
     for (auto& t:traffic) {
         if (t.model==4) {
-            t.cooldown=rockSlide.Active()?0.:1.;
+            t.cooldown=rockSlide.Elapsed(t)>=RockSlide::FallSeconds?0.:1.;
             continue;
         }
         Decay(t.cooldown);
-        t.distance=Wrap(t.distance+t.speed*StepSeconds);
-        if (chorros && t.speed>0.) {
-            // Vehicles bypass the foot of the slope before the rock falls.
-            // Stay on the right half of the middle lane to leave a passing gap.
-            const double detour=Unit((64.-std::abs(Gap(t.distance,rockSlide.progress)))/48.);
-            t.lateral=4.6-3.47*detour*detour*(3.-2.*detour);
+        if (chorros && rockSlide.trafficHeld && t.model>0) {
+            const int dir=t.lateral>0.?1:-1;
+            double freeSpace=Wrap(dir*(rockSlide.progress-dir*145.-t.distance));
+            for (const auto& other:traffic) {
+                if(&t==&other || other.model==0 || other.model==4 || other.lateral!=t.lateral)continue;
+                const double gap=dir*Gap(other.distance,t.distance);
+                if(gap>0.)freeSpace=std::min(freeSpace,gap-.5*(t.length+other.length)-3.);
+            }
+            t.speed=dir*std::min(dir>0?13.2:10.8,std::max(0.,freeSpace-.01)*1.2);
         }
+        t.distance=Wrap(t.distance+t.speed*StepSeconds);
     }
 }
 
 void Race::TrafficContacts() {
     for (int i=0;i<Drivers;++i) {
         Car& c=cars[i];
-        if (c.finished || c.buddha>0.) continue;
+        if (c.finished || c.falling || c.buddha>0.) continue;
         const bool protectedKart=c.invincible>0. || c.shield>0. || (Selected(humanMask_,i) && god);
         const double halfY=Margin(c);
         const double halfX=.5*MiniScale(c)*(c.build.length*std::abs(std::cos(c.yaw))+
@@ -1539,20 +1719,21 @@ void Race::TrafficContacts() {
             if (std::abs(gap)>reach) continue;
             const double side=c.lateral<t.lateral?-1.:1.;
             if (t.model==4) {
-                // Glance towards the clear lane without a stun, downshift or damage.
-                const double clearance=halfY+.5*t.width+.05;
-                const double blend=Unit((reach-std::abs(gap)+.08)/reach);
-                const double tangent=t.lateral-clearance*std::sqrt(blend*(2.-blend));
-                if (c.lateral>tangent) {
-                    c.lateral=tangent;
-                    auto& state=drivers_[i];
-                    state.bumper=std::min(state.bumper,-1.8);
-                    if (state.railDelay<=0.) {
-                        state.railDelay=.50;
-                        c.impact=.28;
-                        c.contactSide=1.;
-                        Emit(Cue::Contact,i,Item::None,-3);
-                    }
+                // End the forward step at the face. Deflect progressively,
+                // never teleport across the two occupied lanes or add a stun.
+                auto& state=drivers_[i];
+                const double edge=t.lateral-halfY-.5*t.width-.03;
+                if(gap>0.)c.distance-=reach-gap+.003;
+                else if(c.reverse)c.distance+=reach+gap+.003;
+                c.lateral-=std::min(4.2*StepSeconds,std::max(0.,c.lateral-edge));
+                state.bumper=std::min(state.bumper,-3.1);
+                state.residual=0.;
+                if (state.railDelay<=0.) {
+                    state.railDelay=.65;
+                    c.speed*=.81;
+                    c.impact=.28;
+                    c.contactSide=1.;
+                    Emit(Cue::Contact,i,Item::None,-3);
                 }
                 continue;
             }
@@ -1593,6 +1774,10 @@ void Race::Tick() {
         Decay(c.engineBrake); Decay(c.startBoost); Decay(c.stun); Decay(drivers_[i].railDelay);
         if (c.roulette<=0) c.rouletteSlot=-1;
         Driver& driver = drivers_[i];
+        Decay(driver.crossingWarning); Decay(driver.gateContactDelay);
+        if(!c.finished && driver.crossingWarning<=0. && HazardAhead(c.distance)>0.) {
+            driver.crossingWarning=6.; Emit(Cue::Warning,i);
+        }
         if (c.finished || driver.station!=c.distance || driver.lane!=c.lateral) PlaceOnGround(i);
         driver.previousDistance=c.distance;
         Decay(driver.spinTime);
@@ -1665,7 +1850,8 @@ DrawContext Race::DrawState(int i) const {
     const bool locked=pillTimer_>0 || std::any_of(cars.begin(),cars.end(),[](const Car& other) {
         return !other.finished && (other.item==Item::Pill || other.reserve==Item::Pill || other.mini>0);
     });
-    return {c.place, c.lap, d.sustainedPlace, (front - c.distance) / 34.0, d.stalling, d.previous, locked};
+    return {c.place, c.lap, d.sustainedPlace, (front - c.distance) / 34.0, d.stalling, d.previous, locked,
+            c.coins+(c.item==Item::Pesos?3:0)};
 }
 Item Race::Draw(int i) {
     Driver& d = drivers_[i];
@@ -1680,7 +1866,9 @@ Item Race::Draw(int i) {
         }
         roll -= weights[k];
     }
-    return Item::Pesos;
+    // Only reachable through a rounding residual. Never resurrect a zero weight.
+    for(int k=ItemCount-1;k>0;--k)if(weights[k]>0.)return d.previous=Item(k);
+    return Item::None;
 }
 void Race::Give(int i, Item item) {
     if (!ValidDriver(i) || ItemIndex(item) < 0 || ItemIndex(item) >= ItemCount) return;
@@ -1718,11 +1906,11 @@ void Race::ResetCar(int i) {
     if (!ready_ || !ValidDriver(i) || cars[i].finished || cars[i].stun>0) return;
     Car& c = cars[i];
     Driver& state=drivers_[i];
-    if (surfaces.Active() && (!c.grounded || state.timeOutside>0. || state.rampTime>0. || state.stuck>0.)) {
+    if (surfaces.Active() && (!c.grounded || c.falling || state.timeOutside>0. || state.rampTime>0. || state.runUp>0. || state.stuck>0.)) {
         // Rewind to a verified solid stretch, leaving space to accelerate.
         const double origin=std::min(c.distance,state.safeDistance);
         for(int back=state.runUp>0.?55:7;back<240;back+=5) {
-            const double s=std::max(-20.,origin-back);
+            const double s=std::min(origin,std::max(-20.,origin-back));
             const Pose p=Sample(s);
             const auto h=surfaces.Query(p.x,p.y,p.z,Wrap(s),0.,p.z,p.halfWidth);
             if (h.solid && !h.ramp && !h.custom) {
@@ -1757,9 +1945,9 @@ void Race::ResetCar(int i) {
 void Race::Collect(int i) {
     Car& c = cars[i];
     Driver& d = drivers_[i];
-    if (c.buddha>0. || (!c.grounded && c.bodyZ>c.groundZ+1.) || c.distance < 0 || c.stun > 0 || c.reverse || c.distance < d.reclaimAfter) return;
+    if (c.falling || c.buddha>0. || (!c.grounded && c.bodyZ>c.groundZ+1.) || c.distance < 0 || c.reverse || c.distance < d.reclaimAfter) return;
     for (Pickup& p : pickups) {
-        if (p.cooldown > 0) continue;
+        if (p.cooldown > 0 || (c.stun>0. && p.kind!=PickupKind::Box)) continue;
         const double dx = std::abs(Gap(p.distance, c.distance));
         if (dx > 2.5) continue;
         const double dy = std::abs(p.lateral - c.lateral);
@@ -1771,7 +1959,7 @@ void Race::Collect(int i) {
             }
             break;
         case PickupKind::Box:
-            if (dx <= 1.4 && dy <= 0.68 + Margin(c) && c.reserve == Item::None &&
+            if (dx <= 1.4 && dy <= 0.68 + Margin(c)/MiniScale(c) && c.reserve == Item::None &&
                     d.pickupDelay <= 0 && c.roulette<=0) {
                 const Item picked = Draw(i);
                 c.rouletteSlot = c.item==Item::None?0:1;
@@ -1795,7 +1983,7 @@ void Race::Collect(int i) {
 int Race::Ahead(int i) const {
     int nearest = -1;
     for (int j = 0; j < Drivers; ++j) {
-        if (cars[j].finished || cars[j].distance <= cars[i].distance) continue;
+        if (cars[j].finished || cars[j].falling || cars[j].distance <= cars[i].distance) continue;
         if (nearest < 0 || cars[j].distance < cars[nearest].distance) nearest = j;
     }
     return nearest;
@@ -1803,7 +1991,7 @@ int Race::Ahead(int i) const {
 int Race::Leader() const {
     int first=-1;
     for (int j=0; j<Drivers; ++j) {
-        if (cars[j].finished) continue;
+        if (cars[j].finished || cars[j].falling) continue;
         if (first<0 || cars[j].distance>cars[first].distance) first=j;
     }
     return first;
@@ -1841,6 +2029,8 @@ void Race::Knock(int i, Item item, double strength, double side) {
     }
     const int floorGear=item!=Item::Pill && c.gear>=3 ? 2 : 1;
     c.gear=c.recommended=std::max(floorGear,c.gear-drop);
+    // All unblocked item impacts, including the global shrink. Traffic is separate.
+    if (item!=Item::None) c.coins=std::max(0,c.coins-3);
     if (item==Item::None && !c.mini) c.gear=c.recommended=2;
     c.speed=std::min(.68*Limit(c,c.gear),c.speed*Bound(1.-.39*factor,.5,.94));
     if (item==Item::None) c.speed=0.;
@@ -1861,10 +2051,9 @@ void Race::Knock(int i, Item item, double strength, double side) {
 }
 bool Race::Hit(int i, int source, Item item, double strength) {
     Car& c = cars[i];
-    if (c.finished || c.buddha>0. || i == source || (Selected(humanMask_,i) && god) || c.shield > 0 || c.invincible > 0) return false;
+    if (c.finished || c.falling || cars[source].falling || c.buddha>0. || i == source || (Selected(humanMask_,i) && god) || c.shield > 0 || c.invincible > 0) return false;
     Knock(i,item,strength,c.lateral<cars[source].lateral?-1.:1.);
     cars[source].confirm = .55;
-    c.coins = std::max(0, c.coins - 3);
     Emit(Cue::Hit, i, item, source);
     return true;
 }
@@ -1934,7 +2123,7 @@ void Race::Use(int i, bool back) {
         break;
     case Item::Pill:
         for (int j=0;j<Drivers;++j) {
-            if (j==i || cars[j].finished || (Selected(humanMask_,j) && god)) continue;
+            if (j==i || cars[j].finished || cars[j].falling || (Selected(humanMask_,j) && god)) continue;
             Car& other=cars[j];
             if (other.invincible>0. || other.shield>0. || other.buddha>0.) continue;
             Knock(j,item,.55,other.lateral<0.?1.:-1.);
@@ -2046,6 +2235,7 @@ bool Race::TraceShot(Shot& shot) {
 void Race::UpdateShots() {
     for (Shot& shot : shots) {
         const int owner = shot.owner;
+        if (cars[owner].falling) { shot.life=0.; continue; }
         shot.age += StepSeconds;
         // Wind-up follows the hand. The launch bearing was locked on press.
         if (shot.age < (shot.item==Item::Varita?.125:.20)) {
@@ -2093,7 +2283,7 @@ void Race::UpdateShots() {
         bool detonate = explosive && shot.speed == 0 && shot.life <= 0;
         int struck = -1;
         if (tracking) {
-            if (!ValidDriver(shot.target) || cars[shot.target].finished) {
+            if (!ValidDriver(shot.target) || cars[shot.target].finished || cars[shot.target].falling) {
                 shot.life=0.;
                 continue;
             }
@@ -2125,7 +2315,7 @@ void Race::UpdateShots() {
         const double yaw=shot.released?shot.bearing:center.yaw;
         const double tx=std::cos(yaw),ty=std::sin(yaw);
         for (int j=0; j<Drivers; ++j) {
-            if (j==owner || cars[j].finished || (tracking && j!=shot.target)) continue;
+            if (j==owner || cars[j].finished || cars[j].falling || (tracking && j!=shot.target)) continue;
             Car& target=cars[j];
             if (std::abs(Gap(target.distance,shot.distance))>85.) continue;
             const Pose body=CarPose(j);
@@ -2160,6 +2350,7 @@ void Race::UpdateShots() {
                     target.partner = owner;
                     source.confirm = .55;
                     target.impact = .40;
+                    target.coins=std::max(0,target.coins-3);
                     if (target.gear>1) {
                         target.gear-=1;
                         target.recommended=target.gear;

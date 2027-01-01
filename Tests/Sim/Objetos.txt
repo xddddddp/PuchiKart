@@ -1,5 +1,6 @@
+PASS 5 pickup profiles, same-tick shrink + box, coins 0..10, protected opponents and 144 reward cases.
 PASS four faces 5/4/3/1s, FIFO, independent timers and 48 probability scenarios. Last place drew 71/512.
-PASS 324 ticks, 7 contacts, P8 to P1, grounded after 2.7s.
+PASS 480 ticks, 7 contacts, P8 to P1, grounded after 4s.
 PASS protected kart occupying exit lane, both slot orders.
 PASS independent hit mask after bumper contact in both slot orders, two activations.
 PASS separated on simultaneous exits of 2/4/8 transformations on narrow and wide roads.
@@ -11,4 +12,4 @@ PASS Gorra retains launch height, 53 airborne ticks, clears grounded target.
 PASS Varita retains launch height, 60 airborne ticks, clears grounded target.
 PASS Pina retains launch height, 53 airborne ticks, clears grounded target.
 PASS 60/120 Hz deterministic states, including shots and transformation.
-PASS 1280 edge launches on 10 tracks: finite states, no rescue, every exit grounded.
+PASS 1536 edge launches on 12 tracks: finite states, no rescue, every exit grounded.

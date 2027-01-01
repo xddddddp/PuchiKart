@@ -70,12 +70,12 @@ def import_one(path, folder):
     return obj
 
 songs=sorted((base/'MediaSource').glob('*.wav'))
-if len(songs)!=42 or not {'Radio0_5','Radio1_4','Radio2_3','Ident0','Ident1','Ident2','ItemHit','Warning','Rain'} <= {s.stem for s in songs}:
-    raise RuntimeError('Expected 42 WAV files from Puchi Kart V6. Extract the entire ZIP first.')
+if len(songs)!=44 or not {'Emote','Radio0_5','Radio1_4','Radio2_4','Ident0','Ident1','Ident2','ItemHit','Warning','Rain'} <= {s.stem for s in songs}:
+    raise RuntimeError('Expected 44 WAV files from Puchi Kart PK13. Extract the entire ZIP first.')
 for sound in songs:
     import_one(sound,'Audio')
 probes=[]
-circuits=('Chavoltepec','Castle','Rocky','Canyon','Galaxy','Misty','Meteoro','Banshee','Turnpike','Chorros')
+circuits=('Chavoltepec','Castle','Rocky','Canyon','Galaxy','Misty','Meteoro','Banshee','Turnpike','Chorros','Kalimari','London')
 for circuit in circuits:
     hdr=base/'MediaSource'/'Probes'/(circuit+'.hdr')
     if not hdr.is_file():

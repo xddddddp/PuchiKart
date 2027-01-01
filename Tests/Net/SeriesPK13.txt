@@ -1,0 +1,6 @@
+PASS ordered transport 2 players: ready/cancel, stale votes, fragments, 180 equal frames, delayed results, 40s lobby, second heat and recovery.
+PASS ordered transport 8 players: ready/cancel, stale votes, fragments, 180 equal frames, delayed results, 40s lobby, second heat and recovery.
+PASS cup 1, 2 players: four heats, 8 synchronized emotes, 8s breaks, points/wins/DNF, same seats and lobby.
+PASS cup 2, 2 players: four heats, 8 synchronized emotes, 8s breaks, points/wins/DNF, same seats and lobby.
+PASS cup 1, 8 players: four heats, 32 synchronized emotes, 8s breaks, points/wins/DNF, same seats and lobby.
+PASS cup 2, 8 players: four heats, 32 synchronized emotes, 8s breaks, points/wins/DNF, same seats and lobby.

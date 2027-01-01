@@ -14,7 +14,7 @@ struct FPKRadio {
             Channel=(Channel+Step+4)%4;
         }
         if(Channel==3)return {3,0,false,false};
-        const int Counts[]={6,5,4};
+        const int Counts[]={6,5,5};
         const int Old=History[Channel];
         int Index=0;
         if(!First) {

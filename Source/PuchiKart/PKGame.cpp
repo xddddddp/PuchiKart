@@ -59,7 +59,9 @@ const Circuit Maps[]={
     {TEXT("Meteoro"),TEXT("Meteoro"),TEXT("Space")},
     {TEXT("Banshee"),TEXT("Banshee Boardwalk"),TEXT("Night")},
     {TEXT("Turnpike"),TEXT("Turnpike"),TEXT("Night")},
-    {TEXT("Chorros"),TEXT("Chorros"),TEXT("Night")}
+    {TEXT("Chorros"),TEXT("Chorros"),TEXT("Night")},
+    {TEXT("Kalimari"),TEXT("Kalimari Desert"),TEXT("Night")},
+    {TEXT("London"),TEXT("London"),TEXT("Night")}
 };
 const TCHAR* const Items[]={TEXT("Box"),TEXT("Burrito"),TEXT("Burger"),TEXT("Gorra"),TEXT("Pizza"),TEXT("Quico"),TEXT("Pina"),TEXT("Varita"),TEXT("Escoba"),TEXT("Coin"),TEXT("Pill"),TEXT("Torta"),TEXT("Buddha")};
 const TCHAR* const Rewards[]={TEXT("Vacío"),TEXT("Burrito"),TEXT("BK"),TEXT("Gorra de Ramón"),TEXT("Torta de jamón"),TEXT("Gorro de Quico"),TEXT("Piña"),TEXT("Varita mágica"),TEXT("Escoba"),TEXT("3 pesos"),TEXT("Viagra"),TEXT("Torta de Hígado"),TEXT("Cuatro caras")};
@@ -69,7 +71,7 @@ constexpr float MotorMix=.19f;
 constexpr float RadioMix[3][6]={
     {1.549f,1.928f,1.349f,1.862f,1.514f,1.514f},
     {1.820f,2.113f,1.905f,2.786f,2.291f,0.f},
-    {2.630f,3.273f,2.630f,2.630f,0.f,0.f}};
+    {2.630f,3.273f,2.630f,2.630f,1.641f,0.f}};
 constexpr float SfxMix=.20f;
 pk::Build Specs(int PilotId,int VehicleId) {
     auto B=Vehicles[VehicleId].Stats;
@@ -123,7 +125,11 @@ void APKDriver::BeginPlay() {
     }
     if (!LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/PKGenerated/M_Shell.M_Shell")))
         Failure=TEXT("Faltan materiales. Ejecuta Preparar_y_jugar.cmd con el editor cerrado.");
-    Garage();
+    const TCHAR* ArgsPK=FCommandLine::Get();
+    const bool DirectPK=FParse::Param(ArgsPK,TEXT("PKTest"))||FParse::Param(ArgsPK,TEXT("PKLocal"))||
+        FParse::Param(ArgsPK,TEXT("PKHost"))||FParse::Param(ArgsPK,TEXT("PKOnlineHost"))||
+        FParse::Param(ArgsPK,TEXT("PKGarage"))||FCString::Strifind(ArgsPK,TEXT("PKRoom="))||FCString::Strifind(ArgsPK,TEXT("PKJoin="));
+    if(DirectPK || !Failure.IsEmpty())Garage();else FreeDrivePK();
     Tune(0);
     Journal(TEXT("START"));
     FString JoinPK;
@@ -138,6 +144,8 @@ void APKDriver::BeginPlay() {
         Bot=true;Pilot=Vehicle=Round=0;Map=3;Cup=false;
         FString DemoPK;
         if(FParse::Value(FCommandLine::Get(),TEXT("PKDemo="),DemoPK)) {
+            if(DemoPK==TEXT("London")){Map=11;Pilot=21;Vehicle=2;}
+            if(DemoPK==TEXT("Kalimari")){Map=10;Pilot=21;Vehicle=2;}
             if(DemoPK==TEXT("Chorros")){Map=9;Pilot=21;Vehicle=1;}
             if(DemoPK==TEXT("Turnpike")){Map=8;Pilot=20;Vehicle=7;}
             if(DemoPK==TEXT("Banshee")){Map=7;Pilot=19;Vehicle=0;}
@@ -184,7 +192,7 @@ void APKDriver::EndPlay(const EEndPlayReason::Type Reason) {
     if(Cam && !Cam->IsActorBeingDestroyed()) Cam->Destroy();
     Super::EndPlay(Reason);
 }
-FString APKDriver::RaceName() const {return PK::Maps[Cup?Round:Map].Name;}
+FString APKDriver::RaceName() const {return PK::Maps[CoursePK()].Name;}
 void APKDriver::NotifyPK(const FString& Message,float Duration) {Notice=Message;NoticeLeft=Duration;}
 void APKDriver::Journal(const FString& What,bool Snapshot) {
     const auto& C=Race.cars[LocalSlot];
@@ -289,7 +297,7 @@ void APKDriver::StartPK() {
             return;
         }
         pk::Grid Setup;
-        Setup.map=Map;Setup.seed=uint32(FDateTime::UtcNow().GetTicks());
+        Setup.series=Cup?SeriesPK:0;Setup.map=pk::Course(Setup.series,0,Map);Setup.seed=uint32(FDateTime::UtcNow().GetTicks());
         for(int i=0;i<8;++i) {
             Setup.pilots[i]=(Pilot+8*i)%pk::PilotCount;
             Setup.cars[i]=(Vehicle+5*i)%pk::VehicleCount;
@@ -299,6 +307,42 @@ void APKDriver::StartPK() {
     Audio(TEXT("Accept"));
     BeginRace();
 }
+void APKDriver::FreeDrivePK() {
+    RemoveSplitPK(); DisconnectPK();
+    SettingsPK=0; CapturePK=Dev=Bot=GodMode=SplitPK=LookBack=HubMenuPK=false;
+    Round=0; IntroLeft=FinishAge=NoticeLeft=0;
+    Motor->Stop(); RainPK->Stop(); Motor->SetPaused(false);
+    YardPK.vx=YardPK.vy=YardPK.turn=YardPK.slide=0.;
+    Page=EPKPage::Yard;
+    Scene(false);
+    if(!Failure.IsEmpty()||Bodies.IsEmpty()||!Sky) {
+        if(Failure.IsEmpty())Failure=TEXT("No se pudo preparar el mundo libre");
+        Garage();return;
+    }
+    WasIdle=true;
+    if(auto* HintPK=Sound(TEXT("Idle"))) {
+        Motor->SetSound(HintPK);Motor->SetVolumeMultiplier(.19f*PK::MotorMix*FXGainPK());Motor->Play();
+    }
+    YardViewPK(0.f);
+}
+
+void APKDriver::HubActionPK() {
+    if(HubChoicePK==6){SettingsPK=1;OptionPK=0;return;}
+    if(HubChoicePK==7){UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);return;}
+    if(HubChoicePK==3) {
+        FString Code;FPlatformApplicationMisc::ClipboardPaste(Code);
+        Code=Code.TrimStartAndEnd();
+        if(Code.IsEmpty()){NotifyPK(TEXT("Copia primero la invitación de la sala."),4.f);return;}
+        Garage();OpenInternetPK(Code);return;
+    }
+    Garage();
+    SplitPK=HubChoicePK==4;
+    Cup=HubChoicePK==0;
+    if(HubChoicePK==1)Row=3;
+    if(HubChoicePK==2)OpenInternetPK(FString());
+    if(HubChoicePK==5)OpenPK(FString(),PortPK);
+}
+
 void APKDriver::Garage(bool KeepRoom) {
     RemoveSplitPK();
     if(!KeepRoom)DisconnectPK();
@@ -313,14 +357,14 @@ void APKDriver::Garage(bool KeepRoom) {
 }
 void APKDriver::BeginRace(bool Restart) {
     if (Page==EPKPage::Garage) {
-        Round=0;Seed=FParse::Param(FCommandLine::Get(),TEXT("PKTest"))?((!Cup&&Map==3)?195u:29u):uint32(FDateTime::UtcNow().GetTicks());
+        TablePK={};Round=0;Seed=FParse::Param(FCommandLine::Get(),TEXT("PKTest"))?((!Cup&&Map==3)?195u:29u):uint32(FDateTime::UtcNow().GetTicks());
         for(int i=0;i<8;++i) {
             Grid[i]=(Pilot+i*8)%pk::PilotCount;Cars[i]=i==0?Vehicle:(Vehicle+5*i)%pk::VehicleCount;
-            Points[i]=Wins[i]=Last[i]=0;
         }
         if(OnlinePK) {
             const auto& Setup=SessionPK.Setup();
-            Map=Setup.map;Seed=Setup.seed;LocalSlot=SessionPK.Slot();
+            Cup=Setup.series>0;if(Cup)SeriesPK=Setup.series;
+            Round=Setup.heat;Map=Setup.map;Seed=Setup.seed;LocalSlot=SessionPK.Slot();
             for(int i=0;i<8;++i){Grid[i]=Setup.pilots[i];Cars[i]=Setup.cars[i];}
         } else if(SplitPK) {
             Grid[1]=PilotTwo;Cars[1]=VehicleTwo;
@@ -349,13 +393,14 @@ void APKDriver::BeginRace(bool Restart) {
         for(int i=0;i<8;++i){Grid[i]=PilotsPK[i];Cars[i]=VehiclesPK[i];}
         Seed=133u;
     }
-    const int Id=Cup?Round:Map;
+    for(auto& GesturePK:GesturesPK)GesturePK={};
+    const int Id=CoursePK();
     std::array<pk::Build,8> Stats;
     for (int i=0;i<8;++i) Stats[i]=PK::Specs(Grid[i],Cars[i]);
     const bool Loaded=LoadCircuit(Race,Id);
-    Race.trafficEnabled=Id==8 || Id==9;
+    Race.trafficEnabled=Id==8 || Id==9 || Id==10;
     const bool Preview=!OnlinePK&&!SplitPK&&FParse::Param(FCommandLine::Get(),TEXT("PKTest"))&&!Cup&&(Id==3||Id>=5);
-    Race.lapsToRun=Preview&&Id!=9?1:(Id==2?2:pk::Laps);
+    Race.lapsToRun=Preview&&(Id<9||Id==11)?1:(Id==2?2:pk::Laps);
     if (!Loaded || !Race.Start(Stats,Seed+Round)) {
         Failure=FString::Printf(TEXT("No se pudo abrir la ruta %s. Revisa Content/Puchi/Tracks."),PK::Maps[Id].Id);
         Journal(TEXT("BAD_TRACK"),true);Garage();return;
@@ -380,12 +425,12 @@ void APKDriver::BeginRace(bool Restart) {
         Garage();return;
     }
     RainPK->Stop();
-    if(Id==2 || Id==5 || Id==8 || Id==9) {
+    if(Race.surfaces.Rainy()) {
         if(auto* LoopPK=Sound(TEXT("Rain"))) {
             RainPK->SetSound(LoopPK);RainPK->SetVolumeMultiplier(.22f*FXGainPK());RainPK->Play();
         }
     }
-    Sound(TEXT("Warning"));
+    Sound(TEXT("Warning"));Sound(TEXT("Emote"));GraphicPK(TEXT("Emote"));
     // Load the cues before the camera starts moving.
     Sound(TEXT("ItemHit"));Sound(TEXT("Rev"));Sound(TEXT("Tick"));Sound(TEXT("Go"));
     RadioCard=0;
@@ -400,35 +445,28 @@ void APKDriver::BeginRace(bool Restart) {
         PK::Pilots[Grid[LocalSlot]].Id,PK::Vehicles[Cars[LocalSlot]].Id,LocalSlot);
     Journal(Restart?TEXT("RESTART"):TEXT("GRID"),true);
 }
-int APKDriver::Overall(int Id) const {
-    int Rank=1;
-    for (int i=0;i<8;++i)
-        if (Points[i]>Points[Id] || (Points[i]==Points[Id] && (Wins[i]>Wins[Id] || (Wins[i]==Wins[Id] && Last[i]<Last[Id])))) ++Rank;
-    return Rank;
-}
+int APKDriver::Overall(int Id) const {return TablePK.Rank(Id);}
 void APKDriver::Finish() {
     if (Page!=EPKPage::Race) return;
-    const int Score[]={15,12,10,8,6,4,2,1};
-    for(int i=0;i<8;++i) {
-        Last[i]=FMath::Clamp(Race.cars[i].place,1,8);
-        if(!Race.cars[i].dnf)Points[i]+=Score[Last[i]-1];
-        Wins[i]+=Last[i]==1;
-    }
+    for(int i=0;i<8;++i)
+        TablePK.Add(i,FMath::Clamp(Race.cars[i].place,1,8),Race.cars[i].dnf);
     RemoveSplitPK();
     Page=EPKPage::Results;Dev=false;Motor->Stop();Journal(TEXT("FINISH"),true);
     if(OnlinePK) {
-        ResultsDelayPK=10.f;
-        SessionPK.EndRace();
+        ResultsDelayPK=MoreHeatsPK()?float(pk::Intermission):Cup?15.f:10.f;
+        SessionPK.EndRace(TablePK);
     }
 }
 void APKDriver::Advance() {
-    if(OnlinePK && Page==EPKPage::Results) {
+    if(OnlinePK) {
+        if(MoreHeatsPK())return;
+        if(Cup&&Page==EPKPage::Results){Page=EPKPage::Cup;return;}
         ResultsDelayPK=0;
         if(!SessionPK.Started())Garage(true);
         return;
     }
     if (Page==EPKPage::Results && Cup) {
-        if(Round<3) {++Round;BeginRace();}
+        if(MoreHeatsPK()) {++Round;BeginRace();}
         else { Page=EPKPage::Cup; Journal(TEXT("CUP_END"),true); }
     } else Garage();
 }
@@ -511,6 +549,34 @@ void APKDriver::Keys(float Dt) {
         }
     }
     if(SettingsPK){SettingsKeysPK(Y,Dir,Yes,Back);return;}
+    if(Page==EPKPage::Yard) {
+        const bool TogglePK=Edge(EKeys::E)||Edge(EKeys::Gamepad_FaceButton_Top)||
+            Edge(EKeys::Gamepad_Special_Right)||Edge(EKeys::Escape);
+        if(TogglePK || (HubMenuPK&&Back)) {
+            HubMenuPK=!HubMenuPK;
+            MenuStick=.23f;
+            YardPK.vx=YardPK.vy=0.;
+            Audio(TEXT("Click"),.45f);return;
+        }
+        if(HubMenuPK) {
+            if(Y){HubChoicePK=(HubChoicePK+Y+8)%8;Audio(TEXT("Click"),.40f);}
+            if(Yes){Audio(TEXT("Accept"));HubActionPK();}
+            return;
+        }
+        const auto AxisPK=[&](int Index) {
+            const unsigned Bit=BindPadPK[Index];
+            return Bit==FPKPad::GasKey?First.RT:Bit==FPKPad::BrakeKey?First.LT:float(First.Active(Bit));
+        };
+        if(Edge(BindKeysPK[9])||First.Edge(BindPadPK[9]))YardPK={};
+        const double TurnPK=FMath::Clamp(double(Analog)+int(Held(BindKeysPK[3])||Held(EKeys::D)||AxisPK(3)>.5)-
+            int(Held(BindKeysPK[2])||Held(EKeys::A)||AxisPK(2)>.5),-1.,1.);
+        YardPK.Step(Dt,Held(BindKeysPK[0])||Held(EKeys::W)?1.:AxisPK(0),
+            Held(BindKeysPK[1])||Held(EKeys::S)?1.:AxisPK(1),TurnPK,Held(BindKeysPK[6])||AxisPK(6)>.5);
+        if(YardPK.bump)Audio(TEXT("Brake"),.19f);
+        if(Edge(BindKeysPK[11])||First.Edge(BindPadPK[11]))Tune(1);
+        if(Edge(BindKeysPK[10])||First.Edge(BindPadPK[10]))Tune(-1);
+        return;
+    }
     if(Page==EPKPage::Garage) {
         if(Edge(EKeys::F2)||Edge(EKeys::Gamepad_Special_Left)){
             if(SessionPK.LocalReady())SessionPK.SetReady(false);
@@ -552,12 +618,15 @@ void APKDriver::Keys(float Dt) {
             switch(Row) {
             case 0:Pilot=(Pilot+N+pk::PilotCount)%pk::PilotCount;SwapPreview();break;
             case 1:Vehicle=(Vehicle+N+pk::VehicleCount)%pk::VehicleCount;SwapPreview();break;
-            case 2:if(!SplitPK&&!OnlinePK)Cup=!Cup;break;
-            case 3:if(!OnlinePK||SessionPK.Server())Map=(Map+N+pk::TrackCount)%pk::TrackCount;Cup=false;break;
+            case 2:if(!SplitPK&&(!OnlinePK||SessionPK.Server()))Cup=!Cup;break;
+            case 3:if(!OnlinePK||SessionPK.Server()) {
+                if(Cup)SeriesPK=1+(SeriesPK-1+N+pk::SeriesCount)%pk::SeriesCount;
+                else Map=(Map+N+pk::TrackCount)%pk::TrackCount;
+            }break;
             case 4:Auto=!Auto;break;
             case 5:break;
             }
-            if(OnlinePK && (Row==0||Row==1||Row==4||(Row==3&&SessionPK.Server()))) {
+            if(OnlinePK && (Row==0||Row==1||Row==4||((Row==2||Row==3)&&SessionPK.Server()))) {
                 if(SessionPK.LocalReady())SessionPK.SetReady(false);
                 return;
             }
@@ -571,7 +640,7 @@ void APKDriver::Keys(float Dt) {
         if(Edge(EKeys::SpaceBar)||Edge(EKeys::Gamepad_Special_Right)){StartPK();return;}
         if(Edge(EKeys::PageUp)||Edge(EKeys::Gamepad_RightShoulder))Tune(1);
         if(Edge(EKeys::PageDown)||Edge(EKeys::Gamepad_LeftShoulder))Tune(-1);
-        if(Back) UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
+        if(Back)FreeDrivePK();
         return;
     }
     if(Page==EPKPage::Results||Page==EPKPage::Cup) {
@@ -631,7 +700,10 @@ void APKDriver::Keys(float Dt) {
     In.shiftDown=TapPK(5);
     In.drift=DownPK(6);
     In.use=TapPK(7);
-    LookBack=!Race.cars[LocalSlot].finished&&Race.countdown<=0.&&DownPK(8);
+    auto& GesturePK=GesturesPK[LocalSlot];
+    In.emote=GesturePK.Tap(Dt,First.Active(FPKPad::Y),First.Edge(FPKPad::Y)||Edge(EKeys::T));
+    const bool RearPK=BindPadPK[8]==FPKPad::Y?GesturePK.held>.19:First.Active(BindPadPK[8]);
+    LookBack=!Race.cars[LocalSlot].finished&&Race.countdown<=0.&&(DigitalPK(8)||RearPK);
     In.back=LookBack||Vertical<-.5f||Held(EKeys::LeftShift);
     In.recover=Race.countdown<=0.&&TapPK(9);
     In.assisted=Auto;
@@ -650,7 +722,9 @@ void APKDriver::Keys(float Dt) {
             Two.drift=Held(EKeys::RightShift)||Second.Active(BindPadPK[6]);
             Two.use=Edge(EKeys::O)||Second.Edge(BindPadPK[7]);
             Two.recover=Race.countdown<=0.&&(Edge(EKeys::U)||Second.Edge(BindPadPK[9]));
-            Partner->LookBack=!Race.cars[1].finished&&Race.countdown<=0.&&(Held(EKeys::M)||Second.Active(BindPadPK[8]));
+            Two.emote=GesturesPK[1].Tap(Dt,Second.Active(FPKPad::Y),Second.Edge(FPKPad::Y)||Edge(EKeys::N));
+            const bool RearTwoPK=BindPadPK[8]==FPKPad::Y?GesturesPK[1].held>.19:Second.Active(BindPadPK[8]);
+            Partner->LookBack=!Race.cars[1].finished&&Race.countdown<=0.&&(Held(EKeys::M)||RearTwoPK);
             Two.back=Partner->LookBack||Second.LY<-.5f;
         }
         StepPK(StepTime,Inputs,Partner?3u:1u);
@@ -670,6 +744,12 @@ void APKDriver::StepPK(double Dt,const std::array<pk::Input,8>& Inputs,unsigned 
         if(IntroLeft<=0.f)Audio(TEXT("Tick"));
         return;
     }
+    bool SoundPK=false;
+    for(int i=0;i<pk::Drivers;++i) {
+        const bool TriggerPK=(Mask&(1u<<i))&&Inputs[i].emote&&Race.countdown<=0.&&!Race.cars[i].finished;
+        if(GesturesPK[i].Play(Dt,TriggerPK))SoundPK=true;
+    }
+    if(SoundPK)Audio(TEXT("Emote"),.47f);
     if(Inputs[LocalSlot].recover)CameraCut=true;
     if(Partner&&Inputs[1].recover)Partner->CameraCut=true;
     const int Before=FMath::CeilToInt(Race.countdown);
@@ -731,6 +811,16 @@ void APKDriver::UpdateAudio(float Dt) {
             AnnouncerPK->SetVolumeMultiplier(IdentLevelPK*SongGainPK()*DuckPK);
             IdentTimePK=FMath::Max(0.f,IdentTimePK-Dt);
         }
+    }
+    if(Page==EPKPage::Yard) {
+        const float AmountPK=float(YardPK.Speed()/30.);
+        const bool StoppedPK=AmountPK<.04f;
+        if(StoppedPK!=WasIdle) {
+            Motor->Stop();Motor->SetSound(Sound(StoppedPK?TEXT("Idle"):TEXT("Motor")));Motor->Play();WasIdle=StoppedPK;
+        }
+        Motor->SetPitchMultiplier(StoppedPK?1.f:.60f+AmountPK*.87f);
+        Motor->SetVolumeMultiplier((HubMenuPK?.075f:.19f+AmountPK*.12f)*PK::MotorMix*FXGainPK());
+        return;
     }
     if (Page!=EPKPage::Race || Race.done)return;
     const auto& C=Race.cars[LocalSlot];
@@ -809,19 +899,29 @@ void APKDriver::PlayerTick(float Dt) {
     TickInternetPK(Dt);
     // Continue servicing both sides while the scoreboard is on screen.
     if(OnlinePK){
-        SessionPK.Poll(Dt,Pilot,Vehicle,Map);
+        SessionPK.Poll(Dt,Pilot,Vehicle,Map,Cup?SeriesPK:0);
         if(!SessionPK.Active()){
             const FString ErrorPK=UTF8_TO_TCHAR(SessionPK.Error());
             Garage();NotifyPK(ErrorPK,5.f);return;
         }
-        if(Page==EPKPage::Results){
+        if(Page==EPKPage::Results||Page==EPKPage::Cup){
+            if(Cup&&SessionPK.ScoresReady())TablePK=SessionPK.Scores();
+            const auto& HeatPK=SessionPK.Setup();
+            if(MoreHeatsPK()&&SessionPK.Started()&&HeatPK.heat==Round+1) {
+                Round=HeatPK.heat;Map=HeatPK.map;TablePK=SessionPK.Scores();
+                BeginRace();return;
+            }
+            if(Cup&&!MoreHeatsPK()&&Page==EPKPage::Results&&ResultsDelayPK<=9.f)Page=EPKPage::Cup;
             ResultsDelayPK=FMath::Max(0.f,ResultsDelayPK-Dt);
             if(ResultsDelayPK<=0.f&&!SessionPK.Started()){Garage(true);return;}
         }else if(Page==EPKPage::Race&&!SessionPK.Started()){
             Garage(true);NotifyPK(TEXT("El anfitrión cerró la carrera. Seguís en la sala."),5.f);return;
         }else if(Page==EPKPage::Garage){
             if(SessionPK.Started()){BeginRace();return;}
-            if(!SessionPK.Server()&&SessionPK.Slot()>0)Map=SessionPK.Setup().map;
+            if(!SessionPK.Server()&&SessionPK.Slot()>0){
+                Map=SessionPK.Setup().map;Cup=SessionPK.Setup().series!=0;
+                if(Cup)SeriesPK=SessionPK.Setup().series;
+            }
         }
     }
     SmoothedFpsPK=FMath::Lerp(SmoothedFpsPK,1.f/FMath::Max(.001f,Dt),.065f);
@@ -830,7 +930,8 @@ void APKDriver::PlayerTick(float Dt) {
     CameraJolt=FMath::Max(0.f,CameraJolt-Dt*2.9f);
     Keys(Dt);
     UpdateAudio(Dt);
-    if(Page==EPKPage::Garage||Page==EPKPage::Results||(Page==EPKPage::Race&&!Dev))View(Dt);
+    if(Page==EPKPage::Yard)YardViewPK(Dt);
+    else if(Page==EPKPage::Garage||Page==EPKPage::Results||(Page==EPKPage::Race&&!Dev))View(Dt);
     if(Partner&&Page==EPKPage::Race){
         Partner->CameraJolt=FMath::Max(0.f,Partner->CameraJolt-Dt*2.9f);
         Partner->RaceViewPK(Dt,*this);

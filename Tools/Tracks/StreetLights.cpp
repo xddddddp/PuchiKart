@@ -30,7 +30,7 @@ int main(int argc,char** argv) {
     const char* profile="Tools/Tracks/LampBake.csv";
     std::ostringstream out;
     out<<std::fixed<<std::setprecision(4);
-    for(const std::string map:{"Chavoltepec","Castle","Rocky","Canyon","Galaxy","Misty","Meteoro","Banshee","Turnpike","Chorros"}) {
+    for(const std::string map:{"Chavoltepec","Castle","Rocky","Canyon","Galaxy","Misty","Meteoro","Banshee","Turnpike","Chorros","Kalimari","London"}) {
         const std::string name="Content/Puchi/Tracks/"+map;
         const auto spans=read(name+"_ceiling.csv");
         pk::Race race;

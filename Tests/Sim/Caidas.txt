@@ -1,4 +1,4 @@
-Canyon recto OK: contact 2739.8 m at 136.3 km/h, lateral -4.4 m, air 0.00 s, rescues 0, after 3 s at 2876.4 m and 183.3 km/h, drift 0.00
-Canyon drift OK: contact 2382.1 m at 127.8 km/h, lateral +4.3 m, air 0.00 s, rescues 0, after 3 s at 2516.7 m and 190.8 km/h, drift 0.97
-Canyon borde OK: contact 1500.2 m at 144.7 km/h, lateral -4.5 m, air 0.62 s, rescues 0, after 3 s at 1643.3 m and 184.1 km/h, drift 0.00
-Rocky lluvia OK: contact 2987.7 m at 186.5 km/h, lateral +6.5 m, air 0.10 s, rescues 0, after 3 s at 3147.2 m and 185.5 km/h, drift 0.91
+Canyon recto OK: contact 2739.8 m at 111.4 km/h, lateral -4.4 m, air 0.00 s, rescues 0, after 3 s at 2850.0 m and 163.8 km/h, drift 0.00
+Canyon drift OK: contact 2382.1 m at 92.5 km/h, lateral +4.3 m, air 0.02 s, rescues 0, after 3 s at 2486.9 m and 163.8 km/h, drift 0.97
+Canyon borde OK: contact 1500.2 m at 115.9 km/h, lateral -4.5 m, air 0.63 s, rescues 0, after 3 s at 1619.1 m and 175.8 km/h, drift 0.00
+Rocky lluvia OK: contact 2987.7 m at 128.1 km/h, lateral +4.5 m, air 0.10 s, rescues 0, after 3 s at 3117.8 m and 176.8 km/h, drift 0.91

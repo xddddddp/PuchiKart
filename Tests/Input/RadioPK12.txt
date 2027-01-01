@@ -1,0 +1,1 @@
+PASS all five GordilcarFM tracks, default song, no repeats, 42 s from departure, independent idents, off and auto-advance

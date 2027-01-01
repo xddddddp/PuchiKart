@@ -1,0 +1,31 @@
+Reference setup at 150 and 220 km/h
+Canyon        straight   3/ 88 rescued, side hits   0/176 rescued, 176 contacts,   0 stalled
+Rocky         straight   0/164 rescued, side hits   0/328 rescued, 328 contacts,   0 stalled
+Turnpike      straight   0/ 58 rescued, side hits   0/116 rescued, 116 contacts,   0 stalled
+Misty         straight   2/ 42 rescued, side hits   0/ 84 rescued,  84 contacts,   0 stalled
+Banshee       straight   0/ 64 rescued, side hits   0/128 rescued, 128 contacts,   0 stalled
+Castle        straight   0/ 66 rescued, side hits   0/132 rescued, 132 contacts,   0 stalled
+Chavoltepec   straight   0/ 32 rescued, side hits   0/ 64 rescued,  64 contacts,   0 stalled
+Galaxy        straight   0/ 30 rescued, side hits   0/ 60 rescued,  60 contacts,   0 stalled
+Meteoro       straight   0/ 52 rescued, side hits   0/104 rescued, 104 contacts,   0 stalled
+Chorros       straight   0/ 82 rescued, side hits   0/164 rescued, 164 contacts,   0 stalled
+Kalimari      straight   0/ 38 rescued, side hits   0/ 76 rescued,  76 contacts,   0 stalled
+London        straight   0/ 68 rescued, side hits   0/136 rescued, 136 contacts,   0 stalled
+Straight: 784 runs, 5 rescues, 0 repeated, 18 prolonged flight, 0 stalled, 0 contacts.
+Impact: 1568 runs, 0 rescues, 0 repeated, 26 prolonged flight, 0 stalled, 1568 contacts.
+
+Fleet, rotating all nine vehicles at 180 and 238 km/h
+Canyon        straight  12/340 rescued, side hits   0/680 rescued, 680 contacts,   0 stalled
+Rocky         straight   3/628 rescued, side hits   0/1256 rescued, 1256 contacts,   0 stalled
+Turnpike      straight   0/224 rescued, side hits   0/448 rescued, 448 contacts,   0 stalled
+Misty         straight  10/160 rescued, side hits   1/320 rescued, 320 contacts,   0 stalled
+Banshee       straight   0/246 rescued, side hits   0/492 rescued, 492 contacts,   0 stalled
+Castle        straight   2/254 rescued, side hits   1/508 rescued, 508 contacts,   0 stalled
+Chavoltepec   straight   0/124 rescued, side hits   0/248 rescued, 248 contacts,   0 stalled
+Galaxy        straight   0/110 rescued, side hits   0/220 rescued, 220 contacts,   0 stalled
+Meteoro       straight   2/196 rescued, side hits   0/392 rescued, 392 contacts,   0 stalled
+Chorros       straight   0/310 rescued, side hits   0/620 rescued, 620 contacts,   0 stalled
+Kalimari      straight   0/146 rescued, side hits   0/292 rescued, 292 contacts,   0 stalled
+London        straight   0/262 rescued, side hits   0/524 rescued, 524 contacts,   0 stalled
+Straight: 3000 runs, 29 rescues, 0 repeated, 101 prolonged flight, 0 stalled, 0 contacts.
+Impact: 6000 runs, 2 rescues, 0 repeated, 131 prolonged flight, 0 stalled, 6000 contacts.

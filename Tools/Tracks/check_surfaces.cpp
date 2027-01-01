@@ -196,6 +196,45 @@ void Flights() {
         RunFlight("Misty",lip.s,lip.side,-.17108,speed,128./(speed/3.6),3);
     }
 }
+void London() {
+    auto base=Start("London");
+    Check(base.surfaces.IsLondon() && base.surfaces.Rainy(),"London wet profile");
+    Check(base.surfaces.WaterFilm(.92)<.5 && base.surfaces.WaterFilm(.38)==1.,
+          "bridge arches keep out rain");
+    int count=0;
+    for (double start:{192.,392.,792.,1508.,1956.,1114.,2336.}) {
+        const bool bridge=start==1114. || start==2336.;
+        for(int side:{-1,1}) {
+            if (!bridge && side!=(start==392. ? -1:1)) continue;
+            const double width=base.Sample(start).halfWidth;
+            const double limit=base.surfaces.Obstacle(start,side,width,0.,0.);
+            Check(bridge ? limit==width : limit<=width+2.5,"measured building or rail");
+            for(double speed:{95.,180.,240.}) {
+                auto r=base;
+                auto& c=r.cars[0];
+                for(int k=1;k<pk::Drivers;++k)r.cars[k].finished=true;
+                c.distance=start;
+                c.lateral=side*(limit-1.45);
+                r.StepPlayers(1./120.,{},255);
+                c.heading=r.Sample(c.distance).yaw+side*.74;
+                c.speed=speed/3.6;
+                c.gear=4;
+                c.verticalSpeed=c.speed*std::sin(c.bodyPitch);
+                bool contact=false;
+                for (int j=0;j<36;++j) {
+                    r.StepPlayers(1./120.,{},255);
+                    contact=contact||c.impact>0.;
+                    const auto p=r.Sample(c.distance);
+                    const double wall=r.surfaces.Obstacle(c.distance,side,p.halfWidth,c.lateral,c.bodyZ-p.z);
+                    Check(side*c.lateral<wall && !c.falling && !c.recoveries, "London containment");
+                }
+                Check(contact && c.speed<speed/3.6 && c.grounded,"London speed loss, no hovering");
+                ++count;
+            }
+        }
+    }
+    std::printf("London %d facade and bridge impacts at 95/180/240 km/h, terrain contact and speed loss OK\n",count);
+}
 void Ramp(const char* name,double s,double side) {
     const auto r=Start(name);
     const auto h=Lane(r,s,side),safe=Lane(r,s,-side);
@@ -203,6 +242,7 @@ void Ramp(const char* name,double s,double side) {
 }
 }
 int main() {
+    London();
     for(int side:{-1,1}) {
         const auto canyon=Start("Canyon");
         Check(canyon.surfaces.Obstacle(2742,side,5.2,side*5.,0.)>=5.2,"guarded bridge");
@@ -231,7 +271,7 @@ int main() {
             std::printf("%s side %+d: contact with solid geometry and forward motion OK\n",map,side);
         }
     }
-    for(const char* name:{"Banshee","Canyon","Castle","Chavoltepec","Galaxy","Meteoro","Misty","Rocky","Turnpike","Chorros"}) {
+    for(const char* name:{"Banshee","Canyon","Castle","Chavoltepec","Galaxy","Meteoro","Misty","Rocky","Turnpike","Chorros","Kalimari","London"}) {
         auto r=Start(name);
         int misses=0,open=0,guards=0,protectedSamples=0,total=0;
         for(double s=0;s<r.length;s+=.25) {
@@ -246,6 +286,7 @@ int main() {
                 if(limit>0.) ++protectedSamples;
                 Check(limit==0. || limit>=p.halfWidth,"full road width");
                 if (h.wall) Check(limit==p.halfWidth,"rail collision mismatch");
+                if(r.surfaces.Cliff(s,side)) Check(limit==0. && !h.solid && !h.wall,"marked fall must be open");
                 if (h.solid) ++open;
                 Check(h.wall == r.surfaces.Wall(s,side),"wall agreement");
                 Check(!Lane(r,s,side*125.).solid,"infinite road");

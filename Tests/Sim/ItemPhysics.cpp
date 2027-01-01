@@ -43,6 +43,44 @@ void Use(Race& r,int slot=0,bool back=false) {
     r.StepPlayers(Step,keys,255);
 }
 
+
+void RecoverPickups() {
+    for(int mode=0;mode<5;++mode) {
+        auto r=Loop();
+        auto& c=r.cars[1];
+        if(mode!=0)c.invincible=1.2;
+        if(mode==1||mode==3)c.stun=.7;
+        if(mode>=2)c.mini=1.8;
+        if(mode==4)r.Give(1,Item::Gorra);
+        // Just inside the normal footprint, outside a 52% scaled wheel footprint.
+        r.pickups.push_back({PickupKind::Box,c.distance,1.27,0.});
+        Steps(r,1);
+        Check(c.roulette>0 && c.rouletteSlot==(mode==4?1:0),"full barrel reach including small, hit, blink and reserve");
+    }
+    for(int n=0;n<=10;++n) {
+        auto r=Loop();
+        r.cars[1].coins=n;
+        r.cars[2].coins=n;
+        r.cars[2].invincible=.8;
+        r.pickups.push_back({PickupKind::Box,r.cars[1].distance,0.,0.});
+        r.Give(0,Item::Pill);Use(r);
+        Check(r.cars[1].coins==std::max(0,n-3) && r.cars[2].coins==n &&
+            r.cars[1].stun>0 && r.cars[1].item!=Item::None,"same-tick shrinking pickup and coin deduction");
+        r=Loop();r.cars[0].coins=n;r.Give(1,Item::Varita);Use(r,1);Steps(r,60);
+        Check(r.cars[0].coins==std::max(0,n-3) && r.cars[0].swap>0.,"swap costs three down to zero");
+    }
+    for(int rank=1;rank<=8;++rank)for(int lap=1;lap<=3;++lap)for(double gap:{0.,9.}) {
+        for(int kind=0;kind<3;++kind) {
+            DrawContext ctx{rank,lap,double(rank),gap,0.};
+            ctx.coins=kind==0?10:0;ctx.previous=kind==1?Item::Pesos:Item::None;
+            const auto w=ItemWeights(ctx);
+            if(rank==8 || kind!=2) Check(w[int(Item::Pesos)]==0.,"no capped, repeated or last-place coins");
+            Check(std::accumulate(w.begin(),w.end(),0.)>0.,"always a valid draw");
+        }
+    }
+    std::puts("PASS 5 pickup profiles, same-tick shrink + box, coins 0..10, protected opponents and 144 reward cases.");
+}
+
 void OddsAndTimers() {
     const double expected[8]={0.,0.,0.,0.,.03,.06,.10,.16};
     for(int rank=1;rank<=8;++rank) for(double gap:{.25,7.}) for(int lap:{1,2,3}) {
@@ -107,22 +145,22 @@ void Guided() {
     int hits=0;
     Keys fight{};
     fight[7].brake=1.;fight[7].steer=-1.;fight[7].recover=fight[7].use=true;
-    for(int k=1;k<324;++k){
+    for(int k=1;k<480;++k){
         r.StepPlayers(Step,fight,255);
         for(const auto& ev:r.events)if(ev.cue==Cue::Hit && ev.item==Item::Buddha && ev.other==7)++hits;
         Check(c.buddha>0. && Near(c.speed,240./3.6) && !c.grounded && c.item==Item::Gorra && !c.recoveries,"controlled flight");
     }
-    Check(hits==7 && c.place==1 && c.distance-start>=179.99,"pass the pack and make contact once per pilot");
+    Check(hits==7 && c.place==1 && c.distance-start>=266.66,"pass the pack and make contact once per pilot");
     Steps(r,1);
     Check(c.buddha==0. && c.grounded && c.activeFace<0 && c.boostItem==Item::None,"timed return");
-    std::printf("PASS 324 ticks, %d contacts, P8 to P1, grounded after 2.7s.\n",hits);
+    std::printf("PASS 480 ticks, %d contacts, P8 to P1, grounded after 4s.\n",hits);
     for(int pilot:{0,7}) {
         r=Loop();
         auto& actor=r.cars[pilot];
         auto& other=r.cars[7-pilot];
-        other.distance=actor.distance+180.;
+        other.distance=actor.distance+240./3.6*BuddhaDuration;
         other.invincible=5.; // Cannot be knocked away to free up the landing spot.
-        r.Give(pilot,Item::Buddha); Use(r,pilot); Steps(r,324);
+        r.Give(pilot,Item::Buddha); Use(r,pilot); Steps(r,480);
         Check(!actor.buddha && actor.grounded && actor.invincible>0.,"protected exit");
         Check(std::abs(other.lateral-actor.lateral)>=.5*(actor.build.width+other.build.width) ||
               std::abs(other.distance-actor.distance)>=.5*(actor.build.length+other.build.length),"clear exit");
@@ -140,7 +178,7 @@ void Guided() {
             Check(!other.stun && actor.impact>0.,"preexisting bumper collision");
             r.Give(pilot,Item::Buddha); Use(r,pilot);
             Check(other.stun>0.,"prior collision does not suppress a sweep in either order");
-            Steps(r,324);
+            Steps(r,480);
         }
     }
     std::puts("PASS independent hit mask after bumper contact in both slot orders, two activations.");
@@ -155,7 +193,7 @@ void Guided() {
             r.Give(i,Item::Buddha);
         }
         r.StepPlayers(Step,burst,255);
-        Steps(r,324);
+        Steps(r,480);
         for(int i=0;i<pack;++i) for(int j=0;j<i;++j) {
             const auto& a=r.cars[i];
             const auto& b=r.cars[j];
@@ -233,7 +271,7 @@ void Airborne(Item item) {
 }
 void Tracks() {
     int visits=0;
-    for (const std::string name:{"Canyon","Rocky","Turnpike","Misty","Banshee","Castle","Chavoltepec","Galaxy","Meteoro","Chorros"}) {
+    for (const std::string name:{"Canyon","Rocky","Turnpike","Misty","Banshee","Castle","Chavoltepec","Galaxy","Meteoro","Chorros","Kalimari","London"}) {
         std::ifstream file("Content/Puchi/Tracks/"+name+".csv");
         const std::string route((std::istreambuf_iterator<char>(file)),{});
         Race r;
@@ -252,7 +290,7 @@ void Tracks() {
                 r.Give(i,Item::Buddha);
             }
             r.StepPlayers(Step,press,255);
-            Steps(r,323);
+            Steps(r,479);
             for(const auto& c:r.cars) {
                 Check(c.buddha>0. && Near(c.speed,240./3.6) && std::abs(c.lateral)<.18 &&
                       std::isfinite(c.bodyZ+c.heading+c.distance),"apex to center");
@@ -276,13 +314,13 @@ void Tracks() {
             visits+=Drivers;
         }
     }
-    std::printf("PASS %d edge launches on 10 tracks: finite states, no rescue, every exit grounded.\n",visits);
+    std::printf("PASS %d edge launches on 12 tracks: finite states, no rescue, every exit grounded.\n",visits);
 }
 void Deterministic() {
     auto r=Loop(),s=r;
     r.Give(6,Item::Buddha);s.Give(6,Item::Buddha);
     r.Give(2,Item::Gorra);s.Give(2,Item::Gorra);
-    for(int k=0;k<320;++k) {
+    for(int k=0;k<530;++k) {
         Keys u{};u[2].use=k==7;u[6].use=k==2;
         r.StepPlayers(2.*Step,u,255);
         s.StepPlayers(Step,u,255);
@@ -299,7 +337,7 @@ void Deterministic() {
 }
 }
 int main() {
-    OddsAndTimers(); Guided();
+    RecoverPickups(); OddsAndTimers(); Guided();
     Straight(Item::Gorra,false);Straight(Item::Gorra,true);
     Straight(Item::Varita,false);Straight(Item::Pina,false);
     Airborne(Item::Gorra);Airborne(Item::Varita);Airborne(Item::Pina);

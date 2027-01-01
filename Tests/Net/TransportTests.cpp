@@ -37,7 +37,7 @@ public:
 };
 bool Equal(const pk::Input& a,const pk::Input& b){
     return a.throttle==b.throttle&&a.brake==b.brake&&a.steer==b.steer&&a.drift==b.drift&&a.shiftUp==b.shiftUp&&
-        a.shiftDown==b.shiftDown&&a.use==b.use&&a.back==b.back&&a.recover==b.recover&&a.assisted==b.assisted;
+        a.shiftDown==b.shiftDown&&a.use==b.use&&a.back==b.back&&a.recover==b.recover&&a.assisted==b.assisted&&a.emote==b.emote;
 }
 void Test(int players){
     Hub hub;hub.guests=players-1;
@@ -163,5 +163,139 @@ void Test(int players){
     for(int i=1;i<players-1;++i){guests[i].Poll(.02,i+1,i+1);Check(!guests[i].Active(),"host disconnect closes guests");}
     std::printf("PASS ordered transport %d players: ready/cancel, stale votes, fragments, 180 equal frames, delayed results, 40s lobby, second heat and recovery.\n",players);
 }
+void TestSeries(int players) {
+    // Reuse one fragmented transport through both cups, four heats each.
+    Hub hub;
+    hub.guests=players-1;
+    Memory server(hub,-1);
+    std::array<std::unique_ptr<Memory>,pk::Drivers> clients;
+    std::array<pk::Network,pk::Drivers> endpoints;
+    auto& host=endpoints[0];
+    Check(host.OpenOnline(server),"series host");
+    for(int seat=1;seat<players;++seat) {
+        clients[seat]=std::make_unique<Memory>(hub,seat-1);
+        Check(endpoints[seat].OpenOnline(*clients[seat]),"series guest");
+    }
+    constexpr int maps[2][4]={{0,1,2,3},{11,8,9,10}};
+    constexpr int awards[8]={15,12,10,8,6,4,2,1};
+    constexpr int framesPerHeat=84;
+    static_assert(pk::SeriesCount==2 && pk::HeatCount==4 && pk::Intermission==8.);
+    for(int cup=1;cup<=2;++cup) {
+        auto poll=[&](int ticks=1) {
+            for(int t=0;t<ticks;++t) {
+                host.Poll(1./60.,0,0,0,cup);
+                Check(host.Active(),"cup host still connected");
+                for(int seat=1;seat<players;++seat) {
+                    endpoints[seat].Poll(1./60.,seat,seat);
+                    Check(endpoints[seat].Active(),"cup participant still connected");
+                }
+            }
+        };
+        auto verifyRoom=[&](int heat,bool started) {
+            Check(hub.sealed==started,"cup accepts new players only between cups");
+            for(int seat=0;seat<players;++seat) {
+                const auto& n=endpoints[seat];
+                Check(n.Started()==started&&n.Slot()==seat&&n.Count()==players,"cup seat and occupancy");
+                const auto& grid=n.Setup();
+                Check(grid.series==cup&&grid.heat==heat&&grid.map==maps[cup-1][heat],"shared cup and course");
+                for(int k=0;k<players;++k)
+                    Check(n.Occupied(k)&&grid.pilots[k]==k&&grid.cars[k]==k,"unchanged pilot and vehicle");
+            }
+        };
+        poll(30);
+        verifyRoom(0,false);
+        for(int seat=0;seat<players;++seat)
+            Check(!endpoints[seat].LocalReady()&&endpoints[seat].SetReady(true),"once-per-cup confirmation");
+        poll(20);
+        pk::Grid grid;
+        grid.seed=713u+cup;grid.series=cup;grid.map=pk::Course(cup,0,0);
+        Check(host.CanStart()&&host.Start(grid),"start series");
+        poll(20);
+        pk::Standings standings;
+        int expected[pk::Drivers]={}, victories[pk::Drivers]={}, last[pk::Drivers]={};
+        auto verifyTable=[&](bool published) {
+            for(int seat=0;seat<players;++seat) {
+                const auto& n=endpoints[seat];
+                const auto& totals=n.Scores();
+                Check(n.ScoresReady()==published,"cup scoreboard publication state");
+                for(int k=0;k<pk::Drivers;++k) {
+                    Check(totals.points[k]==expected[k]&&totals.wins[k]==victories[k]&&
+                          totals.last[k]==last[k],"cup totals, DNF and wins");
+                    Check(totals.Rank(k)==standings.Rank(k),"cup shared ranking");
+                }
+            }
+        };
+        for(int heat=0;heat<pk::HeatCount;++heat) {
+            verifyRoom(heat,true);
+            verifyTable(false);
+            for(int seat=0;seat<players-1;++seat)endpoints[seat].Ready();
+            poll(12);
+            Check(!host.Running(),"wait for last map load between heats");
+            endpoints[players-1].Ready();
+            int sent=0, consumed[pk::Drivers]={}, emotes[pk::Drivers]={};
+            std::array<pk::Frame,framesPerHeat> reference{};
+            for(int tick=0;tick<240;++tick) {
+                poll();
+                bool allLoaded=true;
+                for(int seat=0;seat<players;++seat)allLoaded=allLoaded&&endpoints[seat].Running();
+                if(allLoaded) {
+                    for(int seat=0;seat<players;++seat) {
+                        pk::Input input;
+                        input.throttle=.75;input.steer=(seat-4)*.2;
+                        input.emote=sent==10+seat;
+                        endpoints[seat].Submit(input);
+                    }
+                    ++sent;
+                }
+                pk::Frame frame;
+                while(consumed[0]<framesPerHeat&&host.Next(frame)) {
+                    Check(frame.mask==(1u<<players)-1,"all cup players connected");
+                    for(int k=0;k<pk::Drivers;++k)emotes[k]+=int(frame.inputs[k].emote);
+                    reference[consumed[0]++]=frame;
+                }
+                bool done=consumed[0]==framesPerHeat;
+                for(int seat=1;seat<players;++seat) {
+                    while(endpoints[seat].Next(frame)) {
+                        Check(consumed[seat]<consumed[0],"ordered cup frames");
+                        const auto& ref=reference[consumed[seat]++];
+                        Check(ref.mask==frame.mask,"shared cup mask");
+                        for(int k=0;k<pk::Drivers;++k)
+                            Check(Equal(ref.inputs[k],frame.inputs[k]),"ordered emote and command");
+                    }
+                    done=done&&consumed[seat]==framesPerHeat;
+                }
+                if(done)break;
+            }
+            for(int k=0;k<pk::Drivers;++k) {
+                Check(k>=players||consumed[k]==framesPerHeat,"everyone consumed the heat");
+                Check(emotes[k]==int(k<players),"exactly one emote per player per heat");
+                const int place=1+(k+heat*(cup==1?1:3))%pk::Drivers;
+                const bool dnf=place==8&&heat==1;
+                standings.Add(k,place,dnf);
+                expected[k]+=dnf?0:awards[place-1];
+                victories[k]+=int(place==1);last[k]=place;
+            }
+            host.EndRace(standings);
+            for(int seat=1;seat<players;++seat)endpoints[seat].EndRace();
+            poll(30);
+            verifyTable(true);
+            if(heat<pk::HeatCount-1) {
+                poll(449); // 479/60 s. Everyone stays on the same scoreboard.
+                verifyRoom(heat,true);
+                verifyTable(true);
+                poll(20);
+            } else {
+                // With seven guests Memory limits the final uplink to two
+                // bytes per poll. Allow its command backlog and ACK to drain.
+                poll(470);
+                verifyTable(true);
+                verifyRoom(0,false);
+                Check(!host.CanStart(),"end of cup reopens room and clears votes");
+            }
+        }
+        std::printf("PASS cup %d, %d players: four heats, %d synchronized emotes, 8s breaks, points/wins/DNF, same seats and lobby.\n",
+                    cup,players,players*pk::HeatCount);
+    }
 }
-int main(){Test(2);Test(8);}
+}
+int main(){Test(2);Test(8);TestSeries(2);TestSeries(8);}

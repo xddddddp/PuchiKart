@@ -19,7 +19,7 @@ from icons import decode, OUTPUT, DRIVERS, VEHICLES
 from gesture import pose_parts, rig
 
 Z = np.array([0., 0., 1.])
-MAPS = ('Chavoltepec', 'Castle', 'Rocky', 'Canyon', 'Galaxy', 'Misty', 'Meteoro', 'Banshee', 'Turnpike', 'Chorros')
+MAPS = ('Chavoltepec', 'Castle', 'Rocky', 'Canyon', 'Galaxy', 'Misty', 'Meteoro', 'Banshee', 'Turnpike', 'Chorros', 'Kalimari', 'London')
 
 
 def ease(x):
@@ -29,7 +29,9 @@ def ease(x):
 
 def camera_table():
     cpp = (PROJ/'Source/PuchiKart/PKWorld.cpp').read_text('utf-8')
-    data = cpp.split(f'Shots[{len(MAPS)}][2]=')[1].split('};')[0]
+    sim = (PROJ/'Source/PuchiKart/Sim/Race.h').read_text('utf-8')
+    assert int(re.search(r'\bTrackCount\s*=\s*(\d+)',sim)[1]) == len(MAPS)
+    data = cpp.split('Shots[pk::TrackCount][2]=')[1].split('};')[0]
     camera = cpp.split('void APKDriver::RaceViewPK(')[1]
     assert 'ChaseFov=74.' in camera and 'Pos-Forward*585.' in camera
     assert 'RearView?-1.:1.' in camera and 'Run.cars[LocalSlot]' in camera

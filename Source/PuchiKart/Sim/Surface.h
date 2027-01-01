@@ -2,6 +2,7 @@
 #include <cmath>
 #include <vector>
 #include "SurfaceData.h"
+#include "KalimariRail.h"
 
 namespace pk {
 
@@ -95,6 +96,8 @@ public:
     bool Active() const { return course_ != nullptr; }
     const std::vector<SurfacePatch>& Patches() const { return patches_; }
     bool Road(double s) const { return id_ != Map::Banshee || !Between(s, 1082, 1148); }
+    bool IsKalimari() const { return id_==Map::Kalimari; }
+    bool IsLondon() const { return id_==Map::London; }
     bool IsChorros() const { return id_==Map::Chorros; }
     int Fork(double s) const {
         if (id_==Map::Misty && Between(s,842,927)) return -1;
@@ -104,7 +107,7 @@ public:
         return 0;
     }
     bool Rainy() const {
-        return id_==Map::Misty || id_==Map::Rocky || id_==Map::Turnpike || id_==Map::Chorros;
+        return id_==Map::Misty || id_==Map::Rocky || id_==Map::Turnpike || id_==Map::Chorros || IsLondon();
     }
     double WaterFilm(double fraction) const {
         if (!Rainy()) return 0.;
@@ -113,8 +116,25 @@ public:
             if (id_==roof.map && Between(fraction,roof.begin,roof.end)) return .24;
         return 1.;
     }
-    // Visual guard rail spans. Open-looking bends still have a physical
-    // outer limit at the end of the measured terrain, not at the paint.
+    // Signposted drops. Verified with lateral rays and ground samples
+    // on the original meshes beyond each painted edge.
+    bool Cliff(double s, int side) const {
+        switch (id_) {
+        case Map::Canyon:
+            return side>0 ? Between(s,2104.,2180.) : Between(s,2848.,2924.);
+        case Map::Rocky:
+            return side>0 ? Between(s,4220.,4256.) : Between(s,5104.,5156.) || Between(s,1004.,1036.);
+        case Map::Castle:
+            return side>0 ? Between(s,896.,940.) : Between(s,646.,688.);
+        case Map::Galaxy: return side<0 && Between(s,480.,512.);
+        case Map::Meteoro: return side<0 ? Between(s,628.,696.) : Between(s,528.,560.);
+        case Map::Banshee: return side<0 && Between(s,806.,820.);
+        case Map::Misty: return side>0 && Between(s,1012.,1040.);
+        default: return false;
+        }
+    }
+    // Visual guard rail spans. Other edges, except signposted openings,
+    // retain physical containment at the outer limit of measured terrain.
     bool Wall(double s, int side) const {
         if (!Active()) return true;
         if (!(s>=0. && s<course_->length)) return false;
@@ -158,6 +178,7 @@ public:
         // its last checkpoint, never get dragged sideways onto the main road.
         if (side*lateral>halfWidth+Shoulder(s,side)+1.5) return 0.;
         if (Wall(s,side)) return halfWidth;
+        if (Cliff(s,side)) return 0.;
         if (id_==Map::Chorros) return halfWidth+(side<0?.25:.40);
         if (id_==Map::Rocky && Between(s,2370.,side<0?2524.7:2625.)) return side<0?5.43:5.29;
         const double width=halfWidth+Shoulder(s,side);
@@ -175,6 +196,11 @@ public:
     // A light sits on a short bracket beyond the *outer* driveable edge.
     // A wide shoulder is usable road, not a reason to remove the entire light row.
     bool LampSite(double s, int side, double halfWidth, double& offset, double& height) const {
+        // Keep lamp bases off the river spans, and clear of the façades.
+        if (IsLondon() && (!(s>=0. && s<course_->length) || Between(s,1085.,1230.) || Between(s,2255.,2396.) ||
+            (course_->edges[static_cast<int>(s*.25)].rails & (side<0 ? 4 : 8)))) return false;
+        if (IsKalimari()) for(const auto& crossing:rail::Crossings)
+            if(std::abs(crossing[0]-s)<19.)return false;
         if (!Active() || id_==Map::Meteoro || (id_==Map::Chorros && side>0)) return false;
         double drop=0.;
         const double width=Shoulder(s,side,&drop);
@@ -188,6 +214,11 @@ public:
         const double bank=Raise(s,side*halfWidth);
         const double mix=width<1.35?width/1.35:1.;
         height=bank+(drop-bank)*mix*mix*(3.-2.*mix);
+        if (IsLondon()) {
+            const auto lamp=static_cast<unsigned>(s/33.);
+            if(lamp>=sizeof(terrain::londonLamps)/sizeof(double) || terrain::londonLamps[lamp]<-2.) return false;
+            height=terrain::londonLamps[lamp];
+        }
         offset=side*(halfWidth+width+1.62);
         return true;
     }
@@ -212,7 +243,7 @@ public:
             const double blend = extra < 1.35 ? extra/1.35 : 1.;
             out.z += outer + (drop-outer)*blend*blend*(3. - 2.*blend);
             Material(out, id_ == Map::Misty || id_ == Map::Banshee ? 3
-                         : id_ == Map::Castle || id_ == Map::Rocky ? 4 : id_ == Map::Chavoltepec ? 5 : 2);
+                         : id_ == Map::Castle || id_ == Map::Rocky || id_ == Map::Kalimari ? 4 : id_ == Map::Chavoltepec ? 5 : 2);
         }
         return out;
     }

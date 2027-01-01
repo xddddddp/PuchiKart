@@ -20,12 +20,12 @@ constexpr double MiniDuration = 3.5;
 constexpr double PillCooldown = 27.;
 constexpr int PilotCount = 23;
 constexpr int VehicleCount = 9;
-constexpr int TrackCount = 10;
+constexpr int TrackCount = 12;
 constexpr double RunOverDuration = 1.15;
 enum class PickupKind { Box, Pad, Coin };
 enum class Item { None, Burrito, CatBurger, Gorra, Pizza, Gorro, Pina, Varita, Escoba, Pesos, Pill, Torta, Buddha };
 constexpr int ItemCount = static_cast<int>(Item::Buddha) + 1;
-constexpr double BuddhaDuration = 2.7;
+constexpr double BuddhaDuration = 4.;
 constexpr double FaceSeconds[4] = {5., 4., 3., 1.}; // joy, calm, sadness, anger
 enum class Cue { Go, Shift, Error, Drift, Boost, Pickup, Coin, Launch, Hit, Explosion, Swap, Lap, Finish,
                  Contact = 13, Penalty = 14, StartBoost = 15, StartStall = 16,
@@ -43,7 +43,7 @@ Build TuneBuild(Build base, int pilot, int vehicle);
 struct Input {
     double throttle = 0, brake = 0, steer = 0;
     bool drift = false, shiftUp = false, shiftDown = false, use = false, back = false;
-    bool recover = false, assisted = false;
+    bool recover = false, assisted = false, emote = false;
 };
 struct Pose {
     double x = 0, y = 0, z = 0, yaw = 0, pitch = 0, halfWidth = 0;
@@ -77,7 +77,7 @@ struct Car {
     double heading = 0, groundZ = 0, verticalSpeed = 0, gripBlend = 1;
     double wetness = 0; // Tyre water film, [0,1]. Independent of visual quality.
     double bodyZ = 0, bodyPitch = 0, compression = 0, airTime = 0;
-    bool grounded = true;
+    bool grounded = true, falling = false; // Committed fall, awaiting recovery.
     int surfaceKind = 1, recoveries = 0;
     Build build;
     double invincible = 0, rpm = 0, slip = 0;
@@ -129,6 +129,7 @@ struct DrawContext {
     double sustainedPlace = 1, gapSeconds = 0, stalling = 0;
     Item previous = Item::None;
     bool pillLocked = false;
+    int coins = 0; // Includes a queued reward, for the second slot.
 };
 using Weights = std::array<double, ItemCount>;
 Weights ItemWeights(const DrawContext& context);
@@ -145,10 +146,23 @@ public:
     struct RockSlide {
         double progress=0., trigger=0., lane=0., roll=0.;
         double age=-1.; // seconds since release, collision begins at impact
-        static constexpr double FallSeconds=1.18;
+        bool trafficHeld=false;
+        static constexpr double FallSeconds=1.18, FragmentDelay=.18;
+        double Elapsed(const Traffic& t) const { return age-(t.lateral<2.?FragmentDelay:0.); }
         bool Active() const { return age>=FallSeconds; }
     } rockSlide;
     bool chorros=false;
+    struct TrainState {
+        static constexpr int Cars=4;
+        static constexpr double Spacing=18.25, Speed=21.;
+        bool enabled=false;
+        double lead=0.;
+        // Seconds to front arrival at each crossing. Negative while passing.
+        double eta[2]={}, clearIn[2]={};
+        bool Warn(int index) const {return enabled && eta[index]<=3.5;}
+        bool Closed(int index) const {return Warn(index) && eta[index]<=.16;}
+    } train;
+    double HazardAhead(double progress) const;
     double length = 0, countdown = 0, time = 0;
     int lapsToRun = Laps; // Change before Start for a shorter test or sprint.
     bool done = false, autoShift = false, god = false, autopilot = false;
@@ -191,12 +205,15 @@ private:
         double terrainGrip = 1, terrainDrag = 0, stuck = 0, timeOutside = 0;
         double station = 0, lane = 0, rampTime = 0, rebound = 0, runUp = 0;
         double branchInput = 0; // Signed recent steering into optional forks.
+        double scrape = 0, wallLoad = 0, shoveGuard = 0;
+        double unverifiedTravel = 0, airborneStart = 0;
         bool missed = false;
         double pace = 1, springVelocity = 0, railDelay = 0;
         bool recovering = false;
         bool pressedEarly = false;
         bool driftLatch = false;
         std::array<double, Drivers> contactDelay{};
+        double crossingWarning=0., gateContactDelay=0.;
         unsigned swept = 0; // Victims already struck in this activation.
         std::array<bool, Drivers> touching{};
         double sustainedPlace = 1, stalling = 0;
@@ -235,6 +252,7 @@ private:
     void Airflow();
     void Suspension(int i);
     void AdvanceTraffic();
+    void TrainContacts();
     void TrafficContacts();
     void Knock(int i, Item item, double strength, double side);
     void Rank();

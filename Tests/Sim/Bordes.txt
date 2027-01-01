@@ -1,54 +1,60 @@
-PK10 / nueve circuitos originales / 150 y 220 km/h / intervalos de 73 m
-Canyon        straight  74/ 88 rescued, side hits 138/176 rescued, 176 contacts, 125 stalled
-Rocky         straight 127/164 rescued, side hits 299/328 rescued, 328 contacts, 271 stalled
-Turnpike      straight  29/ 58 rescued, side hits  34/116 rescued, 116 contacts,  30 stalled
-Misty         straight  31/ 42 rescued, side hits  59/ 84 rescued,  84 contacts,  38 stalled
-Banshee       straight  36/ 64 rescued, side hits  58/128 rescued, 128 contacts,  44 stalled
-Castle        straight  51/ 66 rescued, side hits 103/132 rescued, 132 contacts,  83 stalled
-Chavoltepec   straight  29/ 32 rescued, side hits  47/ 64 rescued,  64 contacts,  30 stalled
-Galaxy        straight  21/ 30 rescued, side hits  48/ 60 rescued,  60 contacts,  37 stalled
-Meteoro       straight  36/ 52 rescued, side hits  66/104 rescued, 104 contacts,  54 stalled
-Straight: 596 runs, 434 rescues, 0 repeated, 473 prolonged flight, 4 stalled, 0 contacts.
-Impact: 1192 runs, 852 rescues, 0 repeated, 844 prolonged flight, 708 stalled, 1192 contacts.
+PK11 (referencia al comienzo de la revisión)
+Rocky 120 s steer    5871.28 m, 176.1 km/h mean, 13 contacts, 0 rescues
+Rocky 120 s straight 5158.42 m, 154.8 km/h mean, 59 contacts, 0 rescues
+Rocky tunnel 10 deg, 180 km/h -> 178.3 km/h at contact, 1.046 m lateral retreat in 0.2 s
+Rocky tunnel 30 deg, 180 km/h -> 162.0 km/h at contact, 1.504 m lateral retreat in 0.2 s
+Rocky tunnel 60 deg, 180 km/h -> 112.0 km/h at contact, 0.993 m lateral retreat in 0.2 s
+Rocky tunnel 90 deg, 180 km/h -> 43.2 km/h at contact, 0.317 m lateral retreat in 0.2 s
 
-PK11 / mismos ensayos y Chorros
+PK12 (pruebas de contacto y precipicios)
+Rocky 120 s steer    5664.08 m, 169.9 km/h mean, 8 contacts, 0 rescues
+Rocky 120 s straight 2178.01 m, 65.3 km/h mean, 26 contacts, 0 rescues
+Rocky tunnel 10 deg, 180 km/h -> 156.9 km/h at contact, 0.604 m lateral retreat in 0.2 s
+Rocky tunnel 30 deg, 180 km/h -> 119.9 km/h at contact, 0.639 m lateral retreat in 0.2 s
+Rocky tunnel 60 deg, 180 km/h -> 58.0 km/h at contact, 0.642 m lateral retreat in 0.2 s
+Rocky tunnel 90 deg, 180 km/h -> 0.0 km/h at contact, 0.648 m lateral retreat in 0.2 s
+PASS airborne finish, manual recovery, failed landing
+Canyon s=2108 side +1: drop 3.86 m, exit 2113.50 m, return 2105.28 m
+Canyon s=2852 side -1: drop 5.62 m, exit 2857.31 m, return 2848.88 m
+Rocky s=4222 side +1: drop 6.52 m, exit 4227.13 m, return 4218.93 m
+Rocky s=5108 side -1: drop 7.94 m, exit 5113.80 m, return 5101.31 m
+Rocky s=1008 side -1: drop 4.79 m, exit 1015.27 m, return 1001.00 m
+Castle s=650 side -1: drop 5.33 m, exit 655.19 m, return 646.97 m
+Castle s=900 side +1: drop 8.03 m, exit 905.18 m, return 896.96 m
+Galaxy s=484 side -1: drop 6.06 m, exit 491.30 m, return 482.63 m
+Meteoro s=632 side -1: drop 5.25 m, exit 638.71 m, return 630.19 m
+Meteoro s=532 side +1: drop 5.13 m, exit 537.80 m, return 529.58 m
+Banshee s=806 side -1: drop 6.49 m, exit 813.23 m, return 804.38 m
+Misty s=1016 side +1: drop 4.67 m, exit 1020.72 m, return 1011.33 m
+
+PK12 once circuitos, muestras cada 73 m
 Reference setup at 150 and 220 km/h
-Canyon        straight   0/ 88 rescued, side hits   0/176 rescued, 176 contacts,   0 stalled
+Canyon        straight   3/ 88 rescued, side hits   0/176 rescued, 176 contacts,   0 stalled
 Rocky         straight   0/164 rescued, side hits   0/328 rescued, 328 contacts,   0 stalled
 Turnpike      straight   0/ 58 rescued, side hits   0/116 rescued, 116 contacts,   0 stalled
-Misty         straight   0/ 42 rescued, side hits   0/ 84 rescued,  84 contacts,   0 stalled
+Misty         straight   2/ 42 rescued, side hits   0/ 84 rescued,  84 contacts,   0 stalled
 Banshee       straight   0/ 64 rescued, side hits   0/128 rescued, 128 contacts,   0 stalled
 Castle        straight   0/ 66 rescued, side hits   0/132 rescued, 132 contacts,   0 stalled
 Chavoltepec   straight   0/ 32 rescued, side hits   0/ 64 rescued,  64 contacts,   0 stalled
 Galaxy        straight   0/ 30 rescued, side hits   0/ 60 rescued,  60 contacts,   0 stalled
 Meteoro       straight   0/ 52 rescued, side hits   0/104 rescued, 104 contacts,   0 stalled
 Chorros       straight   0/ 82 rescued, side hits   0/164 rescued, 164 contacts,   0 stalled
-Straight: 678 runs, 0 rescues, 0 repeated, 19 prolonged flight, 0 stalled, 0 contacts.
-Impact: 1356 runs, 0 rescues, 0 repeated, 33 prolonged flight, 0 stalled, 1356 contacts.
+Kalimari      straight   0/ 38 rescued, side hits   0/ 76 rescued,  76 contacts,   0 stalled
+Straight: 716 runs, 5 rescues, 0 repeated, 18 prolonged flight, 0 stalled, 0 contacts.
+Impact: 1432 runs, 0 rescues, 0 repeated, 28 prolonged flight, 0 stalled, 1432 contacts.
 
-PK11 / nueve vehículos alternados / intervalos de 19 m
+PK12 once circuitos, muestras cada 19 m
 Fleet, rotating all nine vehicles at 180 and 238 km/h
-Canyon        straight   0/340 rescued, side hits   0/680 rescued, 680 contacts,   0 stalled
-Rocky         straight   0/628 rescued, side hits   0/1256 rescued, 1256 contacts,   0 stalled
+Canyon        straight  12/340 rescued, side hits   0/680 rescued, 680 contacts,   0 stalled
+Rocky         straight   3/628 rescued, side hits   0/1256 rescued, 1256 contacts,   0 stalled
 Turnpike      straight   0/224 rescued, side hits   0/448 rescued, 448 contacts,   0 stalled
-Misty         straight   0/160 rescued, side hits   0/320 rescued, 320 contacts,   0 stalled
+Misty         straight  10/160 rescued, side hits   1/320 rescued, 320 contacts,   0 stalled
 Banshee       straight   0/246 rescued, side hits   0/492 rescued, 492 contacts,   0 stalled
-Castle        straight   0/254 rescued, side hits   0/508 rescued, 508 contacts,   0 stalled
+Castle        straight   2/254 rescued, side hits   2/508 rescued, 508 contacts,   0 stalled
 Chavoltepec   straight   0/124 rescued, side hits   0/248 rescued, 248 contacts,   0 stalled
 Galaxy        straight   0/110 rescued, side hits   0/220 rescued, 220 contacts,   0 stalled
-Meteoro       straight   0/196 rescued, side hits   0/392 rescued, 392 contacts,   0 stalled
+Meteoro       straight   2/196 rescued, side hits   0/392 rescued, 392 contacts,   0 stalled
 Chorros       straight   0/310 rescued, side hits   0/620 rescued, 620 contacts,   0 stalled
-Straight: 2592 runs, 0 rescues, 0 repeated, 101 prolonged flight, 0 stalled, 0 contacts.
-Impact: 5184 runs, 0 rescues, 0 repeated, 178 prolonged flight, 0 stalled, 5184 contacts.
-
-PK11 / validación de las farolas
-Chavoltepec: 12 lamps, min. clearance 1.307 m
-Castle: 33 lamps, min. clearance 1.303 m
-Rocky: 115 lamps, min. clearance 1.305 m
-Canyon: 86 lamps, min. clearance 1.296 m
-Galaxy: 10 lamps, min. clearance 1.309 m
-Misty: 19 lamps, min. clearance 1.301 m
-Meteoro: 0 lamps, min. clearance 0.000 m
-Banshee: 14 lamps, min. clearance 1.307 m
-Turnpike: 55 lamps, min. clearance 1.306 m
-Chorros: 44 lamps, min. clearance 1.310 m
+Kalimari      straight   0/146 rescued, side hits   0/292 rescued, 292 contacts,   0 stalled
+Straight: 2738 runs, 29 rescues, 0 repeated, 101 prolonged flight, 0 stalled, 0 contacts.
+Impact: 5476 runs, 3 rescues, 0 repeated, 142 prolonged flight, 0 stalled, 5476 contacts.

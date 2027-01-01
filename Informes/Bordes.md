@@ -1,47 +1,75 @@
-# PK11 · Bordes, terraplenes y agarre
+# PK12 · Golpes, roces y caídas
 
-## La misma maniobra antes y después
+## Rocky Pass
 
-En el Cañón, al seguir recto hacia el exterior del puente, el kart antes caía 11,9 m y necesitaba rescate. Ahora toca la barrera cerca del metro 2740 y sigue en marcha. Tres segundos después circula a 183 km/h. El ensayo de derrape en Rocky Pass bajo la lluvia también terminó en pista, a 186 km/h.
+Con el acelerador a fondo durante dos minutos, mantener la dirección neutra permitía recorrer el 88 % de lo que recorría un piloto que seguía el centro de la pista. Ahora permite recorrer el **38 %**. En ambos ensayos se sale a 180 km/h del metro 30 con cambio automático y sin rivales, recogidas ni tráfico. No hubo rescates en ninguna de las cuatro pasadas.
 
-| Prueba de 2,5 s | Casos con rescate al seguir recto | Casos con rescate tras golpe lateral | Casos con avance inferior a 12 m |
+| Dirección | Avance PK11 | Avance PK12 | Promedio PK11 | Promedio PK12 |
+|---|---:|---:|---:|---:|
+| Seguir el eje de la carretera | 5.871 m | 5.664 m | 176,1 km/h | 169,9 km/h |
+| Sin girar | 5.158 m | 2.178 m | 154,8 km/h | 65,3 km/h |
+
+En la galería, el ensayo parte a 180 km/h junto al muro derecho. El ángulo se mide desde la tangente de la carretera. La última columna mide cuánto se aparta el kart del muro durante las dos décimas siguientes al contacto.
+
+| Ángulo | Velocidad tras impacto PK11 | Velocidad tras impacto PK12 | Separación PK12 |
+|---:|---:|---:|---:|
+| 10° | 178,3 km/h | 156,9 km/h | 0,60 m |
+| 30° | 162,0 km/h | 119,9 km/h | 0,64 m |
+| 60° | 112,0 km/h | 58,0 km/h | 0,64 m |
+| 90° | 43,2 km/h | 0,0 km/h | 0,65 m |
+
+Al chocar, la velocidad paralela a la pared disminuye con el ángulo. El retroceso perpendicular devuelve hasta el 13 % de la velocidad de aproximación, con un máximo de 5,4 m/s. El neumático disipa ese impulso. El roce sostenido acumula fricción incluso con turbo. Al corregir, la fricción se desvanece y el kart puede salir a baja velocidad. Un golpe de más de 6 m/s contra la pared vacía la carga de derrape.
+
+## Dónde se puede caer
+
+Una línea discontinua roja y ámbar avisa de los tramos abiertos. Las distancias se miden desde la meta en el sentido de carrera. Una colisión entre pilotos concede 0,8 s de margen para contravolantear al borde.
+
+| Circuito | Izquierda (m) | Derecha (m) |
+|---|---|---|
+| Cañón | 2848–2924 | 2104–2180 |
+| Rocky Pass | 1004–1036 y 5104–5156 | 4220–4256 |
+| Castillo | 646–688 | 896–940 |
+| Órbita | 480–512 | — |
+| Meteoro | 628–696 | 528–560 |
+| Banshee | 806–820 | — |
+| Polvito | — | 1012–1040 |
+
+Se forzó una salida por cada una de las doce aperturas. El kart cayó de 3,86 a 8,03 m, reapareció detrás del punto de salida y avanzó al menos 40 m en los cuatro segundos siguientes al recuperar la dirección. En todos los casos se canceló la gorra lanzada antes de la caída y se bloqueó la activación de la cabeza durante el rescate.
+
+La clasificación durante una caída se calcula desde el último lugar seguro. Se bloquean los intercambios y el juego espera a que se confirme el aterrizaje para validar una vuelta en salto libre. La recuperación conserva espacio de aceleración antes de saltos. El control de atajos compara la distancia realmente recorrida en vuelo con el avance sobre la ruta cuando falta suelo. Descuenta las correcciones de solapamiento entre karts y respeta los empalmes y saltos previstos del circuito. También se verificó el reinicio manual tras cruzar la meta en el aire y una caída por debajo de la calzada.
+
+## Ensayos de estrés en once circuitos
+
+| Configuración | Rescates al seguir recto | Rescates tras choque lateral | Atascos o rescates repetidos |
 |---|---:|---:|---:|
-| PK10, nueve pistas, 150 y 220 km/h | 434 de 596 | 852 de 1192 | 712 de 1788 |
-| PK11, mismas posiciones y velocidades | 0 de 596 | 0 de 1192 | 0 de 1788 |
-| PK11, Chorros, 150 y 220 km/h | 0 de 82 | 0 de 164 | 0 de 246 |
-| PK11, diez pistas, nueve vehículos alternados, 180 y 238 km/h | 0 de 2592 | 0 de 5184 | 0 de 7776 |
+| Cada 73 m a 150 y 220 km/h | 5 de 716 | 0 de 1.432 | 0 |
+| Cada 19 m, nueve vehículos alternados a 180 y 238 km/h | 29 de 2.738 | 3 de 5.476 | 0 |
 
-Cada prueba parte de una posición fija a la velocidad indicada. En el primer caso se mantiene el acelerador con la dirección neutra. En el segundo se coloca al jugador cerca del borde y a un rival a su lado, orientado hacia él. Tras 28 pasos de simulación, unos 233 ms, el jugador corrige hacia la carretera. El motor registró contacto entre los dos karts en los 6540 ensayos laterales de PK11.
+Se simularon 10.362 maniobras de 2,5 s a 120 Hz. En los golpes laterales un rival empuja al kart cerca del borde y el jugador comienza a corregir a los 233 ms. Los tres rescates tras un golpe ocurrieron en Polvito (uno) y Castillo (dos). La prueba exige que cada caída pase por una zona abierta y concede tres segundos extra tras la recuperación para comprobar que el kart vuelve a avanzar al menos 12 m. Estas cifras miden maniobras deliberadas de estrés y no predicen la frecuencia de caídas en una carrera normal.
 
-La primera serie toma una muestra cada 73 m desde el metro 17. La de vehículos toma una cada 19 m desde el metro 4 y alterna la configuración del piloto. En ambas se simulan 300 pasos a 120 Hz con cambio automático, sin tráfico, objetos ni control de IA. Las cifras representan situaciones de estrés deliberadas. No estiman la frecuencia de caídas en carreras normales.
-
-## Cómo responde el kart
-
-- Se comprueba qué suelo continúa a cada lado del asfalto y hasta dónde puede avanzar un parachoques antes de tocar una pared, una roca o una valla. El perfil se calcula cada 4 m con los modelos originales. En la simulación se interpola el ancho libre y se descuenta el espacio ocupado por el vehículo. Así se puede pisar hierba o grava y perder velocidad, sin terminar detrás de una pared por haber detectado suelo al otro lado.
-- En curvas de riesgo se añaden tramos de riel exterior. Para seleccionarlos se compara la trayectoria recta con la posición de la pista 44 m por delante. El resto se protege con límites físicos en el extremo del terreno. Cuando hay un roce, se conserva la mayor parte de la velocidad tangencial. Un impacto perpendicular frena mucho más.
-- En Chorros el riel izquierdo está a 7,15 m del eje y la montaña derecha a 7,30 m. Se comprobaron ambos límites cada metro durante la vuelta. Las 44 farolas quedan a la izquierda.
-- Para entrar en un desvío se comprueba que el jugador haya girado hacia él al aproximarse. Los golpes no abren el límite por sí solos. Se retiraron las cuatro rampas artificiales del Cañón, Castillo y Meteoro. Se conservaron los saltos del muelle de Polvito, el puente de Chavoltepec y la discontinuidad del tablero en Banshee. El muelle se recorrió en 15 combinaciones de velocidad y acelerador.
-- En mojado, la pérdida máxima de respuesta al giro se redujo del 15 % al 5,5 % y al contravolante queda en 2,4 %. Al repetir la misma entrada en Turnpike durante 3,2 s, la separación lateral máxima entre seco y mojado bajó de 1,357 m a 0,451 m. En recta, la diferencia lateral fue nula.
+El muelle de Polvito superó las quince combinaciones de velocidad y acelerador. La prueba de lluvia de Turnpike midió 0,451 m de diferencia lateral respecto al seco en 3,2 s con la misma entrada. En recta la diferencia fue nula.
 
 ## Repetir las pruebas
 
-Desde la raíz del proyecto, con un compilador C++17. En Windows se puede sustituir `clang++` por `zig c++`.
+Desde la raíz del proyecto con Clang C++17 o sustituyendo `clang++` por `zig c++` en Windows.
 
 ```powershell
-$sim = "Source/PuchiKart/Sim/Race.cpp"
-foreach ($prueba in "EdgeTests","CliffTests","WetTests","DockRoute") {
-    clang++ -std=c++17 -O2 -ffp-contract=off "Tests/Sim/$prueba.cpp" $sim -o "$prueba.exe"
+$dir = "Source/PuchiKart/Sim"
+foreach ($prueba in "BarrierTests","EdgeTests","CliffTests","WetTests","DockRoute") {
+    clang++ -std=c++17 -O2 -ffp-contract=off -I $dir "Tests/Sim/$prueba.cpp" "$dir/Race.cpp" -o "$prueba.exe"
     if ($LASTEXITCODE -ne 0) { throw $prueba }
     & ".\$prueba.exe"
     if ($LASTEXITCODE -ne 0) { throw $prueba }
 }
 .\EdgeTests.exe --fleet
-clang++ -std=c++17 -O2 -ffp-contract=off Tools/Tracks/check_surfaces.cpp $sim -o Terrain.exe
+if ($LASTEXITCODE -ne 0) { throw "EdgeTests --fleet" }
+clang++ -std=c++17 -O2 -ffp-contract=off Tools/Tracks/check_surfaces.cpp "$dir/Race.cpp" -o Terrain.exe
+if ($LASTEXITCODE -ne 0) { throw "Terrain" }
 .\Terrain.exe
 ```
 
-`CliffTests` y `WetTests` admiten una carpeta existente como argumento para guardar trayectorias CSV. La cabecera `SurfaceData.h` viene generada. Sólo para reconstruirla o contrastarla mediante `python Tools/Tracks/surfaces.py --check` se necesitan las mallas fuente originales y las dependencias del generador.
+Para comparar con PK11, compilar el mismo `BarrierTests.cpp` con `-DPK11_REFERENCE`, apuntando la inclusión y el archivo `Race.cpp` a la copia de PK11. Para reconstruir o comprobar las tablas de superficie, consultar [Terrenos](Terrenos.md).
 
-Resultados por pista en [Bordes](../Tests/Sim/Bordes.txt), [Caídas](../Tests/Sim/Caidas.txt), [Terrenos](../Tests/Sim/Terrenos.txt), [Muelle](../Tests/Sim/Muelle.txt) y [Lluvia](../Tests/Sim/Lluvia.txt).
+Resultados de [impactos y recuperación](../Tests/Sim/Barreras.txt), [bordes](../Tests/Sim/Bordes.txt), [cuatro trayectorias de riesgo](../Tests/Sim/Caidas.txt), [terrenos](../Tests/Sim/Terrenos.txt), [muelle](../Tests/Sim/Muelle.txt) y [lluvia](../Tests/Sim/Lluvia.txt).
 
-Los ensayos ejecutan el simulador C++ de carrera. Queda por revisar en UE5 la alineación visual de los rieles con el entorno y la sensación al mando. Los perfiles aproximan el borde y el terreno continuo. No se comprueba cada objeto decorativo por separado. Un salto intencional mal calculado en un desvío todavía puede terminar en rescate.
+Las pruebas ejecutan el simulador C++ de carrera. Queda por revisar en UE5 la posición visual de las marcas y los rieles, la cámara y la sensación de conducción al mando. Los perfiles físicos aproximan el terreno continuo. La decoración individual puede quedar fuera del perfil.

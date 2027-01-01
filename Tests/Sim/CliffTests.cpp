@@ -54,9 +54,9 @@ bool Run(const Scenario& test,const char* dir) {
     grid[0]=test.kart;
     Require(race.LoadCsv(route.c_str()) && race.Start(grid,31) && race.surfaces.Active(),"load course");
     if (std::string(test.map)=="Canyon") {
-        for (int s=0;s<race.length;++s)
-            Require(race.surfaces.Obstacle(s,1,race.Sample(s).halfWidth,0.,0.)>0. &&
-                    race.surfaces.Obstacle(s,-1,race.Sample(s).halfWidth,0.,0.)>0.,"canyon shoulders");
+        for (int s=0;s<race.length;++s) for (int side:{-1,1})
+            Require((race.surfaces.Obstacle(s,side,race.Sample(s).halfWidth,0.,0.)==0.)==
+                    race.surfaces.Cliff(s,side),"open only at the marked drops");
     }
     race.countdown=0.;
     race.autoShift=true;

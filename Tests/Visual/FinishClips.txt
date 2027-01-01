@@ -1,0 +1,3 @@
+PASS: 23 PKD2 banks, 3 new dances x 46 rigs, 544 samples per bank at 24 Hz
+PASS: 25024 skinned poses, loop closure, rotations, reaction, largest ground error 0.000000 m
+PASS 24576 finishers and 1382400 samples: paired clients, 4 routines per group, hit blend, recovery, loops and fallback.

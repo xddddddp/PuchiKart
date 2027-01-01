@@ -124,14 +124,14 @@ void Loop(int players,const std::string& folder, int selectedMap) {
         }
     }
     std::array<Race,Drivers> races;
-    const std::string map=grid.map==9?"Chorros":grid.map==8?"Turnpike":"Chavoltepec";
+    const std::string map=grid.map==11?"London":grid.map==10?"Kalimari":grid.map==9?"Chorros":grid.map==8?"Turnpike":"Chavoltepec";
     const std::string route=Read(folder+"/"+map+".csv"), items=Read(folder+"/"+map+"_items.csv");
     Check(!route.empty() && !items.empty(),"missing assets");
     for(int j=0;j<players;++j) {
         Race& r=races[j];
         Check(r.LoadCsv(route.c_str(),items.c_str()),"load circuit");
-        r.trafficEnabled=grid.map>=8;
-        r.lapsToRun=grid.map==9?3:1;
+        r.trafficEnabled=grid.map>=8 && grid.map<=10;
+        r.lapsToRun=grid.map>=9?3:1;
         std::array<Build,Drivers> builds{};
         for (int k=0;k<Drivers;++k) {
             const Grid& set=net[j].Setup();
@@ -170,7 +170,8 @@ void Loop(int players,const std::string& folder, int selectedMap) {
                 // A neutral stick now keeps the world bearing. Drive each
                 // human with a short preview of the local bend and lane.
                 const Car& c=races[j].cars[net[j].Slot()];
-                const double lane=grid.map==8?(j%2==0?3.9:-3.9):0.;
+                const double lane=grid.map==8?(j%2==0?3.9:-3.9):
+                    (grid.map==9 && races[j].HazardAhead(c.distance)>0.?-4.55:0.);
                 const Pose turn=races[j].Sample(c.distance+std::max(3.,c.speed*.29));
                 const double error=std::remainder(turn.yaw-c.heading,6.283185307179586);
                 in.steer=std::clamp(.09*(lane-c.lateral)+2.3*error,-1.,1.);
@@ -223,7 +224,12 @@ void Loop(int players,const std::string& folder, int selectedMap) {
     for(int i=1;i<connected;++i) {
         Check(received[i]==received[0] && races[i].done,"all frames drained");
         Check(races[i].traffic.size()==races[0].traffic.size() &&
-            races[i].traffic.empty()==(grid.map<8),"same traffic mode");
+            (races[i].traffic.empty() && !races[i].train.enabled)==(grid.map<8 || grid.map==11),"same traffic mode");
+        if(grid.map==10) {
+            const auto& train=races[i].train;
+            Check(train.enabled && train.lead==races[0].train.lead &&
+                  train.eta[0]==races[0].train.eta[0] && train.eta[1]==races[0].train.eta[1],"same train clock");
+        }
         if(grid.map==9) {
             const auto& slide=races[i].rockSlide;
             Check(slide.Active() && slide.progress==races[0].rockSlide.progress && slide.lane==races[0].rockSlide.lane &&
@@ -277,4 +283,6 @@ int main(int argc,char** argv) {
     Loop(2,argv[1],0);
     Loop(8,argv[1],8);
     Loop(8,argv[1],9);
+    Loop(8,argv[1],10);
+    Loop(8,argv[1],11);
 }

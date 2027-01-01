@@ -33,16 +33,18 @@ constexpr int MaxFrames = 300;
 constexpr double TickSeconds = 1./60.;
 constexpr double ReadyTimeout = 120.;
 constexpr double IdleTimeout = 10.;
-constexpr Byte Version = 11;
-enum class Code : Byte { Hello=1, Lobby, Setup, Loaded, Play, Command, Sync, Alive, Finished, Reopen };
+constexpr Byte Version = 13;
+enum class Code : Byte { Hello=1, Lobby, Setup, Loaded, Play, Command, Sync, Alive, Finished, Reopen, Totals, NextHeat };
 using Packet = std::array<Byte,PacketSize>;
 static_assert(Drivers<=8 && 8+2*Drivers<=PacketSize-Header);
 
 int Payload(Code type) {
     switch (type) {
     case Code::Hello: return 7;
-    case Code::Lobby: return 8+2*Drivers;
-    case Code::Setup: return 5+Drivers*2;
+    case Code::Lobby: return 9+2*Drivers;
+    case Code::Totals: return 3*Drivers;
+    case Code::NextHeat: return 1;
+    case Code::Setup: return 6+Drivers*2;
     case Code::Loaded: case Code::Play: case Code::Alive:
     case Code::Finished: case Code::Reopen: return 0;
     case Code::Command: return CommandSize;
@@ -59,7 +61,8 @@ unsigned Unpack32(const Byte* p) {
 }
 bool Choice(int pilot,int vehicle) { return pilot>=0 && pilot<PilotCount && vehicle>=0 && vehicle<VehicleCount; }
 bool Legal(const Grid& grid) {
-    if (grid.map<0 || grid.map>=TrackCount) return false;
+    if (grid.map<0 || grid.map>=TrackCount || grid.series<0 || grid.series>SeriesCount ||
+        grid.heat<0 || grid.heat>=HeatCount || grid.map!=Course(grid.series,grid.heat,grid.map)) return false;
     for (int i=0;i<Drivers;++i) if (!Choice(grid.pilots[i],grid.cars[i])) return false;
     return true;
 }
@@ -72,14 +75,14 @@ void PackCommand(Byte* dst,const Input& in) {
     const double steer=std::isfinite(in.steer) ? std::clamp(in.steer,-1.,1.) : 0.;
     dst[2]=Byte((steer+1.)*127.+.5);
     dst[3]=Byte(unsigned(in.drift) | unsigned(in.shiftUp)<<1 | unsigned(in.shiftDown)<<2 |
-        unsigned(in.use)<<3 | unsigned(in.back)<<4 | unsigned(in.recover)<<5 | unsigned(in.assisted)<<6);
+        unsigned(in.use)<<3 | unsigned(in.back)<<4 | unsigned(in.recover)<<5 | unsigned(in.assisted)<<6 | unsigned(in.emote)<<7);
 }
 bool ReadCommand(const Byte* src,Input& in) {
-    if (src[2]==255 || (src[3]&128)) return false;
+    if (src[2]==255) return false;
     in.throttle=src[0]/255.; in.brake=src[1]/255.; in.steer=(int(src[2])-127)/127.;
     in.drift=(src[3]&1)!=0; in.shiftUp=(src[3]&2)!=0; in.shiftDown=(src[3]&4)!=0;
     in.use=(src[3]&8)!=0; in.back=(src[3]&16)!=0; in.recover=(src[3]&32)!=0;
-    in.assisted=(src[3]&64)!=0;
+    in.assisted=(src[3]&64)!=0; in.emote=(src[3]&128)!=0;
     return true;
 }
 // Preserve press edges between physics frames, even at a high render rate.
@@ -88,12 +91,12 @@ void Merge(Input& pending,const Input& sample) {
     pending.throttle=sample.throttle; pending.brake=sample.brake;
     pending.steer=sample.steer; pending.drift=sample.drift; pending.assisted=sample.assisted;
     pending.shiftUp|=sample.shiftUp; pending.shiftDown|=sample.shiftDown;
-    pending.recover|=sample.recover;
+    pending.recover|=sample.recover; pending.emote|=sample.emote;
     if (sample.use) pending.back=sample.back;
     pending.use|=sample.use;
 }
 void ClearEdges(Input& in) {
-    in.shiftUp=in.shiftDown=in.use=in.back=in.recover=false;
+    in.shiftUp=in.shiftDown=in.use=in.back=in.recover=in.emote=false;
 }
 bool PendingError(int error) {
     return error==WSAEWOULDBLOCK || error==WSAEINPROGRESS || error==WSAEALREADY;
@@ -154,6 +157,23 @@ struct Network::State {
     unsigned mask=0, sequence=0, votes=0, revision=0, results=0;
     double age=0, heartbeat=0, accumulator=0, loading=0;
     Grid setup{};
+    Standings scores{};
+    bool scored=false;
+    bool More() const {return setup.series>0 && setup.heat+1<HeatCount;}
+    void NextHeat() {
+        ++setup.heat;
+        setup.map=Course(setup.series,setup.heat,setup.map);
+        ready=running=finished=scored=false;
+        sequence=results=0; readIndex=count=0;
+        heartbeat=loading=accumulator=0.;
+        pending={};
+        for(Peer& member:peers) member.loaded=false;
+        if(hosting) {
+            Packet p=Message(Code::NextHeat);
+            p[4]=Byte(setup.heat);
+            Broadcast(p);
+        }
+    }
     std::array<Input,Drivers> pending{};
     std::array<Frame,MaxFrames> frames{};
     int readIndex=0, count=0;
@@ -192,6 +212,7 @@ struct Network::State {
         Packet out=Message(Code::Lobby);
         dirty=false;
         out[7]=Byte(setup.map);
+        out[12+2*Drivers]=Byte(setup.series);
         Pack32(out.data()+8,revision);
         for (int i=0;i<Drivers;++i) {
             out[12+i*2]=Byte(setup.pilots[i]);
@@ -210,6 +231,8 @@ struct Network::State {
             if (transport) transport->Reopen();
         }
         ++revision;
+        setup.heat=0;
+        setup.map=Course(setup.series,0,setup.map);
         started=running=ready=finished=localVote=false;
         results=sequence=votes=0;
         heartbeat=loading=accumulator=0;
@@ -251,10 +274,21 @@ struct Network::State {
             }
             return false;
         }
+        if (type==Code::Totals && running && setup.series) {
+            for(int k=0;k<Drivers;++k) {
+                if(p[3*k]>60 || p[3*k+1]>HeatCount || p[3*k+2]>Drivers)return false;
+                scores.points[k]=p[3*k];scores.wins[k]=p[3*k+1];scores.last[k]=p[3*k+2];
+            }
+            scored=true;
+            return true;
+        }
+        if (type==Code::NextHeat && running && finished && scored && More() && p[0]==setup.heat+1) {
+            NextHeat(); return true;
+        }
         if (type==Code::Reopen && started) { Reopen(); return true; }
         if (type==Code::Lobby && !started) {
             if (p[0]<1 || p[0]>=Drivers || !(p[1]&1) || !(p[1]&(1u<<p[0])) || (p[2]&~p[1])) return false;
-            slot=p[0]; mask=p[1]; votes=p[2]; setup.map=p[3];
+            slot=p[0]; mask=p[1]; votes=p[2]; setup.map=p[3];setup.series=p[8+2*Drivers];setup.heat=0;
             if (revision!=Unpack32(p+4)) { revision=Unpack32(p+4); localVote=false; }
             for (int k=0;k<Drivers;++k) {
                 setup.pilots[k]=p[8+2*k]; setup.cars[k]=p[9+2*k];
@@ -263,6 +297,7 @@ struct Network::State {
         }
         if (type==Code::Setup && !started && slot>=1) {
             setup.map=p[0]; setup.seed=Unpack32(p+1);
+            setup.series=p[5+2*Drivers]; setup.heat=0; scores={};scored=false;
             for (int k=0;k<Drivers;++k) {
                 setup.pilots[k]=p[5+2*k];
                 setup.cars[k]=p[6+2*k];
@@ -377,7 +412,7 @@ bool Network::Open(int port,const char* ipv4) {
     }
     return true;
 }
-void Network::Poll(double dt,int pilot,int vehicle,int map) {
+void Network::Poll(double dt,int pilot,int vehicle,int map,int series) {
     if (!state_ || !std::isfinite(dt) || dt<0) return;
     State& s=*state_;
     s.age+=dt;
@@ -390,8 +425,10 @@ void Network::Poll(double dt,int pilot,int vehicle,int map) {
     }
     if (s.hosting) {
         if (!s.started) {
-            if (map<0 || map>=TrackCount) { Fail("Invalid track."); return; }
-            if (map!=s.setup.map) {
+            map=Course(series,0,map);
+            if (map<0 || map>=TrackCount || series<0 || series>SeriesCount) { Fail("Invalid track."); return; }
+            if (map!=s.setup.map || series!=s.setup.series) {
+                s.setup.series=series;
                 s.setup.map=map; ++s.revision;
                 s.votes=0; s.localVote=false; s.dirty=true;
             }
@@ -431,7 +468,14 @@ void Network::Poll(double dt,int pilot,int vehicle,int map) {
         }
         // Do not let a slow renderer lose the last frames. A still-connected
         // peer with a divergent simulation can recover at the next lobby.
-        if (s.finished && (s.results==s.mask || s.loading>=30.)) s.Reopen();
+        if (s.finished && (s.results==s.mask || s.loading>=30.)) {
+            if(s.More()) {
+                if(s.loading>=Intermission) {
+                    for(int i=1;i<Drivers;++i)if((s.mask&~s.results)&(1u<<i))s.Detach(i);
+                    s.NextHeat();
+                }
+            } else s.Reopen();
+        }
         if (!s.started && (s.dirty || s.heartbeat<=0)) {
             s.Lobby(); s.heartbeat=1.;
         } else if (s.heartbeat<=0) {
@@ -486,7 +530,7 @@ bool Network::CanStart() const {
 bool Network::Start(Grid grid) {
     if (!CanStart()) { error_="Faltan pilotos por confirmar."; return false; }
     State& s=*state_;
-    if (grid.map!=s.setup.map || grid.pilots[0]!=s.pilot || grid.cars[0]!=s.vehicle) {
+    if (grid.heat!=0 || grid.series!=s.setup.series || grid.map!=s.setup.map || grid.pilots[0]!=s.pilot || grid.cars[0]!=s.vehicle) {
         error_="La selección cambió. Confirma otra vez."; return false;
     }
     for (int i=1;i<Drivers;++i) if (s.mask&(1u<<i)) {
@@ -505,9 +549,10 @@ bool Network::Start(Grid grid) {
     }
     if(s.transport)s.transport->Seal();
     for (int i=1;i<Drivers;++i) if (!(s.mask&(1u<<i))) s.Detach(i);
-    s.setup=grid; s.started=true; s.loading=0;
+    s.setup=grid; s.scores={};s.scored=false;s.started=true; s.loading=0;
     Packet out=Message(Code::Setup);
     out[4]=Byte(grid.map);
+    out[9+2*Drivers]=Byte(grid.series);
     Pack32(out.data()+5,grid.seed);
     for (int i=0;i<Drivers;++i) {
         out[9+2*i]=Byte(grid.pilots[i]);
@@ -568,13 +613,30 @@ bool Network::Next(Frame& frame) {
     s.Broadcast(out);
     return true;
 }
-void Network::EndRace() {
+void Network::EndRace(const Standings& scores) {
     if (!Running()) return;
     State& s=*state_;
     s.finished=true; s.loading=0;
-    if (s.hosting) s.results|=1;
+    if (s.hosting) {
+        s.results|=1;
+        if(s.setup.series) {
+            s.scores=scores; s.scored=true;
+            Packet totals=Message(Code::Totals);
+            for(int k=0;k<Drivers;++k) {
+                totals[4+3*k]=Byte(scores.points[k]);
+                totals[5+3*k]=Byte(scores.wins[k]);
+                totals[6+3*k]=Byte(scores.last[k]);
+            }
+            s.Broadcast(totals);
+        }
+    }
     else if (!s.peers[0].Push(Message(Code::Finished))) Fail("No se pudo confirmar el resultado.");
 }
+const Standings& Network::Scores() const {
+    static const Standings empty{};
+    return state_?state_->scores:empty;
+}
+bool Network::ScoresReady() const {return state_&&state_->scored;}
 bool Network::Active() const { return state_!=nullptr; }
 bool Network::Server() const { return state_ && state_->hosting; }
 bool Network::Started() const { return state_ && state_->started; }

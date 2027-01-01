@@ -1,16 +1,17 @@
 Canyon side -1: contact with solid geometry and forward motion OK
 Rocky side -1: contact with solid geometry and forward motion OK
 Rocky side +1: contact with solid geometry and forward motion OK
-Banshee       2329.766 m, missing center 0.75 m, patches 5, extra edges 91.0%, visible rail 2.66%, colliders 100.00%
-Canyon        3216.856 m, missing center 0.00 m, patches 0, extra edges 27.0%, visible rail 18.96%, colliders 100.00%
-Castle        2402.096 m, missing center 0.00 m, patches 0, extra edges 51.1%, visible rail 16.07%, colliders 100.00%
+Banshee       2329.766 m, missing center 0.75 m, patches 5, extra edges 91.0%, visible rail 2.66%, colliders 99.70%
+Canyon        3216.856 m, missing center 0.00 m, patches 0, extra edges 27.0%, visible rail 18.96%, colliders 97.64%
+Castle        2402.096 m, missing center 0.00 m, patches 0, extra edges 51.1%, visible rail 16.07%, colliders 98.21%
 Chavoltepec   1166.920 m, missing center 0.00 m, patches 10, extra edges 49.3%, visible rail 8.91%, colliders 98.33%
-Galaxy        1045.696 m, missing center 0.00 m, patches 14, extra edges 65.9%, visible rail 6.12%, colliders 98.66%
-Meteoro       1863.212 m, missing center 0.00 m, patches 0, extra edges 53.3%, visible rail 7.41%, colliders 100.00%
-Misty         1514.166 m, missing center 0.00 m, patches 10, extra edges 55.4%, visible rail 31.57%, colliders 98.71%
-Rocky         5954.587 m, missing center 0.00 m, patches 6, extra edges 53.3%, visible rail 14.38%, colliders 99.90%
+Galaxy        1045.696 m, missing center 0.00 m, patches 14, extra edges 65.9%, visible rail 6.12%, colliders 97.13%
+Meteoro       1863.212 m, missing center 0.00 m, patches 0, extra edges 53.3%, visible rail 7.41%, colliders 97.32%
+Misty         1514.166 m, missing center 0.00 m, patches 10, extra edges 55.4%, visible rail 31.57%, colliders 97.79%
+Rocky         5954.587 m, missing center 0.00 m, patches 6, extra edges 53.3%, visible rail 14.38%, colliders 98.89%
 Turnpike      2121.061 m, missing center 0.00 m, patches 0, extra edges 48.8%, visible rail 0.00%, colliders 100.00%
 Chorros       2947.105 m, missing center 0.00 m, patches 0, extra edges 0.0%, visible rail 0.00%, colliders 100.00%
+Kalimari      1387.738 m, missing center 0.00 m, patches 0, extra edges 94.5%, visible rail 0.00%, colliders 100.00%
   Misty gap at -124.11,177.09 s 974.8 d -26.8
   Misty gap at -98.17,171.11 s 1002.8 d -32.1
   Misty gap at -68.91,169.50 s 1040.5 d -19.5

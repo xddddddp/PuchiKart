@@ -162,12 +162,12 @@ void Airborne() {
 }
 
 void Profiles() {
-    for (const std::string name:{"Rocky","Misty","Turnpike","Canyon","Castle","Meteoro","Banshee","Chavoltepec","Galaxy","Chorros"}) {
+    for (const std::string name:{"Rocky","Misty","Turnpike","Canyon","Castle","Meteoro","Banshee","Chavoltepec","Galaxy","Chorros","Kalimari","London"}) {
         auto r=Setup(name,-1,85.,0.);
         r.cars[0].speed=0.;
         for (int j=0;j<Hz*4;++j) r.StepPlayers(Dt,{},All);
         const double water=r.cars[0].wetness;
-        const bool rain=(name=="Rocky" || name=="Misty" || name=="Turnpike" || name=="Chorros");
+        const bool rain=(name=="Rocky" || name=="Misty" || name=="Turnpike" || name=="Chorros" || name=="London");
         std::printf("%s %.3f\n",name.c_str(),water);
         Require(rain?water>.1:water==0.,"automatic weather profile");
     }
@@ -217,5 +217,5 @@ int main(int argc,char** argv) {
         Export(std::string(argv[1])+"/dry.csv",dry);
         Export(std::string(argv[1])+"/wet.csv",wet);
     }
-    std::puts("PASS: ten weather profiles, fixed inputs, 30/120/144 fps, neutral steering, acceleration, underpass, flight and corner exit.");
+    std::puts("PASS: twelve weather profiles, fixed inputs, 30/120/144 fps, neutral steering, acceleration, underpass, flight and corner exit.");
 }

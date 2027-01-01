@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Race.h"
+#include "Series.h"
 #include "PacketTransport.h"
 
 namespace pk {
@@ -10,6 +10,7 @@ struct Grid {
     unsigned seed = 0;
     int pilots[Drivers]{};
     int cars[Drivers]{};
+    int series=0,heat=0;
 };
 
 struct Frame {
@@ -32,7 +33,7 @@ public:
     bool Host(int port);
     bool Join(const char* ipv4,int port);
     bool OpenOnline(PacketTransport& transport);
-    void Poll(double dt,int pilot,int vehicle,int map=0);
+    void Poll(double dt,int pilot,int vehicle,int map=0,int series=0);
     bool SetReady(bool value);
     bool LocalReady() const;
     bool Occupied(int slot) const;
@@ -43,7 +44,9 @@ public:
     void Ready();
     void Submit(const Input& input);
     bool Next(Frame& frame);
-    void EndRace();
+    void EndRace(const Standings& scores=Standings{});
+    const Standings& Scores() const;
+    bool ScoresReady() const;
     void Close();
     bool Active() const;
     bool Server() const;

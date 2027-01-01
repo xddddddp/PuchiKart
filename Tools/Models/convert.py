@@ -14,7 +14,7 @@ from virtual import CUSTOM, seated
 VERTEX = np.dtype([('v','<f4',8),('color','u1',4)])
 LENGTH = {'HotRod':2.65,'WildWing':2.80,'SpeedStar':2.95,'Moto':2.125,'Junior':2.60,
           'Jon':2.65,'MotoNew':2.22,'Bala':2.06,'BulletBike':2.25}
-HIDDEN = {'Meteoro':{0,5,17},'Castle':{0,*range(41,53),57}, 'Chavoltepec':{0,8,11,27},
+HIDDEN = {'London':{*range(1,14,2),14,15,19},'Meteoro':{0,5,17},'Castle':{0,*range(41,53),57}, 'Chavoltepec':{0,8,11,27},
           'Canyon':{0,5,*range(8,14),16,17}, 'Nono':{0},'Junior':{1},'Garage':{6,7}}
 FWD = np.array([[0,0,1],[-1,0,0],[0,1,0]])
 WORLD = np.array([[1,0,0],[0,0,1],[0,1,0]])
@@ -23,7 +23,7 @@ BACK = np.array([[0,0,-1],[1,0,0],[0,1,0]])
 def axis(name):
     if name in MAPS or name=='Farola':
         return WORLD
-    return BACK if name in ('Start',) else FWD
+    return BACK if name in ('Start','Train') else FWD
 
 BODY = {'TrafficCar':(4.10,1.90,1.34),'TrafficVan':(5.2,2.,2.16),'TrafficTruck':(6.8,2.25,2.60)}
 
@@ -93,6 +93,13 @@ def regularize(s,v,n,base):
         if name=='WildWing':
             # Source is an exchangeable bare body with empty wheel arches.
             v[:,1] += .145
+    elif name=='Train':
+        # Long nose faces -Z in the supplied Dr14, +X in game.
+        v -= (v.max(0)+v.min(0))/2
+        v[:,1] -= v[:,1].min()
+        scale=np.array([4.1,6.1,18.])/np.ptp(v,axis=0)
+        v*=scale
+        n=unit(n/scale)
     elif name=='Rockfall':
         v -= (v.max(0)+v.min(0))/2
         v[:,1] -= v[:,1].min()
@@ -212,6 +219,18 @@ def texture(scene,tex,masked,low):
             data = z.read('textures/Map__8.png' if tex==1 else 'textures/Map__11.png')
         img = Image.open(BytesIO(data)).convert('RGBA').resize(img.size,Image.Resampling.LANCZOS)
     limit = 2048 if scene.name=='Stars' else 1024 if scene.name in MAPS or scene.name in ('Garage','Start','Space') else 512
+    if scene.name=='Kalimari' and tex in (7,8):
+        # Alpha was stripped on both the trackbed and fences. The owner's
+        # texture archive contains the original mask and mirrored sleepers.
+        with zipfile.ZipFile(scene.path.with_name('3ds-mario-kart-7-n64-kalimari-desert.zip')) as z:
+            raw=z.read('textures/n64kd_saku01.png' if tex==7 else 'textures/n64kd_senro01.png')
+        img=Image.open(BytesIO(raw)).convert('RGBA')
+        if tex==8:
+            # UE's shared sampler repeats. Encode GL_MIRRORED_REPEAT in the tile.
+            pixels=np.asarray(img)
+            pixels=np.vstack([pixels,pixels[::-1]])
+            img=Image.fromarray(np.hstack([pixels,pixels[:,::-1]]))
+    if scene.name=='Train': limit=1024
     if scene.name=='Puchi': limit=384
     if low:
         limit = 128
@@ -324,6 +343,9 @@ def finish(name,key,pieces,low):
     elif name=='Puchi':
         cell = np.where(v[:,2:3]>.59,.038,.061) if low else np.where(v[:,2:3]>.59,.0165,.026)
         v,f = cluster(v,f,cell,key[0]>=0)
+    elif name=='Train' and key[0]>=0:
+        # Four copies of the vehicle can be on screen at a crossing.
+        v,f = cluster(v,f,.046,True)
     elif name=='Buddha':
         # Keep the four expressions and the scanner's UV seams in one draw.
         v,f = cluster(v,f,.019,True)
@@ -431,7 +453,8 @@ def build(name,low=False):
             color[:,:rgba.shape[1]] *= rgba
         masked = (mat.get('alphaMode','OPAQUE') in ('BLEND','MASK') or
                   (name=='Tori' and p.get('material')==6) or
-                  (name=='Canyon' and p.get('material') in (1,2)))
+                  (name=='Canyon' and p.get('material') in (1,2)) or
+                  (name=='Kalimari' and p.get('material') in (6,7)))
         flags = 2 if name in SKIES or name in ('Box','Explosion') or max(mat.get('emissiveFactor',[0]))>.12 or mat.get('name')=='ventanas_glow' else 0
         if name=='Meteoro' and p.get('material')==15:flags=2
         texid = -1
@@ -445,6 +468,7 @@ def build(name,low=False):
             texid,alpha = lookup[source]
             if alpha and (masked or name in ('Space','Galaxy')):
                 flags |= 1
+        if name=='Kalimari' and mat['name']=='kd_senro01':uv=uv*.5
         if name=='Rocky':rockCuts.append(cutFaces)
         parts.append(((texid,flags),np.column_stack([xyz,nor,uv,color]),f))
         if name in CUSTOM:node_ids.append(np.full(len(xyz),i))
@@ -473,6 +497,17 @@ def build(name,low=False):
         if name=='TrafficVan':
             vv[:,8:11]*=[.28,.70,1.]
         groups[(-1,2)].append(traffic_lamps(name))
+    if name=='London':
+        from london_bridge import viaduct
+        from london_windows import windows
+        viaduct(groups,OUTPUT.parent/'Tracks')
+        windows(groups,OUTPUT.parent/'Tracks')
+    if name=='Kalimari':
+        from railway import junctions
+        junctions(groups,OUTPUT.parent/'Tracks')
+    if name=='Train':
+        from railway import train_lenses
+        groups[(-1,2)].append(train_lenses())
     if name=='Box':
         groups[(-1,2)].append(barrel_badges())
     # Jenny uses three textures with independent wrapping in both UV axes.

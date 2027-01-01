@@ -1,4 +1,4 @@
-# Pruebas de sala PK11 en Windows
+# Pruebas de sala PK13 en Windows
 
 NetTests ejecuta simulaciones independientes con sockets TCP reales en un proceso. LoopbackRoom utiliza dos procesos de Windows y TransportTests simula un transporte de bytes ordenado. La opción `PK_LOOPBACK_TEST` restringe la escucha de las pruebas a `127.0.0.1`.
 
@@ -26,13 +26,15 @@ if ($server.ExitCode -ne 0 -or $guestExit -ne 0) { throw 'Fallo en la sala' }
 |---|---|
 | Chavoltepec, dos participantes | Ambos completaron la misma carrera. Se abrió la siguiente sala con el mismo anfitrión y puerto. |
 | Turnpike, ocho participantes | Siete terminaron conectados tras la salida de un invitado. La IA completó su carrera. Entró otro invitado al volver a la sala. |
+| London, ocho participantes | Tres vueltas con lluvia y resultados iguales tras la salida de un participante. |
+| Kalimari, ocho participantes | Tres vueltas con tren, salida de un participante y resultados iguales en los siete clientes restantes. |
 | Chorros, ocho participantes | Tres vueltas con tráfico bidireccional y derrumbe sincronizado, sustitución por IA y reapertura de la sala. |
 | Dos procesos de Windows | Anfitrión e invitado completaron dos series de 180 pasos, con dos circuitos, sin cambiar de conexión ni de asiento. |
 | Transporte simulado con dos y ocho pilotos | Pasaron la cancelación, el descarte de confirmaciones antiguas al cambiar de circuito, los envíos fragmentados, el retraso del último invitado, la espera de 40 segundos en sala y una segunda carrera sin controles residuales. |
 | Pantalla de espera | El inicio esperó a que cargara el último participante. Una conexión inactiva se retiró de la sala y pudo volver a entrar antes del inicio. |
 | Fallos | Pasaron los controles de dirección y puerto, el vencimiento del tiempo de carga, la sustitución por IA, el límite de pasos acumulados y la salida del anfitrión. |
 
-El protocolo 11 requiere la misma compilación y los mismos recursos en todos los equipos. En las pruebas TCP de carrera un controlador automático ajusta las entradas según el rumbo del kart y la siguiente curva. Se comprueba la igualdad de posición XYZ, orientación, altura de suelo, velocidad vertical, contacto con el terreno y estado del tráfico entre todas las réplicas.
+El protocolo 13 requiere la misma compilación y los mismos recursos en todos los equipos. En las pruebas TCP de carrera un controlador automático ajusta las entradas según el rumbo del kart y la siguiente curva. Se comprueba la igualdad de posición XYZ, orientación, altura de suelo, velocidad vertical, contacto con el terreno y estado del tráfico entre todas las réplicas.
 
 Cada cliente comparó la máscara y todas las entradas de todos los pasos con las del anfitrión. Al terminar coincidieron posición, tiempo, distancia, desplazamiento lateral, monedas, inventario, suspensión, velocidad, humedad de los neumáticos, rebufo, marcha, aturdimiento y estado de los pilotos. El número total de pasos puede variar entre ensayos según el instante en que se reciben los comandos. La igualdad se exige entre todos los participantes de una misma partida.
 

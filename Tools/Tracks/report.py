@@ -175,7 +175,7 @@ def build_reports():
     with (REPORT/'Sectores.csv').open('w',encoding='utf-8-sig',newline='') as f:
         wr=csv.writer(f)
         wr.writerow(['mapa','sector','inicio_m','fin_m','anchura_min_m','anchura_media_m','recta_pct','curvas_inicio','filas_barriles','pads','monedas','triangulos_entorno'])
-        assert set(NAMES)==set(FILES)
+        assert set(NAMES)==set(FILES)-{'Kalimari','London'}  # historical V6 report only
         for name in NAMES:
             p=np.loadtxt(OUT/(name+'.csv'),delimiter=',')
             with (OUT/(name+'_items.csv')).open() as fi: rows=[(kind,float(fr),float(l)) for kind,fr,l in csv.reader(fi)]

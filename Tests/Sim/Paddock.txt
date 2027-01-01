@@ -1,0 +1,4 @@
+PASS mirrored steering and drift, reverse, release to stop, 20-240 Hz and dt clamped to [0,0.12].
+PASS 12960 radial hits on six islands, forward and reverse, 36 corner hits, no crossings.
+PASS 532860 checked steps, 14937 bumps, 64 mixed-dt endurance runs, no escape.
+PASS gesture: 8 slots, 6 frame rates, controller + keyboard, hold for rear, triple tap, WAV 1.25390625 s + 3 s cooldown.

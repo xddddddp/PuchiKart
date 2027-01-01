@@ -12,7 +12,7 @@ if (Test-Path -LiteralPath $target -PathType Leaf) {
         (Join-Path $PK9 'PuchiKart-Online-PK9-Windows\PuchiKart\Config\DefaultOnline.ini')
     )
     $source = $paths | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-    if (!$source) { throw 'Coloca PuchiKart-Online-PK9-Windows junto a PuchiKart o arrastra la carpeta de PK9 sobre Preparar_online_PK11.cmd.' }
+    if (!$source) { throw 'Coloca PuchiKart-Online-PK9-Windows junto a PuchiKart o arrastra la carpeta de PK9 sobre Preparar_online_PK13.cmd.' }
 }
 $data = Get-Content -LiteralPath $source -Encoding UTF8 -Raw
 foreach ($key in 'ProductId','SandboxId','DeploymentId','ClientId','ClientSecret') {

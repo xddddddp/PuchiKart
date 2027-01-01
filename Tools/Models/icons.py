@@ -9,7 +9,7 @@ from PIL import Image
 from scene import ASSETS, DRIVERS, OUTPUT, PROPS, VEHICLES, MAPS, unit
 from convert import VERTEX
 
-ICONS = [*VEHICLES,*DRIVERS,*[p for p in PROPS if p not in ('Farola','Start','Garage','Explosion','Cone','Rockfall')]]
+ICONS = [*VEHICLES,*DRIVERS,*[p for p in PROPS if p not in ('Farola','Start','Garage','Explosion','Cone','Rockfall','Train')]]
 
 def decode(name):
     data = BytesIO((OUTPUT/(name+'.pkm')).read_bytes())
@@ -210,16 +210,17 @@ def portrait(name,pieces):
 
 def inventory():
     report = {}
-    for name in ASSETS:
+    sources = dict(ASSETS,Chorros='chorros')
+    for name in sources:
         for key in ([name,name+'_Low'] if name in DRIVERS or name in VEHICLES else [name]):
             parts = decode(key)
             pos = np.vstack([p[0][:,:3] for p in parts])
             tex = {id(p[2]):p[2] for p in parts if p[2] is not None}
-            report[key] = dict(source=ASSETS[name],sizeBytes=(OUTPUT/(key+'.pkm')).stat().st_size,
+            report[key] = dict(source=sources[name],sizeBytes=(OUTPUT/(key+'.pkm')).stat().st_size,
                                triangles=sum(len(p[1]) for p in parts),vertices=len(pos),
                                sections=len(parts),textures=len(tex),decodedTextureBytes=sum(t.nbytes for t in tex.values()),
                                minimumMeters=pos.min(0).round(4).tolist(), maximumMeters=pos.max(0).round(4).tolist())
-            if name in MAPS:
+            if name in MAPS or name=='Chorros':
                 report[key]['maxTrianglesInSection'] = max(len(p[1]) for p in parts)
             if name in ICONS and key==name:
                 icon = Image.open(OUTPUT/'Icons'/(key+'.png'))

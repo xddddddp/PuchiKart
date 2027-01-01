@@ -1,4 +1,7 @@
 #include "../../Source/PuchiKart/PKRadio.h"
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include <cassert>
 #include <cstdio>
 int main(){
@@ -15,12 +18,15 @@ int main(){
     assert(fm.Tune(1,181.,2).Announce);
     assert(fm.Tune(1,182.,2).Channel==3);
     assert(!fm.Tune(-1,210.,5).Announce);
+    unsigned reached=0;
     int previous[3]={-1,-1,-1};
     for(unsigned i=0;i<10000;++i){
-        auto p=fm.Tune(1,300.+i,17071*i);
+        auto p=fm.Tune(1,300.+i,(i*2654435761u)>>12);
         if(p.Channel==3)continue;
-        assert(p.Track>=0 && p.Track<6-p.Channel && p.Track!=previous[p.Channel]);
+        assert(p.Track>=0 && p.Track<(p.Channel==0?6:5) && p.Track!=previous[p.Channel]);
+        if(p.Channel==2)reached|=1u<<p.Track;
         previous[p.Channel]=p.Track;
     }
-    std::puts("PASS default song, no repeats, 42 s from departure, independent idents, off and auto-advance");
+    assert(reached==31);
+    std::puts("PASS all five GordilcarFM tracks, default song, no repeats, 42 s from departure, independent idents, off and auto-advance");
 }

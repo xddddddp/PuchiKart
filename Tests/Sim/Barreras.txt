@@ -1,0 +1,19 @@
+Rocky 120 s steer    5664.08 m, 169.9 km/h mean, 8 contacts, 0 rescues
+Rocky 120 s straight 2178.01 m, 65.3 km/h mean, 26 contacts, 0 rescues
+Rocky tunnel 10 deg, 180 km/h -> 156.9 km/h at contact, 0.604 m lateral retreat in 0.2 s
+Rocky tunnel 30 deg, 180 km/h -> 119.9 km/h at contact, 0.639 m lateral retreat in 0.2 s
+Rocky tunnel 60 deg, 180 km/h -> 58.0 km/h at contact, 0.642 m lateral retreat in 0.2 s
+Rocky tunnel 90 deg, 180 km/h -> 0.0 km/h at contact, 0.648 m lateral retreat in 0.2 s
+PASS airborne finish, manual recovery, failed landing
+Canyon s=2108 side +1: drop 3.86 m, exit 2113.50 m, return 2105.28 m
+Canyon s=2852 side -1: drop 5.62 m, exit 2857.31 m, return 2848.88 m
+Rocky s=4222 side +1: drop 6.52 m, exit 4227.13 m, return 4218.93 m
+Rocky s=5108 side -1: drop 7.94 m, exit 5113.80 m, return 5101.31 m
+Rocky s=1008 side -1: drop 4.79 m, exit 1015.27 m, return 1001.00 m
+Castle s=650 side -1: drop 5.33 m, exit 655.19 m, return 646.97 m
+Castle s=900 side +1: drop 8.03 m, exit 905.18 m, return 896.96 m
+Galaxy s=484 side -1: drop 6.06 m, exit 491.30 m, return 482.63 m
+Meteoro s=632 side -1: drop 5.25 m, exit 638.71 m, return 630.19 m
+Meteoro s=532 side +1: drop 5.13 m, exit 537.80 m, return 529.58 m
+Banshee s=806 side -1: drop 6.49 m, exit 813.23 m, return 804.38 m
+Misty s=1016 side +1: drop 4.67 m, exit 1020.72 m, return 1011.33 m

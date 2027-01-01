@@ -2,11 +2,55 @@
 
 El juego ya contiene las rutas, mallas convertidas y sondas. Para abrirlo únicamente se necesita el flujo normal del proyecto. Las herramientas de esta carpeta sirven para repetir el análisis o actualizar los datos cuando cambia el material de origen.
 
+## London
+
+El archivo aportado `london-city.zip` contiene la malla urbana de *Traffic Slam 2*. Su [atribución](../../Informes/Recursos.md) se conserva con los demás modelos. El recorrido de 2482,59 m es propio de Puchi Kart. Sigue el bulevar hasta la curva de la plaza, cruza el río por un viaducto de acero nuevo, baja a las manzanas del sur y vuelve al puente original. Se mantiene la lluvia excepto bajo las tres vigas superiores del puente.
+
+El proceso conserva las fachadas y retira las capas de iluminación superpuestas de la malla, las referencias de colisión del original y los elementos que invaden la vía. El generador sitúa luces tenues sobre las ventanas usando las coordenadas de la textura de ladrillo y cristal. Las farolas se apoyan sobre el pavimento original. El viaducto occidental tiene tablero, pilas y protección en ambos bordes.
+
+La tabla de colisiones mide ambos lados cada medio metro a cuatro alturas. Cada intervalo de cuatro metros conserva el espacio libre mínimo de sus extremos. Los dos bits bajos de `Edge.rails` representan las defensas y los dos siguientes excluyen farolas demasiado próximas a las fachadas. La [prueba de geometría](../../Tests/Visual/London.txt) recorre también los arcenes transitables cada 25 cm y comprueba la distancia a las fachadas. La prueba de C++ fuerza impactos contra los edificios y las dos estructuras del río.
+
+Para repetir la conversión, coloca el ZIP original sin extraer en `../Modelos(Mapas)`. Desde la raíz del proyecto, con las dependencias de los demás circuitos y un compilador C++17, ejecuta el siguiente bloque en PowerShell.
+
+```powershell
+python -B Tools/Tracks/generate.py London
+python -B Tools/Tracks/surfaces.py
+python -B Tools/Models/convert.py London
+zig c++ -std=c++17 -O2 Tools/Tracks/StreetLights.cpp Source/PuchiKart/Sim/Race.cpp -o StreetLights.exe
+.\StreetLights.exe --write
+python -B Tools/Tracks/probes.py London
+python -B Tools/Models/icons.py --verify
+python -B Tools/Tracks/london.py
+zig c++ -std=c++17 -O2 Tools/Tracks/check_surfaces.cpp Source/PuchiKart/Sim/Race.cpp -o Terrain.exe
+.\Terrain.exe
+python -B Tools/manifest.py
+python -B Tools/verify.py
+```
+
 ## Chorros
 
 El trazado, la sonda HDR, las seis muestras del vídeo, los carteles y el escenario ya están empaquetados. Para regenerar únicamente esta pista con NumPy, SciPy, OpenCV y Pillow, ejecuta `python -B Tools/Tracks/chorros.py`. El generador reutiliza las muestras desde Chorros.pkm. Con `--video RUTA_AL_MP4` vuelve a extraer las texturas del original. Los puntos de control toman como referencia el croquis del usuario. El trayecto de retorno por la carretera inferior y las cotas son adaptaciones para el juego.
 
+Desde PK12, `python -B Tools/Tracks/chorros.py --scenery-only` recompone el entorno y la sonda sin escribir en los tres CSV de carrera. Para importar de nuevo los cinco grupos de árboles usa también `--trees ../arboles`. El paquete incluye copias ya adaptadas en las posiciones 10 a 14 de la tabla de texturas. La posición 11 también se usa en la cresta lejana del Cañón. Conserva este orden al actualizar el material. El follaje tiene recorte alfa y carece de colisión de cámara. La bruma se limita a dos bandas detrás del guardarraíl izquierdo y sigue la altura de la ladera.
+
 Tras editar el recorrido o los bordes, ejecuta `python Tools/Tracks/surfaces.py`, vuelve a compilar StreetLights con el simulador y ejecuta `StreetLights.exe --write`. Actualiza la ficha de la malla en `Tools/Models/inventory.json` si cambian sus cifras, ejecuta `python Tools/manifest.py` y comprueba `python Tools/verify.py`. Consulta [las pruebas de PK11](../../Informes/PK11.md).
+
+## Kalimari
+
+La pista de 1387,74 m cruza el óvalo ferroviario en los metros 377,22 y 631,63. Las señales están 16 m antes de cada cruce. La arena admite circulación con menor adherencia y mayor resistencia. Su anchura se reduce junto a las rocas y a las vallas.
+
+La reconstrucción requiere `3ds_-_mario_kart_7_-_n64_kalimari_desert.glb` y `3ds-mario-kart-7-n64-kalimari-desert.zip` en `../Modelos(Mapas)`. El ZIP aporta los canales alfa de las vallas. La locomotora procede de `../Modelotraficoyconos(parapista)/industrial_train_dr14.glb`. Ejecuta desde la raíz de PuchiKart.
+
+```powershell
+python -B Tools/Tracks/generate.py Kalimari
+python -B Tools/Tracks/surfaces.py
+python -B Tools/Models/convert.py Kalimari Train
+python -B Tools/Tracks/probes.py Kalimari
+python -B Tools/Models/icons.py --verify
+python -B Tools/Tracks/kalimari.py
+```
+
+Si cambian las vías, ajusta el radio, la longitud de la recta y los cruces en `Tools/Models/railway.py` y `Source/PuchiKart/Sim/KalimariRail.h`. La prueba recorre la vía cada 25 cm, valida las intersecciones y comprueba el espacio libre bajo los túneles y sobre la calzada. Tras regenerar el alumbrado con StreetLights, ejecuta `python Tools/manifest.py` y `python Tools/verify.py`.
 
 ## Orden de generación de las nueve pistas anteriores
 

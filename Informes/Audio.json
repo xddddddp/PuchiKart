@@ -334,5 +334,21 @@
     "seconds": 4.81,
     "rate": 32000,
     "channels": 1
+  },
+  "Radio2_4": {
+    "file": "Anna Yvette - Red Line [NCS Release] - Synthwave (1).mp3",
+    "offset": null,
+    "peak_dBFS": -18.0,
+    "seconds": 265.776,
+    "rate": 44100,
+    "channels": 2
+  },
+  "Emote": {
+    "file": "JIJIJIJA - Risa del rey de Clash Royale Efecto de sonido.mp3",
+    "offset": 0,
+    "peak_dBFS": -9.0,
+    "seconds": 1.2539,
+    "rate": 32000,
+    "channels": 1
   }
 }

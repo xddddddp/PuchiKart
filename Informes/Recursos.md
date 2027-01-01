@@ -35,6 +35,9 @@ Para Turnpike se eliminaron los planos de sombra de los modelos de tráfico, se 
 | Box (Barril) | [Barril - Ejercicio 6](https://sketchfab.com/3d-models/barril-ejercicio-6-e6b466133e30491f88372690e99870f4) | [Carlos](https://sketchfab.com/cdifilippo) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Coin | [3 Pesos](https://sketchfab.com/3d-models/3-pesos-475546d1ecc843699e9e44cf0589f6bd) | [Franci5coJavier](https://sketchfab.com/fraci5cogamer) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Pill (Viagra) | [Pill (Capsule)](https://sketchfab.com/3d-models/pill-capsule-93518f94ebd540c3b9da45ab67cf5590) | [jaromir.ternavskiy](https://sketchfab.com/jaromir.ternavskiy) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) |
+| London (trazado urbano y segundo puente adaptados) | [traffic slam 2 map](https://sketchfab.com/3d-models/traffic-slam-2-map-e7676a2b76744d798b81d353802a848c) | [amogusstrikesback2](https://sketchfab.com/amogusstrikesback2) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Kalimari (dos pasos a nivel, arcenes y señales adaptados) | [3DS - Mario Kart 7 - N64 Kalimari Desert](https://sketchfab.com/3d-models/3ds-mario-kart-7-n64-kalimari-desert-a3f153bde6344d5cb9170bbf220bcc44) | [World game](https://sketchfab.com/bradleywat128) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Train (locomotora con ópticas añadidas y malla simplificada) | [Industrial train Dr14](https://sketchfab.com/3d-models/industrial-train-dr14-54b78d37edc248a380c5112935465dbb) | [vitefait](https://sketchfab.com/vitefait-xr) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Rockfall (roca de Chorros, ajustada a 3,50 × 3,30 × 2,12 m) | [Rock](https://sketchfab.com/3d-models/rock-b66d5b63deb447299ca3effa904bc789) | [Siesta](https://sketchfab.com/siesta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Buddha (Cuatro caras, malla simplificada e iconos) | [Buddha - Four Faces](https://sketchfab.com/3d-models/buddha-four-faces-18405445c05e48fabbc915d69ae2ccc2) | [T.Koeniger](https://sketchfab.com/3D-hannover) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Torta (Torta de Hígado) | [Sandwich](https://sketchfab.com/3d-models/sandwich-8e8b342613f0477182ec8586876291cf) | [thuberchs](https://sketchfab.com/thuberchs) | [CC-BY-NC-SA-4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
@@ -91,3 +94,7 @@ No se dispuso de los GLB originales de estos pilotos durante la revisión. Los n
 ### Incorporación de Subaru, Bart Simpson y Bullet Bike
 
 El usuario proporcionó `Subaru.glb`, `bartman_lod1_model.fbx`, `simpsons_palette_skin.png` y `Wii - Mario Kart Wii - Bikes - Bullet Bike.zip`. Bart conserva su traje de Bartman. La moto se convierte desde el montaje COLLADA completo y sus texturas incluidas. Las fuentes originales no se alteran.
+
+### Recursos de PK13
+
+El emote utiliza jijijaja.png y el audio de la carpeta EMOTEINREALTIME aportados con el proyecto. Las notas de [bailes](Bailes.md) y [partículas](Particulas.md) describen los originales y la conversión.

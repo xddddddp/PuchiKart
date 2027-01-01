@@ -2,6 +2,121 @@
   "version": 6,
   "assets": [
     {
+      "name": "Content/Puchi/Finish/Alex.pkd",
+      "bytes": 396064,
+      "sha256": "50a85104d11d3098edd426e0c5493efffaf02d8a69891271aa9febdc3ebcc498"
+    },
+    {
+      "name": "Content/Puchi/Finish/Asuka.pkd",
+      "bytes": 396064,
+      "sha256": "7c6b5447535c7d88ad7ef5a01e94955df5f4eb18e3f4145f176fecc5e77b8337"
+    },
+    {
+      "name": "Content/Puchi/Finish/Barriga.pkd",
+      "bytes": 396064,
+      "sha256": "2c8030e21027a3c5995938c6a3c11c5ce8400dc3a90d9b0346f2fc1f552f01fd"
+    },
+    {
+      "name": "Content/Puchi/Finish/Bart.pkd",
+      "bytes": 396064,
+      "sha256": "9375234784ffb964102b056ac4ba03b921a7cd09e0d41a68f67638b9530f5fc3"
+    },
+    {
+      "name": "Content/Puchi/Finish/Burro.pkd",
+      "bytes": 396064,
+      "sha256": "c9c8d979f21a72dd1e9f77abff97ec038b7d251eae4e84a1c99ab9449c2eaec1"
+    },
+    {
+      "name": "Content/Puchi/Finish/Chaves.pkd",
+      "bytes": 396064,
+      "sha256": "15e7ddc0f201e9eb742c3fbc3b43e68885cd2be63c1b238e0f4cbaa8dd40e74d"
+    },
+    {
+      "name": "Content/Puchi/Finish/Chilindrina.pkd",
+      "bytes": 396064,
+      "sha256": "283ba571b4be3a15afa146ebff6970e659e59b45bd43cdc5d243721c322edc0f"
+    },
+    {
+      "name": "Content/Puchi/Finish/Diego.pkd",
+      "bytes": 396064,
+      "sha256": "d70977c666a084626ab6a473c673de366a9b3dcbc202c12031a3b6f21e852471"
+    },
+    {
+      "name": "Content/Puchi/Finish/DonRamon.pkd",
+      "bytes": 396064,
+      "sha256": "61e3906a360f57926c4fa1209bb87bef37ad66bfc159595c5b9f0adc987cda9c"
+    },
+    {
+      "name": "Content/Puchi/Finish/Emanem.pkd",
+      "bytes": 396064,
+      "sha256": "fed9d31cfb00941f3d71449457455a901b24974c6f65f5ef18962e890abd634c"
+    },
+    {
+      "name": "Content/Puchi/Finish/Fasu.pkd",
+      "bytes": 396064,
+      "sha256": "e9cfc8171254108a13dc6de5a978f70c77e5a06a32ac945d51aabd315c8f5087"
+    },
+    {
+      "name": "Content/Puchi/Finish/Florinda.pkd",
+      "bytes": 396064,
+      "sha256": "c1fef12ba628ce6244858504148f8c18c418e1df3804bdb72eca4d2c221553fc"
+    },
+    {
+      "name": "Content/Puchi/Finish/Harry.pkd",
+      "bytes": 396064,
+      "sha256": "004b961940b8e0aeaaac45df5635ce211e813bf11001d05a5d20af82ff8200b6"
+    },
+    {
+      "name": "Content/Puchi/Finish/Jaimito.pkd",
+      "bytes": 396064,
+      "sha256": "9e4bb25ceb54fd1ee904d105f227516aab2cf8ddb1a726fa09cd9ca4232761d8"
+    },
+    {
+      "name": "Content/Puchi/Finish/Jenny.pkd",
+      "bytes": 396064,
+      "sha256": "b06da25f22ff4ce551f7276ac1567076630bcd75b7a2417e6b4e7230104d59f8"
+    },
+    {
+      "name": "Content/Puchi/Finish/Jirafales.pkd",
+      "bytes": 396064,
+      "sha256": "765f9e7039ade7fa1c2f29172876599fdd016b2206b8464d1565fdfaf3a33525"
+    },
+    {
+      "name": "Content/Puchi/Finish/Mauricio.pkd",
+      "bytes": 396064,
+      "sha256": "50e7e306c762687e2f28317e2f6716776cd0ebf6f80945e3197ed3ab202dade0"
+    },
+    {
+      "name": "Content/Puchi/Finish/Nermal.pkd",
+      "bytes": 396064,
+      "sha256": "11a5467474115564a82e055537e6963677bdcdad61b470a319824bdaa3bfb11e"
+    },
+    {
+      "name": "Content/Puchi/Finish/Nono.pkd",
+      "bytes": 396064,
+      "sha256": "81cbe5430363dfce7eee33716925a607b2bba47b58472e0db825310df80162c8"
+    },
+    {
+      "name": "Content/Puchi/Finish/Puchi.pkd",
+      "bytes": 396064,
+      "sha256": "f6137b9ad50d3fda07130f91befd673cdc19e7d0f881b02913bafbd890010180"
+    },
+    {
+      "name": "Content/Puchi/Finish/Sahur.pkd",
+      "bytes": 396064,
+      "sha256": "a310e85310f3a94a9ce01147b38d5f9eccdaa7941e14101ac04e4f90beab99cd"
+    },
+    {
+      "name": "Content/Puchi/Finish/Subaru.pkd",
+      "bytes": 396064,
+      "sha256": "f290a07905f2320b0b90a0989c04384a7be88dbbbc59f4fbbd3d96619e5c9ff9"
+    },
+    {
+      "name": "Content/Puchi/Finish/Tori.pkd",
+      "bytes": 396064,
+      "sha256": "d7bd10efc7ffb14338a2e1fa1836e7a8b8604d304731a31c45a8f2dbadec8663"
+    },
+    {
       "name": "Content/Puchi/Models/Alex.pkd",
       "bytes": 294916,
       "sha256": "cba582ae45566f218596249adc5b30fbe1f07c21fa7f09031f24ac8645414d06"
@@ -273,8 +388,8 @@
     },
     {
       "name": "Content/Puchi/Models/Chorros.pkm",
-      "bytes": 5758877,
-      "sha256": "50074c074d8964cd6da62cdb6cd43112d2b1e2a7d3ffebaea85f518c04218b3d"
+      "bytes": 7405132,
+      "sha256": "8b2a301ff6440982704a051470ec346dc491a7af307fa6ffc7c9b059cbff1626"
     },
     {
       "name": "Content/Puchi/Models/Coin.pkm",
@@ -842,6 +957,16 @@
       "sha256": "075c81432b42db1f4f298a93a7771ff096eb6ae5daa1ed2a53ee2ea7ed73faf9"
     },
     {
+      "name": "Content/Puchi/Models/Kalimari.pkm",
+      "bytes": 1583895,
+      "sha256": "2452f41e2bbd5782801ccffeda598e1b466797aaf418c6d1b01d0032486a8ecb"
+    },
+    {
+      "name": "Content/Puchi/Models/London.pkm",
+      "bytes": 8125334,
+      "sha256": "4152b6a3a8b50f4b11699a7ecf68d2b69869601b86c35947dca2b7c12623d1fd"
+    },
+    {
       "name": "Content/Puchi/Models/Mauricio.pkd",
       "bytes": 208964,
       "sha256": "205ca5e9e67b52a3535244a67c2014971dd8f324e7ca64fba7ea0aee4f6e2a31"
@@ -1162,6 +1287,11 @@
       "sha256": "85362dd6d07bd13cf60588d2a8f455c6870b8c871304090fc614bb8781975984"
     },
     {
+      "name": "Content/Puchi/Models/Train.pkm",
+      "bytes": 2223784,
+      "sha256": "6b3ec8493dc548c185fd0f2fe263927c7077ec570197b8bacccd0dae62372996"
+    },
+    {
       "name": "Content/Puchi/Models/Turnpike.pkm",
       "bytes": 325448,
       "sha256": "78b5475b1d2b64afb3d1d1dc17c04f4138eaffeb8fbe865624d120957e1ab0f2"
@@ -1272,6 +1402,36 @@
       "sha256": "1295888c1d45d5c9faea511913b6dac6930e74c0936527a4b28772ed9e584d33"
     },
     {
+      "name": "Content/Puchi/Tracks/Kalimari.csv",
+      "bytes": 26337,
+      "sha256": "3619b94d3ee93fb913ac1f02e8ed5746beff5d9712f661ded8023dc2942d92cd"
+    },
+    {
+      "name": "Content/Puchi/Tracks/Kalimari_ceiling.csv",
+      "bytes": 63,
+      "sha256": "ce49da117cd3b6d99c9282fd2e4ddc59f2b00936f571e2dce0b089fb2855b7bf"
+    },
+    {
+      "name": "Content/Puchi/Tracks/Kalimari_items.csv",
+      "bytes": 1100,
+      "sha256": "70c8074053a00af5b4e1e55e89502e1e5a3ee8e989ff51877d6eac02e0ab18f8"
+    },
+    {
+      "name": "Content/Puchi/Tracks/London.csv",
+      "bytes": 49262,
+      "sha256": "21daa53646d3d6ac9e55e4b62a60993bf483206d987f0b37beb10e5438de9153"
+    },
+    {
+      "name": "Content/Puchi/Tracks/London_ceiling.csv",
+      "bytes": 63,
+      "sha256": "cfefe0837a81462a3973aff4324684eec2936b7e6a49cf552d9786843c5f45c4"
+    },
+    {
+      "name": "Content/Puchi/Tracks/London_items.csv",
+      "bytes": 2097,
+      "sha256": "0c3370ea01569f4e4a47d0a0a195c22c9b725ce00ec359525e28ab6483a19de8"
+    },
+    {
       "name": "Content/Puchi/Tracks/Meteoro.csv",
       "bytes": 34460,
       "sha256": "b8928be167dd0f4e8c3a972895958cf0619e1c08521aeafa781f915f2384f34d"
@@ -1318,13 +1478,13 @@
     },
     {
       "name": "Content/Puchi/Tracks/scales.json",
-      "bytes": 173,
-      "sha256": "2cbfb4fc4794227aced4a10d799746b99144369e1ae84756ebdb1f03bf6dae52"
+      "bytes": 212,
+      "sha256": "4fca5bc24faea4239a982290346aa4498d71e82aff23c61ba42572ceb214ae3e"
     },
     {
       "name": "Content/Puchi/Tracks/skip.json",
-      "bytes": 144872,
-      "sha256": "67de7da585e1a56890465e578daa97ecd1b63d6a75782d7611b1d4baa62277b2"
+      "bytes": 267938,
+      "sha256": "01aef49e65eff233d5b6118a0f5bb9f26c2d29fe0dc7b52301edd5b6e640ed10"
     },
     {
       "name": "Content/Puchi/Tracks/Turnpike.csv",
@@ -1350,6 +1510,11 @@
       "name": "Content/Puchi/UI/Disc.png",
       "bytes": 105399,
       "sha256": "a24a7536f5a3ae5e7e41285d698e8955a204b73da3beb3626a93c8762964e5bc"
+    },
+    {
+      "name": "Content/Puchi/UI/Emote.png",
+      "bytes": 338600,
+      "sha256": "f1a9822028a9afa50cd8a81048133fd3976a1e3389c4b2189f75698d2bd2a66c"
     },
     {
       "name": "Content/Puchi/UI/Radio1.png",
@@ -1405,6 +1570,11 @@
       "name": "MediaSource/Drift.wav",
       "bytes": 89972,
       "sha256": "55320e71701d826fa75e22736db1fe99a14b2fff6c0db29d8cf89ec41142b3da"
+    },
+    {
+      "name": "MediaSource/Emote.wav",
+      "bytes": 80294,
+      "sha256": "d417cd734332ca919fa5a7bbb347b3d14de8e40cbb87a419a7f81690dada8084"
     },
     {
       "name": "MediaSource/Error.wav",
@@ -1498,13 +1668,23 @@
     },
     {
       "name": "MediaSource/Probes/Chorros.hdr",
-      "bytes": 153706,
-      "sha256": "998d42e259a054bba69e17779f1018ba91f90444d0cfaacb56d12ef786a4faad"
+      "bytes": 127098,
+      "sha256": "b04d506e8e12ba043d4f7fe6cfb4a58ba56ddf262f7984e39dd548e918fe52a3"
     },
     {
       "name": "MediaSource/Probes/Galaxy.hdr",
       "bytes": 197996,
       "sha256": "04c830f7f1d05721cae578af347a9809de4d32dc793c25c47b0edd633fff57f5"
+    },
+    {
+      "name": "MediaSource/Probes/Kalimari.hdr",
+      "bytes": 146924,
+      "sha256": "5052d567b7b0547a5c21ec194f58d99fbd213ba4062890feb8fd3e682fcdcdf0"
+    },
+    {
+      "name": "MediaSource/Probes/London.hdr",
+      "bytes": 153263,
+      "sha256": "3bcfd24040261872842c81cf74c13cd4c6dd1c768b0c88165d64c65d19714961"
     },
     {
       "name": "MediaSource/Probes/Meteoro.hdr",
@@ -1600,6 +1780,11 @@
       "name": "MediaSource/Radio2_3.wav",
       "bytes": 39841836,
       "sha256": "52010a4f376592f57963182fea06f0479d6b0b60443f5f5d1b657144365d3fc3"
+    },
+    {
+      "name": "MediaSource/Radio2_4.wav",
+      "bytes": 46882860,
+      "sha256": "869bd54e252db22072c5d2002abfe091916c6bee63ca7523b7d769db4597bd41"
     },
     {
       "name": "MediaSource/Rain.wav",

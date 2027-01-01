@@ -1,0 +1,5 @@
+PASS train 939.446 m, 3758 poses x 3 strips, min tunnel height 15.83 m
+PASS crossing 377.217 m / rail 133.576 m
+PASS crossing 631.628 m / rail 804.868 m
+PASS road 1387.738 m, 694 points, 95.1% sandy runoff
+PASS 16697 exported triangles checked, no blocked road volumes
